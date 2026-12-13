@@ -1,0 +1,15 @@
+.DS_Store
+node_modules/
+oa-run-*/
+runner/results-*/
+android/results-*/
+__pycache__/
+*.pyc
+*.apk
+*.jks
+*.p12
+.env
+.env.*
+playwright-report/
+test-results/
+local/

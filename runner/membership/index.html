@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;padding:48px 22px;background:#f0f6f5;color:#123530;font:17px/1.6 "Sukhumvit Set",system-ui,sans-serif}
+h1{font-size:30px;margin:6px 0 26px}section{background:white;border:1px solid #d6e3df;border-radius:18px;padding:22px}small{font-weight:600;color:#07654c}
+input,button{font:inherit;border-radius:10px;width:100%;padding:12px;margin-top:12px}input{border:1px solid #91aaa3}
+button{border:none;background:#087454;color:white;font-weight:bold}button:disabled{opacity:.45}strong{font-size:22px}code{font-size:14px;overflow-wrap:anywhere}
+</style>
+<small>LIFF จำลอง · Chrome บนคอมพิวเตอร์ · <span id="platform"></span></small>
+<h1>บัตรสมาชิก</h1>
+<section>
+  <strong id="name"></strong>
+  <button id="show" disabled>แสดงรหัสทดสอบ</button>
+  <p><code id="number"></code></p>
+  <button id="close" hidden>กลับแชต</button>
+</section>
+<script>
+(async () => {
+  const $ = id => document.getElementById(id);
+  await liff.init({liffId:'0000000000-demoB'});
+  $('platform').textContent = liff.getOS();
+  $('name').textContent = (await liff.getProfile()).displayName;
+  $('show').disabled = false;
+  $('show').onclick = () => {
+    $('number').textContent = liff.getContext().userId;
+    $('close').hidden = false;
+  };
+  $('close').onclick = () => liff.closeWindow();
+})();
+</script></html>
