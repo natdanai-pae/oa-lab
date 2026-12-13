@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>กาแฟริมสวน</title>
+<style>
+body{margin:0;background:#faf5e9;color:#123e32;font:16px/1.6 system-ui,sans-serif}
+header{background:#174c3e;color:#faf5e9;padding:24px}h1,p{margin:.3em 0}
+main{padding:22px}section{padding:16px;background:white;border-radius:18px;margin-block:16px;border:1px solid #e9e2d5}
+button{background:#174c3e;border:0;color:white;font:inherit;padding:13px 20px;border-radius:12px;width:100%}
+button:disabled{opacity:.45}strong{color:#99702d}small{letter-spacing:2px}b{display:block;font-size:28px}
+</style>
+<header><small>GARDEN COFFEE</small><h1>กาแฟริมสวน</h1><p id="name">กำลังโหลด</p></header>
+<main><strong id="branch"></strong>
+<section><p>คะแนนสะสม</p><b id="points">—</b></section>
+<button disabled>ส่งยอดคะแนนไปที่แชต</button><p id="status" role="status"></p></main>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+async function start() {
+  await liff.init({liffId:'0000000000-demoA'})
+  const text=(id,value)=>document.getElementById(id).textContent=value
+  if(!liff.isLoggedIn()) {text('name','กรุณาเข้าสู่ระบบก่อนดูคะแนน');return}
+  const user=await liff.getProfile()
+  text('name','สวัสดี '+user.displayName)
+  text('branch','สาขา '+new URL(location.href).searchParams.get('branch'))
+  const response=await fetch('/api/points?member='+encodeURIComponent(user.userId))
+  if (!response.ok) {text('status','ยังอ่านยอดคะแนนไม่ได้');return}
+  const info=await response.json()
+  if (!Number.isFinite(info.points)) {text('status','กรุณาตรวจข้อมูลคะแนน');return}
+  text('points',info.points+' คะแนน')
+  const button=document.querySelector('button')
+  button.disabled=false
+  button.onclick=async()=>{
+    await liff.sendMessages([{type:'text',text:'ยอดของ '+user.displayName+' '+info.points+' คะแนน'}])
+    text('status','เรียกคำสั่งส่งข้อความแล้ว')
+  }
+}
+start()
+</script>
+</html>

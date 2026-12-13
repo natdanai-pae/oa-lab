@@ -1,0 +1,9 @@
+{
+  "uri": "https://liff.line.me/0000000000-demoA/card?branch=A",
+  "endpointPath": "/",
+  "displayName": "มะลิ",
+  "platform": "ios",
+  "loggedIn": true,
+  "fixtures": [{"method":"GET","path":"/api/points","json":{"points":120}}],
+  "expectedText": "120 คะแนน"
+}

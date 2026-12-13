@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>OA Lab · เชื่อมเว็บของคุณ</title>
+<style>
+:root{--ink:#162938;--muted:#536778;--line:#ccd8df;--green:#087454;--mint:#e4f6ee;--blue:#9ab4d5}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{font:15px/1.5 -apple-system,BlinkMacSystemFont,"Thonburi","Noto Sans Thai",sans-serif;background:#f5f7f9;color:var(--ink);margin:0}
+header{background:white;border-bottom:1px solid #dde4e9}
+header>div,main{max-width:1080px;margin:auto;padding:0 28px}
+header>div,.row,.brand,.picker,button{display:flex;align-items:center;gap:10px}
+header>div{justify-content:space-between;min-height:62px}
+.brand{font-size:21px;font-weight:750;letter-spacing:-.6px}
+.icon{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(325px,37%);gap:clamp(32px,6vw,86px);align-items:start;padding-block:28px}
+h1,h2,p{margin:0}
+h1{font-size:27px;line-height:1.3;margin-bottom:6px}
+h2{font-size:17px}
+p,small,.hint{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+section,details{margin-top:17px}
+section{display:grid;gap:9px}
+fieldset{border:0;min-width:0;margin:0;padding:0}
+button,input,textarea,select{font:inherit;color:inherit}
+input:not([type=checkbox]),textarea,select{display:block;background:white;border:1px solid var(--line);padding:9px 11px;border-radius:8px;width:100%;min-width:0;margin-top:4px}
+textarea{font:13px/1.6 Menlo,monospace;resize:vertical}
+button,.picker{cursor:pointer;position:relative;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;justify-content:center;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+button:hover,.picker:hover{border-color:var(--green);background:var(--mint)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible,.picker:focus-within{outline:3px solid #2672be;outline-offset:2px}
+.picker input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0;height:100%}
+.picker.large{background:white;border:1px dashed #749c91;justify-content:flex-start;padding:14px;color:var(--green);font-size:15px}
+.picker.large:hover{background:var(--mint)}
+label{min-width:0;font-weight:550;font-size:14px}
+label input,label select{font-weight:400}
+.row{flex-wrap:wrap}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(125px,29%);gap:12px}
+.check{display:flex;align-items:center;gap:6px;cursor:pointer}
+.check input{accent-color:var(--green);width:17px;height:17px;margin:0}
+summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--green)}
+details[open]>summary{margin-bottom:10px}
+details p{margin:8px 0}
+#menuPanel{margin:0}
+#menuName{margin:9px 0 5px}
+#areas{display:flex;flex-wrap:wrap;gap:6px}
+#map{position:relative;background:#d7e4ef;margin:8px 0;overflow:hidden;border-radius:8px}
+#map img{display:block;width:100%;height:100%}
+#map button{position:absolute;overflow:hidden;background:transparent;color:transparent;padding:0;border:1px dashed #2b715c70;border-radius:0}
+#map button:hover,#map button[aria-pressed=true]{background:#08775518;box-shadow:inset 0 0 0 3px #087755}
+#map button:focus-visible{outline-offset:-3px}
+#areas button[aria-pressed=true]{background:var(--mint);color:var(--green);border-color:var(--green)}
+#run{font-size:16px;background:var(--green);color:white;width:100%;padding:12px;margin:18px 0 8px;border:none}
+#run:hover{background:#065a41}
+aside{position:sticky;top:18px;display:grid;justify-items:center;gap:14px}
+.result{background:#fff;border-left:4px solid var(--line);padding:13px 16px;width:100%;border-radius:3px 11px 11px 3px;overflow-wrap:anywhere}
+.result[data-tone=ok]{border-color:var(--green)}
+.result[data-tone=error]{border-color:#b33a26}
+.result[data-tone=error] h2,.error{color:#a22e1c}
+#status{margin-top:3px;font-size:14px;white-space:pre-wrap}
+#missing{padding-left:18px;font:13px/1.7 Menlo,monospace;max-height:118px;overflow:auto;margin:10px 0}
+#missing:empty{display:none}
+#addMissing{background:var(--mint);color:var(--green);margin-top:8px}
+.phone{width:min(100%,clamp(220px,30vh,320px));border:7px solid #1a2631;border-radius:32px;overflow:hidden;box-shadow:0 0 0 2px #84919b,0 15px 30px -16px #32445473;background:white}
+#standby{background:var(--blue);aspect-ratio:390/810;display:flex;flex-direction:column;padding:15px}
+#standby strong{font-size:16px;text-align:center;overflow-wrap:anywhere}
+#standby p{color:var(--ink);background:white;padding:10px 12px;border-radius:16px;border-top-left-radius:3px;margin-top:16px;align-self:flex-start}
+#standby p:last-child{background:#94ed7b;align-self:flex-end;border-radius:16px;border-top-right-radius:3px}
+#screenshot{display:block;width:100%;height:auto}
+#caption{text-align:center}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr);max-width:580px;gap:22px}main,header>div{padding-inline:17px}aside{position:static}.pair{grid-template-columns:minmax(0,1fr) 105px}.phone{width:min(100%,310px)}}
+</style>
+</head>
+<body>
+<header><div>
+  <span class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="#087454" d="M2 12Q2 3 12 3H21Q30 3 30 13V16Q30 25 21 25H14L6 30V23Q2 21 2 16Z"/><path stroke="#fff" stroke-width="2.5" d="M9 11H23M9 17H18"/></svg>OA Lab</span>
+  <small>จำลองบนเครื่องนี้</small>
+</div></header>
+<main>
+<form id="desk" autocomplete="off" novalidate>
+  <h1>เชื่อมเว็บของคุณ</h1>
+  <p>ทดสอบจาก Rich Menu หรือวางลิงก์ LIFF ได้เลย ใช้เฉพาะข้อมูลจำลองและเว็บที่คุณเชื่อถือ</p>
+  <fieldset id="settings">
+    <section>
+      <h2>เว็บสำหรับทดสอบ</h2>
+      <label class="picker large">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18"/></svg>
+        <span id="folder">เลือกโฟลเดอร์ dist หรือ build ของ QA</span>
+        <input id="files" type="file" webkitdirectory multiple aria-label="เลือกโฟลเดอร์เว็บ QA">
+      </label>
+      <p id="fileHint">เลือกโฟลเดอร์ที่มี index.html อยู่ชั้นแรก ขนาดรวมไม่เกิน 90 MB</p>
+      <p>ใช้ @line/liff กับ Vite ให้รัน <code>npm run build:qa -- ../my-vite local/site</code> แล้วเลือก local/site</p>
+    </section>
+    <section>
+      <div class="pair">
+        <label>ลิงก์ LIFF<input id="uri" type="url" placeholder="https://liff.line.me/1234567890-abc/home" spellcheck="false"></label>
+        <label>Endpoint path<input id="endpointPath" value="/" spellcheck="false"></label>
+      </div>
+      <p>ใส่เฉพาะเส้นทางของ Endpoint URL เช่น /shop/ ถ้าเว็บอยู่ที่หน้าหลักให้คง / ไว้</p>
+      <details id="menuPanel">
+        <summary>เลือกจาก Rich Menu ของ OA</summary>
+        <div class="row">
+          <label class="picker">เลือก Rich Menu JSON<input id="menuJson" type="file" accept=".json,application/json"></label>
+          <label class="picker">เพิ่มภาพเมนู (ถ้ามี)<input id="menuImage" type="file" accept="image/png,image/jpeg"></label>
+        </div>
+        <p id="menuHelp" aria-live="polite">เลือกไฟล์ JSON ของเมนูเดียวที่มี areas แล้วกดปุ่มที่ต้องการทดสอบ</p>
+        <p id="imageHelp" class="error"></p>
+        <strong id="menuName"></strong>
+        <div id="map" hidden></div>
+        <div id="areas"></div>
+      </details>
+    </section>
+    <section>
+      <div class="pair">
+        <label>ชื่อบัญชีจำลอง<input id="displayName" value="มะลิ" maxlength="80"></label>
+        <label>อุปกรณ์<select id="platform"><option value="ios">iOS</option><option value="android">Android</option></select></label>
+      </div>
+      <label class="check"><input id="loggedIn" type="checkbox" checked>เริ่มด้วยสถานะเข้าสู่ระบบแล้ว</label>
+      <p>ใช้โปรไฟล์จำลอง ไม่ต้องกรอกโทเคนจริง เปลี่ยนบัญชีหรือสถานะแล้วกดเปิดอีกครั้ง</p>
+      <label>ข้อความที่คาดว่าจะเห็น (ถ้ามี)<input id="expectedText" placeholder="เว้นว่างเพื่อดูหน้าเว็บอย่างเดียว"></label>
+    </section>
+    <details id="advanced">
+      <summary>ตั้งค่าคำตอบ API จำลอง</summary>
+      <p>ลองเปิดเว็บก่อน ถ้ามี API ที่ยังขาด กดเพิ่มจากผลทดสอบแล้วแก้ค่า json ให้ตรงกับเว็บของคุณ</p>
+      <p>ใส่ path เช่น /api/profile หรือ URL เต็มแบบ HTTPS สำหรับ API ต่างโดเมน ระบบจับคู่โดยละเว้น query string</p>
+      <p>ใช้ {{displayName}} และ {{userId}} แทนข้อมูลบัญชีจำลองในคำตอบได้</p>
+      <textarea id="fixtures" aria-label="คำตอบ API จำลองแบบ JSON" rows="9" spellcheck="false">[]</textarea>
+      <div class="row"><label class="picker">โหลดคำตอบ API จาก JSON<input type="file" id="fixtureFile" accept=".json,application/json"></label>
+      <button id="example" type="button">เพิ่มตัวอย่าง GET /api/profile</button></div>
+      <p role="status" id="fixtureHint"></p>
+    </details>
+    <details>
+      <summary>บันทึกหรือโหลดการตั้งค่า</summary>
+      <p>บันทึก JSON ใน local/ ของ OA Lab เก็บลิงก์ บัญชีจำลอง และคำตอบ API โดยไม่รวมไฟล์เว็บหรือเมนู ใช้ลิงก์ทดสอบที่ไม่มีโทเคนเท่านั้น</p>
+      <div class="row">
+        <button type="button" id="export">บันทึกการตั้งค่า</button>
+        <label class="picker">โหลดการตั้งค่า<input type="file" id="import" accept=".json,application/json"></label>
+      </div>
+      <p role="status" id="presetStatus"></p>
+    </details>
+  </fieldset>
+  <button id="run" type="submit"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4L19 12 6 20Z" fill="currentColor"/></svg>เปิดเว็บในแท็บมือถือจำลอง</button>
+  <p>การจำลองนี้ยังไม่ยืนยันผลในแอป LINE บนมือถือจริง</p>
+</form>
+<aside>
+  <div class="result" id="result">
+    <div role="status" aria-live="polite">
+      <h2 id="headline">รอเปิดเว็บ</h2>
+      <p id="status">เลือกโฟลเดอร์เว็บและลิงก์ LIFF แล้วกดเปิดเว็บ</p>
+    </div>
+    <ul id="missing"></ul>
+    <button type="button" id="addMissing" hidden>เพิ่ม API ที่ขาดเพื่อแก้คำตอบ</button>
+  </div>
+  <div class="phone">
+    <div id="standby">
+      <strong>OA Lab</strong>
+      <p>เมื่อเปิดเว็บแล้ว ภาพหน้าจอจะแสดงตรงนี้</p>
+      <p id="identity"></p>
+    </div>
+    <img id="screenshot" alt="ภาพเว็บจากการจำลองล่าสุด" hidden>
+  </div>
+  <p id="caption">กดใช้งานเว็บได้ในแท็บมือถือจำลอง</p>
+</aside>
+</main>
+<script>
+'use strict'
+const el = id => document.getElementById(id)
+const message = (title, text, tone = '') => {
+  el('headline').textContent = title
+  el('status').textContent = text
+  el('result').dataset.tone = tone
+}
+function identity() {
+  el('identity').textContent = (el('loggedIn').checked ? el('displayName').value.trim() || 'ผู้ใช้จำลอง' : 'ยังไม่เข้าสู่ระบบ') +
+    ' · ' + el('platform').selectedOptions[0].textContent
+}
+el('desk').addEventListener('input', identity)
+identity()
+
+const asset = /\.(?:html|css|js|mjs|png|jpe?g|gif|webp|avif|ico|svg|woff2?|ttf|otf|json|webmanifest|wasm|mp3|mp4|ogg|webm)$/i
+function getFiles() {
+  const selected = []
+  let size = 0
+  for (const file of el('files').files) {
+    const parts = file.webkitRelativePath.split('/').slice(1)
+    if (!parts.length || parts.some(p => !p || p.startsWith('.') || p === 'node_modules' || /[\\?#]/.test(p))) continue
+    const name = parts.join('/')
+    if (!asset.test(name) || /^(package(-lock)?|tsconfig|credentials|secrets?)\.json$/i.test(file.name)) continue
+    size += file.size
+    if (size > 90 * 1024 * 1024) throw Error('ขนาดไฟล์เกิน 90 MB กรุณาเลือกชุด QA ที่เล็กลง')
+    selected.push({name, file})
+  }
+  if (!selected.some(entry => entry.name === 'index.html')) throw Error('เลือกโฟลเดอร์เว็บที่มี index.html อยู่ชั้นแรก')
+  return {selected, size}
+}
+el('files').onchange = () => {
+  el('folder').textContent = 'เลือกโฟลเดอร์เว็บใหม่'
+  try {
+    const {selected, size} = getFiles()
+    el('folder').textContent = selected[0].file.webkitRelativePath.split('/')[0] + ' · เปลี่ยนโฟลเดอร์'
+    el('fileHint').textContent = 'เลือก ' + selected.length + ' จาก ' + el('files').files.length + ' ไฟล์ · ' + (size/1048576).toFixed(2) + ' MB'
+    el('fileHint').className = ''
+  } catch (error) {
+    el('fileHint').textContent = error.message
+    el('fileHint').className = 'error'
+  }
+}
+function readData(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result)
+    reader.onerror = () => reject(Error('อ่านไฟล์ไม่ได้ กรุณาเลือกโฟลเดอร์หรือไฟล์ใหม่'))
+    reader.readAsDataURL(file)
+  })
+}
+function isLiff(value) {
+  return typeof value === 'string' && /^https:\/\/liff\.line\.me\/[\w-]+(?:[/?#][^\s\\]*)?$/.test(value)
+}
+let menu, artwork
+function renderMenu() {
+  const map = el('map')
+  const areas = el('areas')
+  map.replaceChildren()
+  areas.replaceChildren()
+  map.hidden = true
+  el('menuName').textContent = ''
+  if (!menu) return
+  el('menuName').textContent = menu.name || menu.chatBarText || 'Rich Menu'
+  const {width, height} = menu.size || {}
+  if (artwork && [width, height].every(n => Number.isFinite(n) && n > 0)) {
+    map.style.aspectRatio = width + '/' + height
+    map.replaceChildren(artwork)
+    map.hidden = false
+  }
+  let count = 0
+  menu.areas.forEach((area, i) => {
+    const action = area?.action
+    if (action?.type !== 'uri' || !isLiff(action.uri)) return
+    count++
+    const label = action.label || 'เมนู ' + (i+1)
+    const choice = document.createElement('button')
+    choice.type = 'button'
+    choice.title = action.uri
+    choice.textContent = label
+    choice.dataset.uri = action.uri
+    choice.setAttribute('aria-pressed', String(action.uri === el('uri').value))
+    areas.append(choice)
+    const {x,y,width:w,height:h} = area.bounds || {}
+    if (!map.hidden && [x,y,w,h].every(Number.isFinite) && x>=0 && y>=0 && w>0 && h>0 && x+w<=width && y+h<=height) {
+      const hit = choice.cloneNode(true)
+      hit.setAttribute('aria-label',label)
+      hit.textContent=''
+      Object.assign(hit.style, {left:x/width*100+'%',top:y/height*100+'%',width:w/width*100+'%',height:h/height*100+'%'})
+      map.append(hit)
+    }
+  })
+  el('menuHelp').textContent = 'พบปุ่ม LIFF ' + count + ' ปุ่ม · ข้ามปุ่มอื่น ' + (menu.areas.length-count) + ' ปุ่ม' +
+    (count ? ' กดปุ่มเพื่อใส่ลิงก์' : ' กรุณาวางลิงก์ LIFF โดยตรง')
+}
+function markChoice() {
+  document.querySelectorAll('[data-uri]').forEach(button =>
+    button.setAttribute('aria-pressed', String(button.dataset.uri === el('uri').value)))
+}
+el('uri').oninput = markChoice
+el('menuPanel').onclick = event => {
+  const choice = event.target.closest('[data-uri]')
+  if (!choice) return
+  el('uri').value = choice.dataset.uri
+  markChoice()
+}
+el('menuJson').onchange = async event => {
+  const file = event.target.files[0]
+  menu = null
+  renderMenu()
+  if (!file) return
+  try {
+    if (file.size > 1024*1024) throw Error()
+    const value = JSON.parse(await file.text())
+    if (event.target.files[0] !== file) return
+    if (!Array.isArray(value?.areas) || value.areas.length > 1000) throw Error()
+    menu = value
+    renderMenu()
+  } catch {
+    el('menuHelp').textContent = 'เลือกไฟล์ JSON ของ Rich Menu เดียวที่มีรายการ areas ขนาดไม่เกิน 1 MB'
+  }
+}
+el('menuImage').onchange = async event => {
+  const file = event.target.files[0]
+  artwork = null
+  el('imageHelp').textContent = ''
+  renderMenu()
+  if (!file) return
+  try {
+    if (!/^image\/(png|jpeg)$/.test(file.type) || file.size > 5*1024*1024) throw Error()
+    const img = new Image()
+    img.alt = 'ภาพ Rich Menu ที่เลือก'
+    img.src = await readData(file)
+    await img.decode()
+    if (event.target.files[0] !== file) return
+    artwork = img
+    renderMenu()
+  } catch {
+    el('imageHelp').textContent = 'กรุณาเลือกภาพ PNG หรือ JPEG ไม่เกิน 5 MB'
+  }
+}
+
+let missing = []
+function getFixtures() {
+  try {
+    const values = JSON.parse(el('fixtures').value.trim() || '[]')
+    if (Array.isArray(values) && values.every(f => f && typeof f.method === 'string' &&
+      typeof f.path === 'string' && ('json' in f || [204,205].includes(f.status) || Array.isArray(f.responses)))) return values
+  } catch {}
+  el('advanced').open = true
+  el('fixtures').focus()
+  throw Error('ตรวจรูปแบบ JSON ของคำตอบ API แต่ละรายการต้องมี method, path และ json หรือ responses')
+}
+el('fixtureFile').onchange = async event => {
+  const file=event.target.files[0]
+  if (!file) return
+  const before=el('fixtures').value
+  try {
+    if (file.size>5*1048576) throw Error('ไฟล์ใหญ่กว่า 5 MB')
+    el('fixtures').value=JSON.stringify(JSON.parse(await file.text()),null,2)
+    el('fixtureHint').textContent='โหลดคำตอบแล้ว '+getFixtures().length+' รายการ'
+  } catch {
+    el('fixtures').value=before
+    el('fixtureHint').textContent='เลือกไฟล์ JSON แบบรายการคำตอบ API ขนาดไม่เกิน 5 MB'
+  } finally { event.target.value='' }
+}
+function addFixtures(items) {
+  try {
+    const values = getFixtures()
+    for (const {method,path,json = {}} of items) {
+      if (!values.some(v => v.method.toUpperCase() === method.toUpperCase() && v.path === path))
+        values.push({method,path,json,status:200})
+    }
+    el('fixtures').value = JSON.stringify(values, null, 2)
+    el('advanced').open = true
+    el('fixtures').focus()
+    el('fixtures').scrollTop = el('fixtures').scrollHeight
+  } catch (error) { message('เพิ่มไม่ได้',error.message,'error') }
+}
+el('addMissing').onclick = () => addFixtures(missing)
+el('example').onclick = () => addFixtures([{method:'GET',path:'/api/profile',json:{displayName:'{{displayName}}',userId:'{{userId}}'}}])
+
+function setMissing(items) {
+  missing = Array.isArray(items) ? items : []
+  el('missing').replaceChildren()
+  for (const {method,path} of missing) {
+    const li = document.createElement('li')
+    li.textContent = method + ' ' + path
+    el('missing').append(li)
+  }
+  el('addMissing').hidden = !missing.length
+}
+let checking = false
+window.oaStatus = result => {
+  setMissing(result.missing)
+  const ok = result.ok && !missing.length
+  const title = missing.length ? 'ยังขาดคำตอบ API' : !ok ? 'ตรวจสอบผลการเปิดเว็บ' :
+    checking ? 'พบข้อความที่คาดไว้' : 'เปิดเว็บแล้ว'
+  message(title, result.message || (checking ? '' : 'ยังไม่ได้ตรวจข้อความ'), ok ? 'ok' : 'error')
+  if (typeof result.screenshot === 'string' && result.screenshot.startsWith('data:image/png;base64,')) {
+    el('screenshot').src = result.screenshot
+    el('screenshot').hidden = false
+    el('standby').hidden = true
+  }
+}
+function settings() {
+  return {
+    uri:el('uri').value.trim(), endpointPath:el('endpointPath').value.trim() || '/',
+    displayName:el('displayName').value.trim(), loggedIn:el('loggedIn').checked,
+    platform:el('platform').value, fixtures:getFixtures(), expectedText:el('expectedText').value.trim()
+  }
+}
+el('export').onclick = async () => {
+  try {
+    const file = await window.oaSave(settings())
+    el('presetStatus').textContent = 'บันทึกในโฟลเดอร์ OA Lab แล้ว · ' + file
+  } catch (error) { message('บันทึกไม่ได้',error.message,'error') }
+}
+el('import').onchange = async event => {
+  const file = event.target.files[0]
+  if (!file) return
+  try {
+    if (file.size > 5*1048576) throw Error()
+    const s = JSON.parse(await file.text())
+    const fields = ['uri','endpointPath','displayName','platform','expectedText']
+    if (!fields.every(k => typeof s[k] === 'string') || !['ios','android'].includes(s.platform) ||
+        typeof s.loggedIn !== 'boolean' || !Array.isArray(s.fixtures)) throw Error()
+    fields.forEach(k => el(k).value = s[k])
+    el('loggedIn').checked = s.loggedIn
+    el('fixtures').value = JSON.stringify(s.fixtures,null,2)
+    markChoice()
+    identity()
+    el('presetStatus').textContent = 'โหลดแล้ว กรุณาตรวจการตั้งค่าก่อนเปิดเว็บ'
+  } catch {
+    el('presetStatus').textContent = 'เลือกไฟล์ตั้งค่า JSON จาก OA Lab ขนาดไม่เกิน 5 MB'
+  } finally { event.target.value = '' }
+}
+el('desk').onsubmit = async event => {
+  event.preventDefault()
+  if (el('run').disabled) return
+  try {
+    if (typeof window.oaRun !== 'function') throw Error('เปิดหน้าต่างนี้ผ่านคำสั่ง npm run connect ในโฟลเดอร์ OA Lab')
+    const {selected} = getFiles()
+    const values = settings()
+    if (!isLiff(values.uri)) throw Error('ใส่ลิงก์ LIFF เต็ม เช่น https://liff.line.me/1234567890-abc/home')
+    if (!/^\/(?!\/)[^?#\\]*$/.test(values.endpointPath)) throw Error('กรอกเส้นทางเริ่มด้วย / และไม่ใส่ชื่อโดเมน')
+    if (!values.displayName) throw Error('กรุณาระบุชื่อบัญชีจำลอง')
+    checking = Boolean(values.expectedText)
+    el('run').disabled = el('settings').disabled = el('addMissing').disabled = true
+    el('screenshot').hidden = true
+    el('screenshot').removeAttribute('src')
+    el('standby').hidden = false
+    setMissing([])
+    message('กำลังเปิดเว็บ', 'กำลังอ่านไฟล์ QA บนเครื่องนี้')
+    const files = []
+    for (const {name,file} of selected) files.push({name,base64:(await readData(file)).split(',')[1]})
+    message('กำลังเปิดเว็บ', 'กำลังเปิดแท็บมือถือจำลอง')
+    window.oaStatus(await window.oaRun({...values,files}))
+  } catch (error) {
+    message('เปิดเว็บไม่ได้',error.message || 'ตรวจข้อมูลแล้วลองอีกครั้ง','error')
+  } finally {
+    el('run').disabled = el('settings').disabled = el('addMissing').disabled = false
+    if (matchMedia('(max-width:800px)').matches && document.activeElement !== el('fixtures')) el('result').scrollIntoView({block:'nearest'})
+  }
+}
+</script>
+</body>
+</html>

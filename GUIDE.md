@@ -1,6 +1,8 @@
 # คู่มือ OA Lab จากเพจกระจอกบอกเจ๋ง
 
-ใช้ลองกดเมนูในแชตจำลองและเปิดหน้าเว็บตัวอย่างโดยไม่ต้องล็อกอิน LINE
+**ต้องการทดสอบเว็บ LIFF ของคุณเอง** ให้ดาวน์โหลด ZIP ทั้งชุด ใช้ Chrome กับ Node.js 20 ขึ้นไป แล้วรัน `npm ci` และ `npm start` ในโฟลเดอร์ที่แตกไฟล์ บน Mac เปิด `Open-OA-Lab.command` ได้เช่นกัน [ดูวิธีนำเข้าเว็บ Rich Menu และจำลอง API](https://github.com/natdanai-pae/oa-lab/blob/main/connect/README.md)
+
+ไฟล์ HTML เดี่ยวด้านล่างใช้ลองกดเมนูในแชตจำลองและเปิดฟอร์มตัวอย่างโดยไม่ต้องล็อกอิน LINE
 
 **[ดาวน์โหลดไฟล์เดียว](https://github.com/natdanai-pae/oa-lab/releases/latest/download/OA-Lab.html)** · [โค้ดและภาพตัวอย่าง](https://github.com/natdanai-pae/oa-lab) · [ดาวน์โหลดทั้งชุด](https://github.com/natdanai-pae/oa-lab/archive/refs/heads/main.zip)
 

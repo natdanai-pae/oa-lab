@@ -87,7 +87,7 @@ dialog::backdrop{background:#11283770}dialog h2{font-size:20px}dialog p,li{color
 <body>
 <header class="top"><div class="row apart">
   <div class="row brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><path fill="#85d5b0" d="M16 10h13a6 6 0 0 1 6 6v9a6 6 0 0 1-6 6h-1l-1 4-6-4h-5a6 6 0 0 1-6-6v-9a6 6 0 0 1 6-6"/></svg>OA Lab<em>เครื่องมือทดสอบ LINE OA</em></div>
-  <div class="row"><span class="inline offline"><i class="dot"></i>จำลองในเครื่อง</span><button class="tool inline" id="help"><i data-i="info"></i>วิธีใช้</button></div>
+  <div class="row"><span class="inline offline"><i class="dot"></i>จำลองในเครื่อง</span><button class="tool inline" id="useOwn" style="color:#087454">ใช้เว็บของคุณ</button><button class="tool inline" id="help"><i data-i="info"></i>วิธีใช้</button></div>
 </div></header>
 <main>
 <section class="phone" aria-label="จำลองหน้าจอผู้ใช้ LINE">
@@ -180,6 +180,14 @@ dialog::backdrop{background:#11283770}dialog h2{font-size:20px}dialog p,li{color
   <path fill="#247c60" d="M32 91q-10-1-13-9 8-1 13 6-6-10 0-16 6 6 2 15 5-7 11-5-3 9-13 9zm217 0q-10-1-13-9 8-1 13 6-6-10 0-16 6 6 2 15 5-7 11-5-3 9-13 9z"/>
 </svg>
 </template>
+<dialog id="own"><h2>เปิดเว็บ LIFF ของคุณ</h2>
+<p>ใช้โค้ดทั้งชุดเพื่อเปิดเว็บ QA บน Chrome ในเครื่อง ไฟล์ HTML หน้าเดียวใช้ซ้อมกับฟอร์มตัวอย่าง</p>
+<ol><li><a href="https://github.com/natdanai-pae/oa-lab/releases/latest" target="_blank" rel="noopener noreferrer">ดาวน์โหลด ZIP รุ่นล่าสุด</a> แล้วแตกไฟล์ ติดตั้ง Node.js 20 ขึ้นไปและ Google Chrome</li>
+<li>บน Mac เปิด Open-OA-Lab.command หรือรันสองคำสั่งในโฟลเดอร์ที่แตกไฟล์</li></ol>
+<pre>npm ci
+npm start</pre>
+<p>เลือกโฟลเดอร์เว็บ QA แล้ววางลิงก์ LIFF หรือเลือกปุ่มจาก Rich Menu JSON ถ้าเว็บใช้ @line/liff ผ่าน Vite ให้ดูวิธีสร้างชุด QA ในคู่มือ</p>
+<div class="foot row"><button class="primary" data-close>เข้าใจแล้ว</button></div></dialog>
 <dialog id="guide"><div class="row apart"><h2>วิธีทดสอบในเครื่อง</h2><button data-close aria-label="ปิด"><i data-i="x"></i></button></div>
 <ol>
 <li>เลือกโครงการกับบัญชี แล้วกดปุ่มสีเขียวที่มีคำว่า LIFF บนจอจำลอง ลองกรอกแบบฟอร์มแล้วกลับมาเช็กข้อความในแชต</li>
@@ -502,6 +510,7 @@ $('fold').onclick=()=>changeMode($('menu').hidden?'menu':'folded');
 $('back').onclick=$('showMenu').onclick=()=>{changeMode('menu');$('chat').scrollTop=0};
 $('keys').onclick=()=>changeMode('type');
 $('compose').onsubmit=e=>{e.preventDefault();if(running)return;const text=$('typed').value.trim();if(text)handle({type:'message',text},'แป้นพิมพ์');$('typed').value=''};
+$('useOwn').onclick=()=>$('own').showModal();
 $('help').onclick=()=>$('guide').showModal();
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('resultsTab').onclick=()=>tab('report');$('eventsTab').onclick=$('more').onclick=()=>tab('events');

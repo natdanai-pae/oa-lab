@@ -2,7 +2,27 @@
 
 ชุดเครื่องมือโอเพนซอร์สสำหรับนักพัฒนาที่ทำ LINE Official Account และ LIFF ใช้ประกอบชุดทดสอบของคุณเองบนคอมพิวเตอร์ เปลี่ยนปุ่ม บัญชี ข้อมูลตอบกลับ และผลที่ต้องการตรวจได้ในโค้ด ใช้ข้อมูลสมมติทั้งหมดโดยไม่ต้องล็อกอิน LINE
 
-**[เริ่มจากโค้ดต้นแบบ](starter/)** · [คู่มือตัวรัน](runner/README.md) · [ดาวน์โหลดซอร์ส](https://github.com/natdanai-pae/oa-lab/archive/refs/heads/main.zip) · [MIT License](LICENSE)
+**[ดาวน์โหลด ZIP](https://github.com/natdanai-pae/oa-lab/archive/refs/heads/main.zip) · [วิธีใช้เว็บของคุณ](connect/README.md) · [ชุดต้นแบบ](starter/) · [MIT License](LICENSE)**
+
+## เปิดเว็บ LIFF ของคุณเอง
+
+ใช้ Google Chrome และ Node.js 20 ขึ้นไปพร้อม npm แตก ZIP แล้วรันในโฟลเดอร์ OA Lab
+
+```sh
+npm ci
+npm start
+```
+
+บน Mac เปิด `Open-OA-Lab.command` ได้เช่นกัน โปรแกรมเปิด Chrome แยกจากบัญชีที่ใช้งานอยู่
+
+1. เลือกโฟลเดอร์เว็บ QA ที่มี `index.html` ถ้าใช้ Vite และ `@line/liff` ดู [คำสั่งสร้างเว็บ QA](connect/VITE.md)
+2. วางลิงก์ LIFF หรือนำเข้า Rich Menu JSON พร้อมรูป แล้วกดเลือกปุ่มที่ต้องการ
+3. ใส่เส้นทางเริ่มต้น เลือกบัญชีจำลอง พิมพ์ข้อความที่คาด แล้วเปิดเว็บเพื่อกดทดสอบ
+4. ถ้าเว็บเรียก API โปรแกรมจะแจ้งรายการที่ยังขาด กดเพิ่มแล้วเติม JSON ตัวอย่างที่เว็บต้องใช้ บันทึกไว้แล้ว [รันซ้ำหลายบัญชี](connect/README.md) ได้
+
+เริ่มทดลองด้วยโฟลเดอร์ `examples/coffee` และโหลดการตั้งค่าจาก `examples/coffee-settings.json` จะเห็นยอด 120 คะแนน ใช้เฉพาะเว็บที่เตรียมไว้ในเครื่อง ตัวโปรแกรมไม่ได้ดึงเว็บ เมนู หรือข้อมูลผู้ใช้จากบัญชี LINE
+
+![หน้าเชื่อมเว็บและผลคะแนนตัวอย่างบน Chrome](docs/connect.png)
 
 ## สร้างชุดทดสอบของคุณ
 
@@ -12,13 +32,13 @@
 git clone https://github.com/natdanai-pae/oa-lab.git
 cd oa-lab
 npm ci
-cp -R starter local
-node runner/run.cjs local/suite.json
+cp -R starter local-library
+node runner/run.cjs local-library/suite.json
 ```
 
-ใน PowerShell ใช้ `Copy-Item -Recurse starter local` แทนคำสั่งคัดลอก ทำสำเนาเพียงครั้งเดียว จากนั้นแก้ใน `local/` แล้วรันคำสั่งสุดท้ายซ้ำ เปิด `oa-run-…/report.html` เพื่อดูภาพและขั้นตอน ถ้าพบข้อผิดพลาด ตัวรันจะจบด้วยรหัส 1
+ใน PowerShell ใช้ `Copy-Item -Recurse starter local-library` แทนคำสั่งคัดลอก ทำสำเนาเพียงครั้งเดียว จากนั้นแก้ใน `local-library/` แล้วรันคำสั่งสุดท้ายซ้ำ เปิด `oa-run-…/report.html` เพื่อดูภาพและขั้นตอน ถ้าพบข้อผิดพลาด ตัวรันจะจบด้วยรหัส 1
 
-ตัวอย่างห้องสมุดเริ่มที่ 8 กรณีจาก 2 ปุ่ม × 2 บัญชี × 2 ขนาดจอ ลองเปลี่ยนจำนวนหนังสือ `sky` ใน `local/web/catalog.js` จาก 1 เป็น 0 เพื่อดูว่ารายงานชี้จุดที่ไม่ตรงกับที่คาดได้หรือไม่
+ตัวอย่างห้องสมุดเริ่มที่ 8 กรณีจาก 2 ปุ่ม × 2 บัญชี × 2 ขนาดจอ ลองเปลี่ยนจำนวนหนังสือ `sky` ใน `local-library/web/catalog.js` จาก 1 เป็น 0 เพื่อดูว่ารายงานชี้จุดที่ไม่ตรงกับที่คาดได้หรือไม่
 
 | ต้องการปรับอะไร | จุดเริ่มต้น |
 | --- | --- |
@@ -26,7 +46,7 @@ node runner/run.cjs local/suite.json
 | ทดสอบโค้ดตอบแชตของคุณด้วยข้อความและ postback จากไฟล์ที่บันทึก | [ตัวแปลงเหตุการณ์และตัวอย่างฟังก์ชันตอบกลับ](starter/chat.cjs) · [วิธีใช้](starter/README.md) |
 | เว็บ LIFF พร้อมตัวอย่างข้อมูล API ในเครื่อง | [เว็บต้นแบบ](starter/web/index.html) และ [catalog.js](starter/web/catalog.js) |
 | เว็บที่ใช้ `import liff from '@line/liff'` | [วิธีตั้งค่า Vite สำหรับชุด QA](starter/README.md) และ [ตัวเชื่อม](starter/web/oa-liff.js) |
-| เพิ่มคำสั่ง SDK หรือวิธีตรวจผล | [installMock และ runCase](runner/run.cjs) |
+| เพิ่มคำสั่ง SDK หรือวิธีตรวจผล | [ตัวจำลองกลาง](runner/offline.cjs) และ [ตัวรัน](runner/run.cjs) |
 | สร้างรายงานรูปแบบอื่น | [report.cjs](runner/report.cjs) หรืออ่าน `report.json` |
 
 ## ตัวรันทำงานอย่างไร
@@ -51,6 +71,7 @@ npm test
 node tests/smoke.cjs
 node tests/hit-test.cjs
 node tests/routes.cjs
+node tests/connect.cjs
 node runner/run.cjs starter/suite.json
 ```
 
