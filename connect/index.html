@@ -70,6 +70,15 @@ aside{position:sticky;top:18px;display:grid;justify-items:center;gap:14px}
 #standby p:last-child{background:#94ed7b;align-self:flex-end;border-radius:16px;border-top-right-radius:3px}
 #screenshot{display:block;width:100%;height:auto}
 #caption{text-align:center}
+#recorder{border:1px solid var(--line);background:white;border-radius:12px;padding:14px;min-width:0}
+#recorder h2{color:var(--green)}
+#recordStatus{font-size:14px}
+#steps{margin:0;padding-left:24px;font-size:14px;overflow-wrap:anywhere;max-height:180px;overflow:auto}
+#steps:empty{display:none}
+#steps li{padding:3px}
+#stop{color:#992821;border-color:currentColor}
+#replay:enabled{background:var(--mint);color:var(--green);border-color:var(--green)}
+#presetStatus{white-space:pre-line}
 @media(max-width:800px){main{grid-template-columns:minmax(0,1fr);max-width:580px;gap:22px}main,header>div{padding-inline:17px}aside{position:static}.pair{grid-template-columns:minmax(0,1fr) 105px}.phone{width:min(100%,310px)}}
 </style>
 </head>
@@ -85,6 +94,19 @@ aside{position:sticky;top:18px;display:grid;justify-items:center;gap:14px}
   <h1>จำลองด้วยเว็บของคุณ</h1>
   <p>ทดสอบจาก Rich Menu หรือวางลิงก์ LIFF ได้เลย ใช้เฉพาะข้อมูลจำลองและเว็บที่คุณเชื่อถือ</p>
   <fieldset id="settings">
+    <details id="projects">
+      <summary>โครงการของฉัน · จำการตั้งค่าบนเครื่องนี้</summary>
+      <label>โครงการล่าสุด<select id="projectList"><option value="">ยังไม่มีโครงการ</option></select></label>
+      <div class="row" style="margin-top:8px">
+        <button type="button" id="loadProject">เปิดการตั้งค่า</button>
+        <button type="button" id="refreshProjects">รีเฟรช</button>
+      </div>
+      <p>เก็บเฉพาะการตั้งค่า บัญชีจำลอง คำตอบ API และขั้นตอนใน local/ เป็น JSON แยกแต่ละรุ่น เมื่อเปิดโครงการ ระบบจะปิดแท็บทดสอบเดิมแล้วให้เลือกโฟลเดอร์เว็บใหม่</p>
+      <label>ชื่อโครงการทดสอบ<input id="projectName" maxlength="40" placeholder="เช่น coffee-qa"></label>
+      <label class="check" style="margin-top:8px"><input type="checkbox" id="autosave">บันทึกอัตโนมัติเมื่อเปิดเว็บหรือเล่นซ้ำผ่าน</label>
+      <p>ใช้เฉพาะข้อมูลสมมติ ไม่มีรหัสผ่าน โทเคน หรือข้อมูลจริง ระบบกรองได้บางรูปแบบ ลิงก์ใช้พารามิเตอร์สาขาได้เฉพาะรูปแบบ ?branch=A และห้ามมี # หากต้องการเล่นซ้ำให้กรอกข้อความที่คาดไว้</p>
+      <p role="status" id="projectStatus"></p>
+    </details>
     <section>
       <h2>เว็บสำหรับทดสอบ</h2>
       <label class="picker large">
@@ -123,6 +145,20 @@ aside{position:sticky;top:18px;display:grid;justify-items:center;gap:14px}
       <p>ใช้โปรไฟล์จำลอง ไม่ต้องกรอกโทเคนจริง เปลี่ยนบัญชีหรือสถานะแล้วกดเปิดอีกครั้ง</p>
       <label>ข้อความที่คาดว่าจะเห็น (ถ้ามี)<input id="expectedText" placeholder="เว้นว่างเพื่อดูหน้าเว็บอย่างเดียว"></label>
     </section>
+    <section id="recorder">
+      <h2>บันทึกและเล่นซ้ำ</h2>
+      <p>เปิดรอบใหม่แล้วลองพิมพ์ข้อความหรือกดปุ่มในแท็บมือถือ ใช้ข้อมูลสมมติเท่านั้น ข้ามช่องรหัสผ่านและไฟล์ ข้อความที่บันทึกจะอยู่ใน JSON</p>
+      <div class="row">
+        <button type="button" id="record">เริ่มบันทึก</button>
+        <button type="button" id="stop" hidden>หยุดบันทึก</button>
+        <button type="button" id="replay" disabled>เล่นซ้ำและตรวจผล</button>
+        <button type="button" id="undo" disabled>ลบขั้นสุดท้าย</button>
+        <button type="button" id="clearSteps" disabled>ล้างขั้นตอน</button>
+      </div>
+      <p id="recordStatus" role="status">ยังไม่มีขั้นตอน</p>
+      <ol id="steps" aria-label="ขั้นตอนที่บันทึก"></ol>
+      <p>กลับมาหยุดบันทึก กรอกข้อความที่คาดว่าจะเห็นด้านบน แล้วกดเล่นซ้ำเพื่อทดสอบในแท็บใหม่</p>
+    </section>
     <details id="advanced">
       <summary>ตั้งค่าคำตอบ API จำลอง</summary>
       <p>ลองเปิดเว็บก่อน ถ้ามี API ที่ยังขาด กดเพิ่มจากผลทดสอบแล้วแก้ค่า json ให้ตรงกับเว็บของคุณ</p>
@@ -133,8 +169,9 @@ aside{position:sticky;top:18px;display:grid;justify-items:center;gap:14px}
       <button id="example" type="button">เพิ่มตัวอย่าง GET /api/profile</button></div>
       <p role="status" id="fixtureHint"></p>
     </details>
-    <details>
-      <summary>บันทึกหรือโหลดการตั้งค่า</summary>
+    <details id="presets">
+      <summary>บันทึกหรือโหลดการตั้งค่าและขั้นตอน</summary>
+      <p>สร้างภาพหน้าจอ รายงาน PDF และ CSV ด้วยคำสั่ง <code>npm run replay -- ./web local/settings.json</code> แทนที่ ./web และชื่อไฟล์ด้วยของคุณ เปรียบเทียบกับรอบก่อนโดยใช้ชื่อไฟล์เดิมและกำหนด OA_LAB_BASELINE เป็นเส้นทางแบบเต็มของ report.json รอบก่อน</p>
       <p>บันทึก JSON ใน local/ ของ OA Lab เก็บลิงก์ บัญชีจำลอง และคำตอบ API โดยไม่รวมไฟล์เว็บหรือเมนู ใช้ลิงก์ทดสอบที่ไม่มีโทเคนเท่านั้น</p>
       <div class="row">
         <button type="button" id="export">บันทึกการตั้งค่า</button>
@@ -381,18 +418,110 @@ window.oaStatus = result => {
     el('standby').hidden = true
   }
 }
+let steps = [], recording = false, skipped = 0
+function renderSteps() {
+  el('record').hidden = recording
+  el('stop').hidden = !recording
+  el('record').disabled = steps.length > 0
+  el('record').title = steps.length ? 'ล้างขั้นตอนก่อนเริ่มบันทึกรอบใหม่' : ''
+  el('replay').disabled = el('undo').disabled = el('clearSteps').disabled = recording || !steps.length
+  el('loadProject').disabled = el('export').disabled = el('import').disabled = recording
+  el('recordStatus').textContent = (recording ? 'กำลังบันทึก · ' : '') + steps.length + ' / 100 ขั้นตอน' +
+    (skipped ? ' · ข้าม ' + skipped + ' รายการที่ไม่รองรับ' : '')
+  el('steps').replaceChildren(...steps.map(step => {
+    const item = document.createElement('li')
+    item.textContent = step.action === 'click' ? 'กด ' + step.selector : 'กรอก ' + step.selector + ' · ' + JSON.stringify(step.value)
+    return item
+  }))
+  el('steps').scrollTop = el('steps').scrollHeight
+}
+window.oaRecorded = snapshot => {
+  if (!recording) return
+  steps = snapshot.steps
+  skipped = snapshot.skipped
+  renderSteps()
+}
+el('undo').onclick = () => { steps.pop(); renderSteps() }
+el('clearSteps').onclick = () => { steps = []; skipped = 0; renderSteps() }
+el('stop').onclick = async () => {
+  el('stop').disabled = true
+  try {
+    window.oaRecorded(await window.oaStopRecording())
+    recording = false
+    renderSteps()
+    el('presets').open = true
+    el('expectedText').focus()
+  } catch { message('หยุดไม่ได้','โปรดลองอีกครั้ง','error') }
+  finally { el('stop').disabled = false }
+}
 function settings() {
   return {
     uri:el('uri').value.trim(), endpointPath:el('endpointPath').value.trim() || '/',
     displayName:el('displayName').value.trim(), loggedIn:el('loggedIn').checked,
-    platform:el('platform').value, fixtures:getFixtures(), expectedText:el('expectedText').value.trim()
+    platform:el('platform').value, fixtures:getFixtures(), expectedText:el('expectedText').value.trim(), steps
   }
 }
 el('export').onclick = async () => {
   try {
+    if (steps.length && !el('expectedText').value.trim()) throw Error('กรอกข้อความที่คาดไว้ก่อนบันทึกขั้นตอน')
     const file = await window.oaSave(settings())
-    el('presetStatus').textContent = 'บันทึกในโฟลเดอร์ OA Lab แล้ว · ' + file
+    el('presetStatus').textContent = 'บันทึกในโฟลเดอร์ OA Lab แล้ว · ' + file + '\nnpm run replay -- ./web ' + file
   } catch (error) { message('บันทึกไม่ได้',error.message,'error') }
+}
+async function applySettings(s) {
+  const fields = ['uri','endpointPath','displayName','platform','expectedText']
+  if (!fields.every(k => typeof s[k] === 'string') || !['ios','android'].includes(s.platform) ||
+      typeof s.loggedIn !== 'boolean' || !Array.isArray(s.fixtures)) throw Error()
+  steps = await window.oaCheckSteps(s.steps === undefined ? [] : s.steps)
+  skipped = 0
+  renderSteps()
+  fields.forEach(k => el(k).value = s[k])
+  el('loggedIn').checked = s.loggedIn
+  el('fixtures').value = JSON.stringify(s.fixtures,null,2)
+  markChoice()
+  identity()
+}
+let currentProject = null, availableProjects = []
+async function refreshProjects() {
+  try {
+    availableProjects = await window.oaProjects()
+    const list = el('projectList')
+    list.replaceChildren(...availableProjects.map(p =>
+      new Option(p.name + ' · ' + new Date(p.updated).toLocaleString('th-TH'),p.version)))
+    if (!availableProjects.length) list.add(new Option('ยังไม่มีโครงการ',''))
+    if (availableProjects.some(p=>p.version === currentProject?.version)) list.value = currentProject.version
+  } catch {
+    el('projectStatus').textContent = 'อ่านรายการไม่ได้ กรุณาตรวจโฟลเดอร์ local'
+  }
+}
+el('projects').ontoggle = () => { if (el('projects').open) refreshProjects() }
+el('refreshProjects').onclick = refreshProjects
+el('loadProject').onclick = async () => {
+  const found = availableProjects.find(p=>p.version === el('projectList').value)
+  if (!found || recording || el('run').disabled) return
+  el('settings').disabled = el('run').disabled = true
+  try {
+    await applySettings(await window.oaLoadProject(found.version))
+    currentProject = found
+    el('projectName').value = found.name
+    el('autosave').checked = false
+    el('files').value = el('menuJson').value = el('menuImage').value = ''
+    el('folder').textContent = 'เลือกโฟลเดอร์เว็บใหม่'
+    el('fileHint').textContent = 'เลือกโฟลเดอร์ที่มี index.html อยู่ชั้นแรก'
+    el('menuHelp').textContent = el('imageHelp').textContent = ''
+    menu = artwork = undefined
+    renderMenu()
+    setMissing([])
+    el('screenshot').hidden = true
+    el('screenshot').removeAttribute('src')
+    el('standby').hidden = false
+    el('presetStatus').textContent = el('fixtureHint').textContent = ''
+    message('โหลดโครงการแล้ว', 'เลือกโฟลเดอร์เว็บก่อนเปิดรอบใหม่')
+    el('projectStatus').textContent = 'โหลดแล้ว เลือกโฟลเดอร์เว็บใหม่ · --preset local/' + found.version
+  } catch {
+    el('projectStatus').textContent = 'เปิดโครงการไม่ได้ กรุณารีเฟรชแล้วเลือกรุ่นล่าสุด'
+    await refreshProjects()
+  } finally { el('settings').disabled = el('run').disabled = false }
 }
 el('import').onchange = async event => {
   const file = event.target.files[0]
@@ -400,21 +529,20 @@ el('import').onchange = async event => {
   try {
     if (file.size > 5*1048576) throw Error()
     const s = JSON.parse(await file.text())
-    const fields = ['uri','endpointPath','displayName','platform','expectedText']
-    if (!fields.every(k => typeof s[k] === 'string') || !['ios','android'].includes(s.platform) ||
-        typeof s.loggedIn !== 'boolean' || !Array.isArray(s.fixtures)) throw Error()
-    fields.forEach(k => el(k).value = s[k])
-    el('loggedIn').checked = s.loggedIn
-    el('fixtures').value = JSON.stringify(s.fixtures,null,2)
-    markChoice()
-    identity()
+    await applySettings(s)
+    currentProject = null
+    el('projectName').value = ''
+    el('autosave').checked = false
+    el('projectStatus').textContent = ''
     el('presetStatus').textContent = 'โหลดแล้ว กรุณาตรวจการตั้งค่าก่อนเปิดเว็บ'
   } catch {
     el('presetStatus').textContent = 'เลือกไฟล์ตั้งค่า JSON จาก OA Lab ขนาดไม่เกิน 5 MB'
   } finally { event.target.value = '' }
 }
-el('desk').onsubmit = async event => {
-  event.preventDefault()
+el('desk').onsubmit = event => { event.preventDefault(); launch('open') }
+el('record').onclick = () => launch('record')
+el('replay').onclick = () => launch('replay')
+async function launch(mode) {
   if (el('run').disabled) return
   try {
     if (typeof window.oaRun !== 'function') throw Error('เปิดหน้าต่างนี้ผ่านคำสั่ง npm run connect ในโฟลเดอร์ OA Lab')
@@ -423,7 +551,9 @@ el('desk').onsubmit = async event => {
     if (!isLiff(values.uri)) throw Error('ใส่ลิงก์ LIFF เต็ม เช่น https://liff.line.me/1234567890-abc/home')
     if (!/^\/(?!\/)[^?#\\]*$/.test(values.endpointPath)) throw Error('กรอกเส้นทางเริ่มด้วย / และไม่ใส่ชื่อโดเมน')
     if (!values.displayName) throw Error('กรุณาระบุชื่อบัญชีจำลอง')
-    checking = Boolean(values.expectedText)
+    if (recording) throw Error('หยุดบันทึกก่อนเปิดรอบใหม่')
+    if (mode === 'replay' && !values.expectedText) throw Error('กรอกข้อความที่คาดไว้ก่อนเล่นซ้ำ')
+    checking = mode !== 'record' && Boolean(values.expectedText)
     el('run').disabled = el('settings').disabled = el('addMissing').disabled = true
     el('screenshot').hidden = true
     el('screenshot').removeAttribute('src')
@@ -433,8 +563,25 @@ el('desk').onsubmit = async event => {
     const files = []
     for (const {name,file} of selected) files.push({name,base64:(await readData(file)).split(',')[1]})
     message('กำลังเปิดเว็บ', 'กำลังเปิดแท็บมือถือจำลอง')
-    window.oaStatus(await window.oaRun({...values,files}))
+    recording = mode === 'record'
+    if (recording) skipped = 0
+    const projectName = el('projectName').value.trim().toLowerCase()
+    const baseVersion = currentProject?.name === projectName ? currentProject.version : ''
+    const autosave = el('autosave').checked
+    const result = await window.oaRun({...values,files,mode,autosave,projectName,baseVersion})
+    if (result.project) {
+      currentProject = result.project
+      el('projectStatus').textContent = 'บันทึกรุ่นใหม่แล้ว · --preset local/' + currentProject.version
+      await refreshProjects()
+    } else if (result.projectError) {
+      el('projects').open = true
+      el('projectStatus').textContent = 'ไม่ได้บันทึก · ' + result.projectError
+    }
+    recording = Boolean(result.recording)
+    renderSteps()
+    window.oaStatus(result)
   } catch (error) {
+    if (el('settings').disabled) { recording = false; renderSteps() }
     message('เปิดเว็บไม่ได้',error.message || 'ตรวจข้อมูลแล้วลองอีกครั้ง','error')
   } finally {
     el('run').disabled = el('settings').disabled = el('addMissing').disabled = false

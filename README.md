@@ -1,10 +1,24 @@
-# OA Lab
+# OA Lab 0.4.0
 
 เครื่องมือโอเพนซอร์สสำหรับลองเปิด LINE OA และ LIFF จากลิงก์จริง หรือจำลองการกด Rich Menu และตรวจเว็บ QA หลายบัญชีในเครื่อง
 
 **[ดาวน์โหลด ZIP](https://github.com/natdanai-pae/oa-lab/archive/refs/heads/main.zip) · [วิธีใช้เว็บของคุณ](connect/README.md) · [ชุดต้นแบบ](starter/) · [MIT License](LICENSE)**
 
-**[ใช้กับ OpenBot](docs/openbot.md)** · [Skill บน GitHub](skills/oa-lab/) ให้ Agent เตรียมหน้าเปิดลิงก์พร้อม QR สำหรับ OA และ LIFF โดยไม่ต้องใช้ไฟล์เว็บของโครงการ
+**[ใช้กับ OpenBot](docs/openbot.md)** · [Skill บน GitHub](skills/oa-lab/) ให้ Agent กดตรวจลิงก์ เล่นซ้ำกับเว็บ QA เทียบผล และรายงานขั้นตอนที่ไม่ผ่าน · [ดู PDF ตัวอย่าง](https://github.com/natdanai-pae/oa-lab/releases/download/v0.4.0/OA-Lab-sample-report.pdf)
+
+[เริ่มต้น](#เริ่มจากงานที่ต้องการ) · [คู่มือ](GUIDE.md) · [ชุดทดสอบ](runner/README.md) · [OpenBot](docs/openbot.md)
+
+## เริ่มจากงานที่ต้องการ
+
+- **เก็บลิงก์หลายโครงการ** เปิดไฟล์เดียวด้านล่าง กด **ลอง 2 ตัวอย่าง** หรือ **เก็บตัวอย่างจากลิงก์** ระบบจำคลังในเบราว์เซอร์ เปิดดูประวัติ จดผล เลือกผลตั้งต้น ส่งออก JSON, CSV หรือพิมพ์ PDF ได้ [ดูวิธีใช้](GUIDE.md)
+- **บันทึกขั้นตอนของเว็บ QA** รัน `npm start` เปิด **โครงการของฉัน** เพื่อจำการตั้งค่า แล้วกด **เริ่มบันทึก** กรอกข้อมูลสมมติและกดปุ่ม กดหยุด ระบุข้อความที่ต้องพบ แล้วเล่นซ้ำ [ดูตัวอย่าง](connect/README.md)
+- **รันซ้ำพร้อมหลักฐาน** รัน `npm test` หลังติดตั้ง เก็บรูปทุกขั้นที่รัน ตรวจรายงาน HTML, JSON, CSV และ PDF หรือ [เปรียบเทียบกับรอบก่อน](runner/README.md) การเทียบใช้ผลผ่านและไม่ผ่านแยกตามโครงการ ผู้ใช้ และโปรไฟล์
+- **ลองสั่ง OpenBot** ส่งข้อความ “ใช้ oa-lab ทดสอบชุดตัวอย่างจองคิว 2 คนบน iOS แล้วสรุปผลพร้อม PDF” หลัง [ติดตั้ง Skill](docs/openbot.md) หรือรันเองที่โฟลเดอร์หลักด้วย Node.js 22+ และ Google Chrome
+
+```sh
+npm ci
+npm run bot -- --demo --project appointment --users 2 --platform ios --out oa-run-first
+```
 
 ## มีแค่ LINE OA หรือลิงก์ LIFF
 
@@ -42,7 +56,9 @@ npm start
 
 เริ่มทดลองด้วยโฟลเดอร์ `examples/coffee` และโหลดการตั้งค่าจาก `examples/coffee-settings.json` จะเห็นยอด 120 คะแนน ใช้เฉพาะเว็บที่เตรียมไว้ในเครื่อง ตัวโปรแกรมไม่ได้ดึงเว็บ เมนู หรือข้อมูลผู้ใช้จากบัญชี LINE
 
-![หน้าเชื่อมเว็บและผลคะแนนตัวอย่างบน Chrome](docs/connect.png)
+ถ้าต้องการลองเล่นซ้ำ ให้เลือก `runner/appointment` แล้วโหลด `examples/appointment-recording.json` กด **เล่นซ้ำและตรวจผล** เพื่อตรวจการจองคิวตามภาพ
+
+![เล่นซ้ำสองขั้นกับเว็บจองคิวตัวอย่างใน Chrome](docs/connect.png)
 
 ## สร้างชุดทดสอบของคุณ
 
@@ -74,7 +90,7 @@ node runner/run.cjs local-library/suite.json
 1. ตัวรันสร้างปุ่มจาก `menu.uri` ในไฟล์ทดสอบและแยกพื้นที่เก็บข้อมูลใน Chrome สำหรับแต่ละกรณี
 2. คลิกปุ่มแล้วเปิดไฟล์เว็บที่ build ไว้ในเครื่องผ่านที่อยู่จำลอง `https://app.invalid` ใส่ `window.liff` ให้หน้าเว็บเรียกข้อมูลผู้ใช้สมมติ
 3. Playwright กดตาม `steps` และตรวจเฉพาะสิ่งที่กำหนดไว้ ใช้ `expectURL` คู่กับการตรวจข้อความหรือสถานะของหน้าปลายทาง เพื่อจับกรณีที่ลิงก์ผิดแต่ยังเปิดเว็บได้
-4. เก็บภาพเมื่อเปิดและเมื่อจบ พร้อมบันทึกคำสั่ง เช่น `sendMessages` และ `closeWindow` ในรายงาน ตัวรันปิดการเชื่อมต่อภายนอก ผู้พัฒนาต้องเตรียมคำตอบจำลองของ API เอง
+4. เก็บภาพเมื่อเปิด หลังแต่ละขั้น และเมื่อจบ พร้อมบันทึกคำสั่ง เช่น `sendMessages` และ `closeWindow` ในรายงาน ตัวรันปิดการเชื่อมต่อภายนอก ผู้พัฒนาต้องเตรียมคำตอบจำลองของ API เอง
 
 ไฟล์ HTML ด้านล่างใช้ตรวจพื้นที่กดบนภาพได้แยกต่างหาก ปุ่มในตัวรันมาจากไฟล์ทดสอบโดยตรง หากต้องการตรวจทั้งสองส่วน ให้นำ URL จากเมนูเดียวกันไปใช้ในชุดทดสอบของเว็บ และกำหนดผลที่คาดโดยอิสระ
 
@@ -93,6 +109,11 @@ node tests/hit-test.cjs
 node tests/routes.cjs
 node tests/connect.cjs
 npm run test:links
+node tests/library.cjs
+node tests/recorder.cjs
+node tests/projects.cjs
+node tests/reports.cjs
+npm run test:bot
 node runner/run.cjs starter/suite.json
 ```
 

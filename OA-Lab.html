@@ -131,8 +131,57 @@ body.onLinks .brand em{display:none}
 #links .liveActions{gap:10px}
 #links #liffHint,#links #oaHint{margin-top:5px}
 @media(max-width:400px){#links .launchLink,#links #narrow{font-size:14px;padding:8px 12px}.top .row{gap:4px}}
+#catalog{border:1px solid #c2ded5;background:#fff;border-radius:16px;padding:18px 22px;margin:0 0 22px;box-shadow:0 3px 10px #1d685209}
+#catalog h2{margin:0;font-size:20px}
+#catalog .kitHead,#catalog .kitBar,#catalog .kitBottom,#catalog .kitItem,#catalog .tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#catalog .kitHead,#catalog .kitBottom,#catalog .kitItem{justify-content:space-between}
+#catalog .kitVersion{font-size:13px;color:#40645e}
+#catalog #libCount{font-size:14px;color:#087454;padding:2px 9px;background:#e2f4ee;border-radius:10px}
+#catalog .kitBar{margin:14px 0 8px}
+#catalog button{padding:8px 14px;min-height:39px;font-weight:600;font-size:14px;border-radius:9px}
+#catalog button:not(.primary){color:#195d53;border:1px solid #c9dbd8;background:#f8fbfa}
+#catalog button:disabled{opacity:.48}
+#catalog .kitBottom{margin-top:10px}
+#catalog .kitBottom p{font-size:13px}
+#catalog .kitBottom #prior{border:0;text-decoration:underline;text-underline-offset:3px;padding:0;min-height:25px;background:transparent}
+#catalog .kitItem{border-top:1px solid var(--line);padding:14px 0}
+#catalog .kitDetails{flex:1;min-width:min(240px,100%);overflow-wrap:anywhere}
+#catalog .kitDetails b{display:block;font-size:16px}
+#catalog .tools span{font-size:14px;font-weight:650;margin-right:5px}
+#catalog .tools .remove{color:#9f3929;padding:8px}
+#catalog .tools .useCase{color:#fff;background:#087454}
+#catalog #notice{color:#087454;overflow-wrap:anywhere}
+#links :is(#notice.bad,#editError,#resultError){color:#ac3829}
+#links dialog :is(input,select){width:100%;font-weight:400}
+#links dialog .foot{gap:23px}
+@media(max-width:490px){#catalog{padding:14px}#catalog .kitBar{display:grid;grid-template-columns:1fr 1fr}#catalog #capture{grid-column:span 2}#catalog button{padding:7px 9px}#catalog .tools{gap:6px}}
+#links #findCase{height:39px;font-size:14px;margin:12px 0}
+#catalog #libList{max-height:380px;overflow:auto}
+#catalog .destText{color:#14604b;font-size:13px;line-height:1.35;margin-top:5px}
+
+#catalog .storeBar{font-size:13px;border-radius:9px;background:#f2f7f6;padding:8px 12px;margin:10px 0;color:#365c53;display:flex}
+#catalog .storeBar label{display:flex;gap:6px;align-items:center;font-size:14px;margin:0}
+#catalog #remember{height:17px;width:17px;margin:0;accent-color:#087454;flex:none}
+#catalog #clearBank{min-height:28px;padding:2px 8px;color:#95372c;margin-left:auto}
+#catalog #persistence.bad,#catalog .regressed{color:#a12c20}
+#catalog details{margin-top:8px;font-size:14px;color:#235c51}
+#catalog summary{cursor:pointer;font-weight:600}
+#catalog .recordHelp{padding:10px 0 0;border-top:1px solid var(--line)}
+#catalog .historyRow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0}
+#catalog .historyRow button{font-size:13px;padding:4px 8px;min-height:28px}
+#catalog .historyRow p{flex:1;min-width:120px}
+@media print{
+ body.onLinks{height:auto;display:block;overflow:visible;background:white;color:black}
+ body.onLinks > :not(#paper){display:none!important}
+ body.onLinks #paper[hidden]{display:block!important;overflow-wrap:anywhere;font-size:11pt}
+ #paper h1{font-size:18pt}
+ #paper article{margin:5mm 0;padding-top:3mm;border-top:1px solid #acbeb8;break-inside:avoid}
+ #paper h2{font-size:13pt}
+ #paper p{margin:1mm 0}
+}
 </style>
 <body>
+<section id="paper" hidden></section>
 <header class="top"><div class="row apart">
   <div class="row brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><path fill="#85d5b0" d="M16 10h13a6 6 0 0 1 6 6v9a6 6 0 0 1-6 6h-1l-1 4-6-4h-5a6 6 0 0 1-6-6v-9a6 6 0 0 1 6-6"/></svg>OA Lab<em>เครื่องมือทดสอบ LINE OA</em></div>
   <div class="row"><span class="inline offline"><i class="dot"></i>จำลองในเครื่อง</span><button type="button" class="primary inline" id="toggleLinks">เปิดจากลิงก์จริง</button><button class="tool inline" id="useOwn" style="color:#087454">ใช้เว็บของคุณ</button><button class="tool inline" id="help"><i data-i="info"></i>วิธีใช้</button></div>
@@ -140,7 +189,51 @@ body.onLinks .brand em{display:none}
 <section id="links" hidden aria-labelledby="liveTitle">
   <h1 id="liveTitle">ทดสอบจากลิงก์ LINE OA และ LIFF</h1>
   <p class="leadText">วางลิงก์หรือใส่ @ID อย่างใดอย่างหนึ่งก็ได้ ไม่ต้องเตรียมไฟล์เว็บ</p>
-  <div class="liveGrid">
+  <section id="catalog" aria-labelledby="libTitle">
+ <div class="kitHead"><h2 id="libTitle">คลังตัวอย่าง <span id="libCount">0</span></h2><span class="kitVersion">v0.4.0 · ผู้ทดสอบจดผลเอง</span></div>
+ <div class="kitBar">
+  <button id="capture" type="button" class="primary">＋ เก็บตัวอย่างจากลิงก์</button>
+  <button id="demoCases" type="button">ลอง 2 ตัวอย่าง</button>
+  <button id="bring" type="button">เปิดชุด JSON</button>
+  <button id="give" type="button" disabled>ส่งออก JSON</button>
+  <button id="toExcel" type="button" disabled>ผลลัพธ์ CSV</button>
+  <button id="historyCsv" type="button" disabled>ประวัติ CSV</button>
+  <button id="printBank" type="button" disabled>พิมพ์ / PDF</button>
+  <input id="intake" type="file" hidden accept="application/json,.json">
+ </div>
+ <div class="kitBar storeBar">
+  <label><input type="checkbox" id="remember" checked autocomplete="off"> บันทึกคลังอัตโนมัติในเบราว์เซอร์นี้</label>
+  <span id="persistence" role="status"></span>
+  <button id="clearBank" type="button">ล้างคลัง</button>
+ </div>
+ <p id="notice" role="status"></p>
+ <input hidden id="findCase" type="text" placeholder="ค้นหาโครงการ บทบาท หรือเมนู" aria-label="ค้นหาในคลัง" autocomplete="off">
+ <div id="libList"></div>
+ <div class="kitBottom"><p>ส่งออกทั้งคลัง · JSON มีลิงก์และชุดทดสอบเท่านั้น · CSV และ PDF มีผลที่จดเอง</p>
+ <button id="prior" type="button">แปลงรายงานจำลองเป็น CSV</button>
+ <input type="file" id="priorFile" hidden accept="application/json,.json"></div>
+<details class="recordHelp"><summary>อยากบันทึกขั้นตอน แล้วทดสอบซ้ำพร้อมภาพหน้าจอ?</summary>
+ <p>ดาวน์โหลดโครงการ OA Lab แล้วรัน <code>npm start</code> เพื่อใช้ Record / Replay กับเว็บทดสอบในเครื่อง โหมดลิงก์จริงนี้ไม่อ่านหรือบันทึกหน้าปลายทางอัตโนมัติ</p></details>
+</section>
+<dialog id="editCase" aria-labelledby="editHeading">
+ <h2 id="editHeading">เก็บตัวอย่างจากลิงก์</h2>
+ <p>บทบาทใช้จัดกลุ่มตัวอย่างเท่านั้น เลือกบัญชีจริงเองเวลาเปิดลิงก์ ใช้ชื่อสมมติและลิงก์สาธารณะ เพราะคลังในเครื่องและ JSON เก็บลิงก์ทั้งเส้น อย่าใส่ข้อมูลส่วนตัวหรือรหัสลับ</p>
+ <label>ชื่อโครงการ<input type="text" id="projName" maxlength="80" autocomplete="off" placeholder="เช่น ร้านกาแฟ"></label>
+ <label>บทบาทผู้ทดสอบ<input type="text" id="roleName" maxlength="80" autocomplete="off" placeholder="เช่น สมาชิก"></label>
+ <label>เมนูหรือกรณีทดสอบ<input type="text" id="caseName" maxlength="100" autocomplete="off" placeholder="เช่น ดูคะแนนสะสม"></label>
+ <label>สิ่งที่คาดว่าจะเห็น<input type="text" id="want" maxlength="240" autocomplete="off" placeholder="เช่น เห็นคะแนนของบัญชีที่เลือก"></label>
+ <p id="editError" role="alert"></p>
+ <div class="foot row"><button data-close>ยกเลิก</button><button type="button" id="keep" class="primary">เพิ่มเข้าคลัง</button></div>
+</dialog>
+<dialog id="resultCase" aria-labelledby="resultHeading">
+ <h2 id="resultHeading">จดผลด้วยตัวเอง</h2>
+ <p id="subject"></p>
+ <label>สถานะ<select id="verdict"><option value="pending">ยังไม่ทดสอบ</option><option value="pass">ผ่าน</option><option value="fail">ไม่ผ่าน</option><option value="blocked">ติดปัญหา</option></select></label>
+ <label>ผลที่พบ หรือเหตุที่ทดสอบไม่ได้<input type="text" id="observed" maxlength="240" autocomplete="off" placeholder="ไม่ใส่ข้อมูลส่วนตัวหรือลิงก์ลับ"></label>
+ <p id="resultError" role="alert"></p>
+ <div class="foot row"><button data-close>ยกเลิก</button><button id="recordIt" class="primary">บันทึกผล</button></div>
+</dialog>
+<div class="liveGrid">
     <div class="livePane">
       <p class="liveNotice"><strong>กำลังใช้ลิงก์จริง</strong> เมื่อกดเปิดหรือสแกน คุณจะใช้บัญชีและระบบปลายทางจริง ใช้บัญชีทดสอบ และอย่าวางลิงก์ที่มีโทเคนหรือข้อมูลส่วนตัว</p>
       <div class="labelLine"><label for="liveLiff">ลิงก์ LIFF</label><button type="button" id="sampleLink" class="minor">ลองตัวอย่างของ LINE</button></div>
@@ -152,7 +245,7 @@ body.onLinks .brand em{display:none}
       <input type="text" id="liveOa" placeholder="@ชื่อบัญชี หรือ https://lin.ee/…" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="oaHint">
       <p id="oaHint" aria-live="polite"></p>
       <div class="liveActions"><a class="launchLink" id="goOa" aria-disabled="true" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">เปิด LINE OA <span aria-hidden="true">↗</span></a></div>
-      <div class="liveFoot"><p>OA Lab ไม่บันทึกลิงก์ลงไฟล์</p><button type="button" id="resetLinks" class="minor">ล้างลิงก์</button></div>
+      <div class="liveFoot"><p>JSON เก็บลิงก์ที่เลือกบันทึก</p><button type="button" id="resetLinks" class="minor">ล้างลิงก์</button></div>
     </div>
     <div class="livePane preview">
       <h2>ลองบนมือถือ</h2>
@@ -2017,6 +2110,286 @@ globalThis.drawLinkQr = function drawLinkQr(canvas, text) {
   };
   // The bundled Android regression harness has no Internet permission.
   if (location.origin==='https://oa-lab.invalid') {btn.hidden=true;return;}
+  // Local case library. Never let a shared test plan import prior pass/fail claims.
+  const bank=[], schema='oa-lab.link-examples/1', labels={pending:'ยังไม่ทดสอบ',pass:'ผ่าน',fail:'ไม่ผ่าน',blocked:'ติดปัญหา'};
+  function notice(text,bad=false) {const el=byId('notice');el.classList.toggle('bad',bad);el.textContent=text;}
+  function guard(ok,msg) {if(!ok) throw new Error(msg);}
+  function plain(value,limit=240,empty=false) {
+    guard(typeof value==='string' && value.length<=limit && (empty || value.trim()) && !/[\u0000-\u001f\u007f]/.test(value),'ตรวจช่องที่ยังไม่กรอกหรือข้อความยาวเกินกำหนด');
+    guard(!/(?:[\w.-]*token|[\w.-]*secret|password|authorization|bearer|api[_-]?key|session(?:id)?|jwt|signature)\s*(?:[:=]|\s)/i.test(value),'กรุณาเอาข้อมูลเข้าสู่ระบบออกก่อน');
+    guard(!/\beyJ[\w-]+\.[\w-]+\.[\w-]+/.test(value) && !(limit<4096 && /https?:\/\//i.test(value)),'งดใส่ลิงก์ในช่องข้อความหรือข้อมูลเข้าสู่ระบบ');
+    return value.trim();
+  }
+  function destination(kind,value) {
+    const text=plain(value,4096,true);
+    if (!text) return '';
+    let href;
+    try {
+      href=parse(kind,text);
+      let decoded=text;
+      for(let i=0; i<5; i++){
+        if(/(?:[?&#;/])\s*(?:liff\.)?(?:[\w.-]*token|[\w.-]*secret|auth(?:orization)?|code|password|session(?:id)?|api[_-]?key|signature|jwt|phone|email)\s*[:=]/i.test(decoded) || /[\u0000-\u001f\u007f]/.test(decoded)) {href=null;break;}
+        if(!/%[0-9a-f]{2}/i.test(decoded))break;
+        decoded=decodeURIComponent(decoded);
+        if(i===4 && /%[0-9a-f]{2}/i.test(decoded))href=null;
+      }
+    } catch {href=null;}
+    guard(href,'ตรวจลิงก์สาธารณะอีกครั้ง และเอาโทเคนหรือพารามิเตอร์ส่วนตัวออก');
+    return text;
+  }
+  const fields=['project','role','menu','expected','oa','liff'];
+  function safe(item) {
+    guard(item && typeof item==='object' && Object.keys(item).length===fields.length && fields.every(k=>Object.hasOwn(item,k)),'รูปแบบตัวอย่างไม่ตรงกับชุด JSON');
+    const {project,role,menu,expected,oa,liff}=item;
+    guard(oa||liff,'ใส่ @ID หรือลิงก์ LIFF ด้านล่างก่อนเก็บตัวอย่าง');
+    return {project:plain(project,80),role:plain(role,80),menu:plain(menu,100),expected:plain(expected),oa:destination('oa',oa),liff:destination('liff',liff)};
+  }
+  const nameOf=x=>[x.project,x.role,x.menu].join(' · ');
+  function merge(rows) {
+    guard(Array.isArray(rows) && rows.length>0 && rows.length<=500,'ใช้ชุดตัวอย่างที่มี 1 ถึง 500 รายการ');
+    const seen=new Set(bank.map(x=>JSON.stringify(x.plan)));
+    const additional=[];
+    for (const row of rows) {
+      const plan=safe(row),id=JSON.stringify(plan);
+      if(!seen.has(id)) {additional.push({plan,history:[],baseline:0});seen.add(id);}
+    }
+    guard(bank.length+additional.length<=500,'คลังรองรับได้รวม 500 รายการ');
+    bank.push(...additional); if(additional.length)persist(); byId('findCase').value=''; redraw();
+    notice('เพิ่ม '+additional.length+' รายการ · ข้ามรายการซ้ำ '+(rows.length-additional.length)+' รายการ');
+  }
+  function make(tag,txt,cls) {const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e;}
+  function command(label,action,cls) {const b=make('button',label,cls);b.type='button';b.onclick=action;return b;}
+  // Save only explicit additions and manual observations, never open-link input fields.
+  const key='oa-lab.library.v1:'+location.pathname, remember=byId('remember');
+  let snapshot=null;
+  const status=(msg,bad=false)=>{
+    byId('persistence').textContent=msg;
+    byId('persistence').classList.toggle('bad',bad);
+  };
+  function persist(){
+    if(!remember.checked)return;
+    try{
+      if(localStorage.getItem(key)!==snapshot){
+        status('คลังเปลี่ยนในอีกหน้า · ยังไม่บันทึก โปรดส่งออกก่อนโหลดใหม่',true);
+        return;
+      }
+      const data=JSON.stringify(bank);
+      localStorage.setItem(key,data);
+      snapshot=data;
+      status('บันทึกแล้ว · ข้อมูลในเครื่องไม่เข้ารหัส');
+    }catch{status('บันทึกไม่ได้ · ส่งออกก่อนปิดหน้านี้',true);}
+  }
+  function restore(){
+    try{
+      snapshot=localStorage.getItem(key);
+      if(snapshot==='off'){
+        remember.checked=false;
+        status('เก็บชั่วคราว · ส่งออกก่อนปิดหน้า');
+        return;
+      }
+      const rows=JSON.parse(snapshot??'[]');
+      guard(Array.isArray(rows)&&rows.length<=500,'คลังไม่ถูกต้อง');
+      const valid=rows.map(({plan,history,baseline})=>{
+        guard(Array.isArray(history) && Number.isInteger(baseline) && baseline>=0 && baseline<Math.max(1,history.length),'ข้อมูลเปรียบเทียบไม่ถูกต้อง');
+        return {plan:safe(plan),baseline,history:history.map(({state,actual,recorded})=>{
+          guard(Object.hasOwn(labels,state) && typeof recorded==='string' && new Date(recorded).toISOString()===recorded,'ประวัติไม่ถูกต้อง');
+          return {state,actual:plain(actual,240,state==='pending'),recorded};
+        })};
+      });
+      bank.push(...valid);
+      status('เฉพาะรายการที่เพิ่มและผลที่จด · ไม่เข้ารหัส');
+    }catch{
+      remember.checked=false;
+      status('อ่านคลังไม่ได้ · ใช้ชั่วคราว ส่งออกก่อนปิด หรือล้างคลังเพื่อเริ่มใหม่',true);
+    }
+  }
+  remember.onchange=()=>{
+    if(remember.checked){
+      persist();
+      return;
+    }
+    if(!confirm('ปิดการบันทึกและลบคลังที่บันทึกในเบราว์เซอร์นี้? รายการบนหน้าจะอยู่จนปิดหรือโหลดใหม่')){
+      remember.checked=true;return;
+    }
+    try{
+      localStorage.setItem(key,'off');snapshot='off';
+      status('เก็บชั่วคราว · ส่งออกก่อนปิดหน้า');
+    }catch{status('ปิดในหน้านี้เท่านั้น · ลบข้อมูลเดิมไม่ได้',true);}
+  };
+  byId('clearBank').onclick=()=>{
+    if(!confirm('ลบตัวอย่างและประวัติทั้งหมดจากหน้านี้และคลังนี้ในเบราว์เซอร์ รวมถึงที่เปิดอยู่อีกแท็บ?'))return;
+    bank.length=0;
+    byId('resetLinks').click();
+    for(const id of ['projName','roleName','caseName','want','observed','findCase','subject']){
+      const el=byId(id);
+      if(el.tagName==='INPUT')el.value='';else el.textContent='';
+    }
+    byId('paper').replaceChildren();
+    editing=null;
+    redraw();notice('');
+    try{
+      localStorage.removeItem(key);snapshot=null;
+      if(!remember.checked){localStorage.setItem(key,'off');snapshot='off';}
+      status('ล้างคลังแล้ว'+(remember.checked?'':' · เก็บชั่วคราว'));
+    }catch{status('ล้างเฉพาะหน้านี้ · ตรวจสอบข้อมูลที่เก็บในเบราว์เซอร์อีกครั้ง',true);}
+  };
+  window.addEventListener('storage',e=>{
+    if(e.key===key || e.key===null)status('คลังเปลี่ยนในอีกหน้า · ส่งออกก่อนโหลดใหม่',true);
+  });
+  const current=row=>row.history.at(-1)??{state:'pending',actual:'',recorded:''};
+  function comparison(row){
+    const base=row.history[row.baseline], last=current(row);
+    if(!base || base===last)return base?'รอผลรอบถัดไป':'ยังไม่มีผล';
+    if(base.state===last.state)return 'สถานะเดิม';
+    if(base.state==='pass' && last.state==='fail')return 'ถดถอย';
+    if(base.state==='fail' && last.state==='pass')return 'แก้ไขแล้ว';
+    return 'สถานะเปลี่ยน';
+  }
+  function summary(row){
+    const base=row.history[row.baseline];
+    return (base?'เทียบครั้งที่ '+(row.baseline+1)+' · '+labels[base.state]+' → '+labels[current(row).state]+' · ':'')+comparison(row);
+  }
+  const logText=(entry,i)=>[i+1,new Date(entry.recorded).toLocaleString('th-TH'),labels[entry.state],entry.actual].join(' · ');
+  let editing;
+  byId('findCase').oninput=()=>redraw();
+  function redraw(){
+    byId('printBank').disabled=byId('historyCsv').disabled=byId('give').disabled=byId('toExcel').disabled=!bank.length;
+    const filter=byId('findCase');
+    filter.hidden=!bank.length;
+    if(!bank.length)filter.value='';
+    const q=filter.value.trim().toLowerCase();
+    const visible=bank.filter(r=>nameOf(r.plan).toLowerCase().includes(q));
+    byId('libCount').textContent=q ? visible.length+' / '+bank.length : String(bank.length);
+    const list=byId('libList');list.replaceChildren();
+    if(!visible.length && q)list.append(make('p','ไม่พบตัวอย่างที่ตรงกับคำค้น'));
+    for(const row of visible){
+      const x=row.plan, box=make('div','','kitItem'), details=make('div','','kitDetails'), tools=make('div','','tools');
+      details.append(make('b',nameOf(x)),make('p','คาดว่าจะเห็น · '+x.expected));
+      details.append(make('p',[x.oa,x.liff].filter(Boolean).join(' · '),'destText'));
+      const last=current(row);
+      if(last.actual)details.append(make('p','บันทึกล่าสุด · '+last.actual));
+      if(row.history.length){
+        const history=make('details','');
+        history.append(make('summary','ประวัติ '+row.history.length+' ครั้ง · '+summary(row),comparison(row)==='ถดถอย'?'regressed':''));
+        row.history.forEach((entry,i)=>{
+          const line=make('div','','historyRow');
+          line.append(make('p',logText(entry,i)),i===row.baseline?make('b','ผลตั้งต้น'):command('ใช้เทียบ',()=>{
+            row.baseline=i;persist();redraw();notice('ตั้งผลครั้งที่ '+(i+1)+' สำหรับ '+nameOf(x));
+          },'useBase'));
+          history.append(line);
+        });
+        details.append(history);
+      }
+      const use=()=>{
+        for(const k of x.liff?['oa','liff']:['liff','oa']){slots[k].input.value=x[k];refresh(k);}
+        notice('เลือก '+nameOf(x)+' แล้ว ตรวจปลายทางก่อนกดเปิดจริง');
+        byId(x.liff?'liveLiff':'liveOa').focus({preventScroll:true});
+        byId('liveLiff').closest('.livePane').scrollIntoView({block:'start'});
+      };
+      const result=()=>{
+        editing=row;
+        byId('subject').textContent=nameOf(x)+' · '+x.expected;
+        byId('verdict').value=last.state;byId('observed').value=last.actual;
+        byId('resultError').textContent='';byId('resultCase').showModal();
+      };
+      const remove=()=>{if(confirm('ลบตัวอย่างและประวัติทั้งหมดของรายการนี้หรือไม่')){bank.splice(bank.indexOf(row),1);persist();redraw();notice('เอารายการออกแล้ว');}};
+      tools.append(make('span',labels[last.state],last.state),command('ใส่ลิงก์',use,'useCase'),command('จดผล',result,'writeResult'),command('ลบ',remove,'remove'));
+      box.append(details,tools);list.append(box);
+    }
+  }
+  byId('capture').onclick=()=>{
+    if(!slots.oa.input.value.trim()&&!slots.liff.input.value.trim()){notice('กรอก @ID หรือลิงก์ LIFF ที่ด้านล่างก่อน แล้วกดเก็บตัวอย่าง',true);slots.liff.input.focus();return;}
+    byId('editError').textContent='';byId('editCase').showModal();
+  };
+  byId('keep').onclick=()=>{
+    try{
+      merge([{project:byId('projName').value,role:byId('roleName').value,menu:byId('caseName').value,expected:byId('want').value,oa:slots.oa.input.value,liff:slots.liff.input.value}]);
+      byId('editCase').close();byId('caseName').value='';byId('want').value='';
+    }catch(e){byId('editError').textContent=e.message;}
+  };
+  byId('recordIt').onclick=()=>{
+    try{
+      const state=byId('verdict').value;
+      guard(Object.hasOwn(labels,state),'เลือกสถานะ');
+      const actual=state==='pending'?'':plain(byId('observed').value);
+      editing.history.push({state,actual,recorded:new Date().toISOString()});persist();
+      byId('resultCase').close();redraw();notice('เพิ่มประวัติแล้ว · เปิดประวัติเพื่อเลือกผลตั้งต้น');
+    }catch(e){byId('resultError').textContent=e.message;}
+  };
+  byId('demoCases').onclick=()=>merge([
+    {project:'LINE Developers',role:'ผู้ทดลอง',menu:'เปิดโปรไฟล์ OA',expected:'เห็นโปรไฟล์ LINE Developers หรือ QR บนคอม',oa:'@linedevelopers',liff:''},
+    {project:'LIFF Playground',role:'ผู้ทดลอง',menu:'ลองจอแคบ',expected:'เห็นหน้า LIFF Playground ในหน้าต่างแคบ',oa:'',liff:'https://liff.line.me/1656508316-k7jNojXm'}
+  ]);
+  function sendFile(name,body,mime){
+    const uri=URL.createObjectURL(new Blob([body],{type:mime+';charset=utf-8'}));
+    const link=make('a','');link.href=uri;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(uri),1500);
+  }
+  byId('give').onclick=()=>{
+    sendFile('oa-examples.json',JSON.stringify({schema,examples:bank.map(x=>x.plan)},null,2),'application/json');
+    notice('ส่งออกเฉพาะชุดทดสอบและลิงก์แล้ว · ผลล่าสุดให้ใช้ CSV หรือ PDF');
+  };
+  function cell(text){
+    let s=String(text??'').replace(/[\r\n\t\u0000]/g,' ');
+    if (/^[\s\u200b-\u200f]*[=+@\-＝＋＠－]/u.test(s))s="'"+s;
+    return '"'+s.replaceAll('"','""')+'"';
+  }
+  function csv(name,rows,extra=[]){
+    const heading=['ประเภท','โครงการ','บทบาทหรือบัญชีจำลอง','เมนู','หน้าจอจำลอง','สิ่งที่คาด','สถานะ','ผลที่จดเอง','เวลาบันทึกหรือเริ่มรอบ (UTC)',...extra];
+    sendFile(name,'\ufeff'+[heading,...rows].map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n','text/csv');
+    notice('ส่งออก '+rows.length+' รายการ · CSV ไม่รวมช่องลิงก์และรหัสโปรไฟล์ LINE');
+  }
+  const manual=(r,entry)=>['ผู้ทดสอบบันทึกเอง',r.plan.project,r.plan.role,r.plan.menu,'',r.plan.expected,labels[entry.state],entry.actual,entry.recorded];
+  byId('toExcel').onclick=()=>csv('oa-manual.csv',bank.map(r=>[
+    ...manual(r,current(r)),r.history.length,r.history.length?r.baseline+1:'',labels[r.history[r.baseline]?.state]??'',comparison(r)
+  ]),['จำนวนครั้ง','เทียบครั้งที่','สถานะตั้งต้น','เทียบผลล่าสุด']);
+  byId('historyCsv').onclick=()=>csv('oa-history.csv',bank.flatMap(r=>
+    r.history.map((entry,i)=>[...manual(r,entry),i+1,i===r.baseline?'ใช่':''])
+  ),['ครั้งที่','ผลตั้งต้น']);
+  function renderPaper(){
+    if(byId('links').hidden)return;
+    const paper=byId('paper');
+    paper.replaceChildren(make('h1','OA Lab · รายงานผลที่ผู้ทดสอบจดเอง'),make('p',new Date().toLocaleString('th-TH')+' · ทั้งหมด '+bank.length+' กรณี'));
+    paper.append(make('p',Object.entries(labels).map(([state,label])=>label+' '+bank.filter(row=>current(row).state===state).length).join('  /  ')));
+    for(const row of bank){
+      const group=make('article','');
+      group.append(make('h2',nameOf(row.plan)),make('p','คาดหวัง · '+row.plan.expected),make('strong',summary(row)));
+      row.history.forEach((entry,i)=>group.append(make('p',logText(entry,i))));
+      paper.append(group);
+    }
+  }
+  window.addEventListener('beforeprint',renderPaper);
+  window.addEventListener('afterprint',()=>byId('paper').replaceChildren());
+  byId('printBank').onclick=()=>{renderPaper();window.print();};
+  function convert(obj){
+    const runner=obj.mode==='Offline LIFF mock / desktop Chromium mobile profiles only',chat=obj.mode==='offline mock only';
+    guard(runner||chat,'ใช้ไฟล์ report.json ของตัวรัน หรือ JSON จากปุ่มบันทึกผลในโหมดจำลอง');
+    const rows=runner?obj.results:obj.cases;
+    guard(Array.isArray(rows)&&rows.length>0 && (!runner || rows.length===obj.total),'จำนวนกรณีไม่ครบ โปรดตรวจรายงาน');
+    const at=runner?obj.started:obj.exported;
+    guard(typeof at==='string' && Number.isFinite(Date.parse(at)),'ไม่พบวันที่ในรายงาน');
+    const out=rows.map(r=>{
+      guard(r && (runner ? typeof r.passed==='boolean' && ['android','ios'].includes(r.platform):['pending','pass','fail','running'].includes(r.state)),'พบสถานะไม่ถูกต้อง');
+      const state=runner?(r.passed?'pass':'fail'):(r.state==='running'?'pending':r.state);
+      return [runner?'จำลองในเครื่อง':'แชตจำลอง',plain(r.project,150),plain(runner?r.user:r.account,150),plain(runner?r.menu.label:r.menu,150),runner?r.platform:'','',labels[state],'',new Date(at).toISOString()];
+    });
+    if(runner) guard(obj.passed===rows.filter(r=>r.passed).length,'ผลรวมไม่ตรงกับข้อมูลรายกรณี');
+    csv('oa-mock.csv',out);
+  }
+  for(const [button,control] of [['bring','intake'],['prior','priorFile']]){
+    const input=byId(control);
+    byId(button).onclick=()=>input.click();
+    input.onchange=async()=>{
+      const file=input.files[0];if(!file)return;
+      try{
+        guard(file.size<=8*1024*1024,'ไฟล์ใหญ่เกิน 8 MB');
+        const obj=JSON.parse(await file.text());
+        if(button==='prior')convert(obj);
+        else{guard(obj && obj.schema===schema,'เลือก JSON จากปุ่มส่งออก JSON ของคลังตัวอย่าง');merge(obj.examples);}
+      }catch(err){notice(err instanceof SyntaxError||err instanceof TypeError?'อ่าน JSON ไม่ได้ โปรดตรวจรูปแบบ':err.message,true);}
+      finally{input.value='';}
+    };
+  }
+  restore();redraw();
   refresh('oa');refresh('liff');
   switchView(location.hash==='#links' || /\/OA-Links(?:%20|[ (.-]|$)/i.test(location.pathname));
 })();

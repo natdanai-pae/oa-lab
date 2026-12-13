@@ -1,0 +1,44 @@
+{
+  "platforms": ["ios", "android"],
+  "users": [
+    {"id": "demo-01", "displayName": "มะลิ ทดสอบ"},
+    {"id": "demo-02", "displayName": "ต้น ทดสอบ"},
+    {"id": "demo-03", "displayName": "ฟ้า ทดสอบ"}
+  ],
+  "projects": [
+    {
+      "id": "appointment",
+      "dir": "appointment",
+      "liffId": "0000000000-demoA",
+      "menu": {"label": "จองคิว", "uri": "https://liff.line.me/0000000000-demoA/booking?branch=A"},
+      "steps": [
+        {"action":"expectURL","value":"/booking?branch=A"},
+        {"action":"expectText","selector":"#name","value":"{{displayName}}"},
+        {"action":"expectText","selector":"#platform","value":"{{platform}}"},
+        {"action":"expectText","selector":"#branch","value":"สาขา A"},
+        {"action":"fill","selector":"#note","value":"นัด {{id}}"},
+        {"action":"click","selector":"#confirm"},
+        {"action":"expectText","selector":"#result","value":"จองแล้ว · นัด {{id}}"},
+        {"action":"expectSent","value":"ยืนยันคิว {{displayName}}"},
+        {"action":"click","selector":"#close"},
+        {"action":"expectClosed"}
+      ]
+    },
+    {
+      "id": "membership",
+      "dir": "membership",
+      "liffId": "0000000000-demoB",
+      "menu": {"label": "บัตรสมาชิก", "uri": "https://liff.line.me/0000000000-demoB/card"},
+      "steps": [
+        {"action":"expectURL","value":"/card"},
+        {"action":"expectText","selector":"#name","value":"{{displayName}}"},
+        {"action":"expectText","selector":"#platform","value":"{{platform}}"},
+        {"action":"click","selector":"#show"},
+        {"action":"expectText","selector":"#number","value":"{{userId}}"},
+        {"action":"expectVisible","selector":"#close"},
+        {"action":"click","selector":"#close"},
+        {"action":"expectClosed"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "schema": "oa-lab.link-examples/1",
+  "examples": [
+    {
+      "project": "ลองลิงก์สาธารณะของ LINE",
+      "role": "ผู้ทดสอบ",
+      "menu": "เปิด Playground และดูโปรไฟล์",
+      "expected": "ตรวจแต่ละลิงก์แยกกัน และยืนยันหน้าปลายทางด้วยตนเอง",
+      "oa": "@linedevelopers",
+      "liff": "https://liff.line.me/1656508316-k7jNojXm"
+    }
+  ]
+}

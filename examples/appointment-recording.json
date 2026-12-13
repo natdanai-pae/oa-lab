@@ -1,0 +1,13 @@
+{
+  "uri": "https://liff.line.me/0000000000-demoA/booking?branch=A",
+  "endpointPath": "/",
+  "displayName": "มะลิ QA",
+  "platform": "ios",
+  "loggedIn": true,
+  "fixtures": [],
+  "steps": [
+    {"action":"fill", "selector":"#note", "value":"นัดตัวอย่าง"},
+    {"action":"click", "selector":"#confirm"}
+  ],
+  "expectedText": "จองแล้ว · นัดตัวอย่าง"
+}

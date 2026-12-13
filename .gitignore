@@ -14,3 +14,7 @@ playwright-report/
 test-results/
 local/
 local-library/
+
+# Isolated Playwright tools and locally generated link launchers
+.oa-lab-tools/
+oa-links/

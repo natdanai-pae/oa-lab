@@ -63,7 +63,7 @@ function prepare(input,folder) {
   requireValue(input && typeof input==='object' && !Array.isArray(input) && Object.keys(input).length>0 &&
     Object.keys(input).every(key=>key==='oa'||key==='liff'),'Provide oa or liff only');
   let html=fs.readFileSync(path.join(__dirname,'../assets/OA-Links.html'),'utf8');
-  requireValue(createHash('sha256').update(html).digest('hex')==='70cc31a2302eaf6ccc74f58822b5c15bf1a66ec9282e69741e42037d15c442c3','Launcher mismatch. Restore the OA Lab 0.3.0 bundle');
+  requireValue(createHash('sha256').update(html).digest('hex')==='360b890dbeed253f6a43b7094ae13e520694f136da057500f8d0c123089a14dd','Launcher mismatch. Restore the OA Lab 0.4.0 bundle');
   const files=new Map(), skippedQr=[];
   for (const [key,id] of [['oa','liveOa'],['liff','liveLiff']]) {
     if (!Object.hasOwn(input,key)) continue;
@@ -75,7 +75,7 @@ function prepare(input,folder) {
     if (Buffer.byteLength(href)<=512) files.set(key+'-qr.png',png(href));
     else skippedQr.push(key);
   }
-  html=html.replace('OA Lab ไม่บันทึกลิงก์ลงไฟล์','ไฟล์นี้มีลิงก์ที่เตรียมไว้ ล้างแล้วเปิดใหม่จะกลับมา')
+  html=html.replace('JSON เก็บลิงก์ที่เลือกบันทึก','ไฟล์นี้มีลิงก์ที่เตรียมไว้ ล้างแล้วเปิดใหม่จะกลับมา')
     .replace(/  switchView\(location\.hash[^\n]+/, '  switchView(true);');
   if (!Object.hasOwn(input,'liff')) html=html.replace("  refresh('oa');refresh('liff');","  refresh('liff');refresh('oa');");
   files.set('OA-Links.html',html);
@@ -102,3 +102,4 @@ if (require.main===module) main().catch(e=>{
   console.error(e.code==='EEXIST'?'Choose a fresh output folder':e.message);
   process.exitCode=1;
 });
+module.exports={prepare,validate};

@@ -5,7 +5,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {launchTarget, identity, profiles, fixtures} = require('../runner/offline.cjs');
 
-const fields = ['uri', 'endpointPath', 'displayName', 'loggedIn', 'platform', 'fixtures', 'expectedText'];
+const {validateSteps} = require('./record.cjs');
+const {createHash} = require('node:crypto');
+const fields = ['steps', 'uri', 'endpointPath', 'displayName', 'loggedIn', 'platform', 'fixtures', 'expectedText'];
 
 function readPreset(file, number, dir) {
   const info = fs.statSync(file);
@@ -32,16 +34,21 @@ function readPreset(file, number, dir) {
   assert(Array.isArray(saved.fixtures), 'ตั้งค่า API เป็นรายการ JSON หรือ []');
   fixtures(saved.fixtures, expand);
 
+  const recorded=validateSteps(saved.steps);
+  // A named autosave has an immutable revision filename. Compare revisions by project name.
+  const basename=path.basename(file);
+  const revision=/^project-([a-z0-9ก-๙_-]{1,40})[.]\d{13}-[a-f0-9-]{36}[.]json$/.exec(basename);
+  const key=revision ? 'project:'+revision[1] : basename;
   // Saved settings are data only. The CLI owns the web root and the assertion.
   return {
-    id:'preset-' + number, dir, liffId, identityId:liffId, endpointPath,
+    id:'preset-' + createHash('sha256').update(key).digest('hex').slice(0,16), dir, liffId, identityId:liffId, endpointPath,
     menu:{type:'uri', label:path.basename(file), uri},
     users:[user], platforms:[platform], loggedIn, fixtures:saved.fixtures,
-    steps:[{action:'expectContainsText', value}]
+    recorded:Boolean(recorded.length), steps:[...recorded,{action:'expectContainsText', value}]
   };
 }
 
-async function main([web, ...files]) {
+function readSuite(web, files) {
   assert(web && files.length, 'ใช้ node connect/replay.cjs <web-dir> <settings.json> [settings2.json ...]');
   const root = fs.realpathSync(web);
   assert(fs.statSync(root).isDirectory() && path.basename(root), 'เลือกโฟลเดอร์เว็บที่มี index.html');
@@ -49,12 +56,19 @@ async function main([web, ...files]) {
     try { return readPreset(file, i + 1, path.basename(root)); }
     catch (e) { throw Error(path.basename(file) + ' · ' + e.message); }
   });
+  assert(new Set(projects.map(p=>p.id)).size===projects.length,'ชื่อชุดทดสอบซ้ำกัน ใช้โครงการละหนึ่งรุ่นต่อรอบ');
   const users = [...new Map(projects.map(p => [p.users[0].id, p.users[0]])).values()];
   const platforms = [...new Set(projects.map(p => p.platforms[0]))];
-  const output = path.resolve('oa-run-' + Date.now());
-  const {runSuite} = require('../runner/run.cjs');
-  const report = await runSuite({projects, users, platforms}, path.dirname(root), output);
-  if (report.passed !== report.total || report.total !== projects.length) process.exitCode = 1;
+  return {manifest:{projects,users,platforms},sourceDir:path.dirname(root)};
 }
 
-main(process.argv.slice(2)).catch(e => { console.error(e.message); process.exitCode = 1; });
+async function main([web,...files]) {
+  const {manifest,sourceDir}=readSuite(web,files);
+  const output = path.resolve('oa-run-' + Date.now());
+  const {runSuite} = require('../runner/run.cjs');
+  const report = await runSuite(manifest, sourceDir, output);
+  if (report.passed !== report.total || report.total !== manifest.projects.length || report.comparison?.missing>0) process.exitCode = 1;
+}
+
+module.exports={readPreset,readSuite};
+if (require.main===module) main(process.argv.slice(2)).catch(e => { console.error(e.message); process.exitCode = 1; });

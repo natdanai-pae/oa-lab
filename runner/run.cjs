@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const {APP,args,profiles,assets,identity,launchTarget,installMock,fixtures,intercept} = require('./offline.cjs');
 const {chromium, devices} = require('playwright');
 const render = require('./report.cjs');
+const {MODE,readBaseline,compare} = require('./compare.cjs');
 const MENU = 'https://menu.invalid';
 
 function localFile(root, name) {
@@ -34,10 +35,13 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
   page.on('pageerror', e => result.errors.push(e.message));
   context.on('page', popup => { result.errors.push('เปิดหน้าต่างใหม่'); void popup.close().catch(()=>{}); });
   const failed = reason => result.errors.push(reason);
-  const saveImage = async (key, suffix) => {
+  let activeStep = {action:'open',passed:false};
+  result.steps.push(activeStep);
+  const saveImage = async (key, suffix, destination=result) => {
     const image = 'case-' + String(number).padStart(3,'0') + '-' + platform + suffix + '.png';
-    await page.screenshot({path:path.join(output,image), fullPage:true, animations:'disabled', scale:'css'});
-    result[key] = image;
+    await page.screenshot({path:path.join(output,image), fullPage:true, animations:'disabled', scale:'css',
+      mask:[page.locator('input[type="password"],[autocomplete="one-time-code"],[data-oa-private],[data-oa-lab-private]')]});
+    destination[key] = image;
   };
   try {
     const root = fs.realpathSync(path.resolve(sourceDir, project.dir));
@@ -80,7 +84,7 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
     }, {menu, target, name:id + ' · ' + profile.displayName});
     result.current = 'กด Rich Menu';
     await Promise.all([page.waitForURL(href => href.href === target), page.getByRole('link',{name:menu.label,exact:true}).tap()]);
-    result.steps.push({action:'open', target});
+    activeStep.target = target;
     result.current = 'ตรวจโปรไฟล์และบันทึกภาพเมื่อเปิด LIFF';
     result.emulation = await page.evaluate(() => ({
       os:window.liff?.getOS(), userAgent:navigator.userAgent, touchPoints:navigator.maxTouchPoints,
@@ -89,11 +93,19 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
     await saveImage('openingScreenshot','-open');
     assert.equal(result.emulation.os, platform, 'ค่า LIFF OS ไม่ตรงกับโปรไฟล์');
     assert(result.emulation.touchPoints>0 && result.emulation.userAgent===options.userAgent, 'โปรไฟล์เบราว์เซอร์ไม่ตรง');
+    activeStep.screenshot = result.openingScreenshot;
+    if (result.errors.length) throw Error('พบข้อผิดพลาดขณะเปิด LIFF');
+    activeStep.passed = true;
     for (const step of steps) {
       const {action, selector, value} = step;
+      activeStep = {action,selector,passed:false};
+      if (action!=='fill') activeStep.value = value;
+      result.steps.push(activeStep);
       result.current = action + ' ' + (selector || '');
       const element = selector ? page.locator(selector) : null;
-      if (action === 'click') await element.tap();
+      if (project.recorded && ['click','fill'].includes(action)) {
+        await require('../connect/record.cjs').playStep(page,step,expand);
+      } else if (action === 'click') await element.tap();
       else if (action === 'fill') await element.fill(expand(value));
       else if (action === 'expectURL') {
         const expected = expand(value);
@@ -123,9 +135,16 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
         while (!observed() && Date.now()<deadline) await new Promise(r=>setTimeout(r,40));
         assert(observed(), expected===null ? 'เว็บไม่ได้เรียก closeWindow' : 'ไม่พบข้อความ “' + expected + '”');
       } else throw Error('ไม่รู้จักขั้นตอน ' + action);
-      result.steps.push(step);
+      await saveImage('screenshot','-step-'+String(result.steps.length).padStart(3,'0'),activeStep);
+      if (result.errors.length) throw Error('พบข้อผิดพลาดระหว่างขั้นตอน');
+      activeStep.passed = true;
     }
-    assert(result.events.some(e=>e.type==='init') && !result.events.some(e=>e.type==='wrongId'), 'ตรวจ liff.init() ไม่ผ่าน');
+    if (!result.events.some(e=>e.type==='init') || result.events.some(e=>e.type==='wrongId')) {
+      result.current = 'ตรวจ liff.init()';
+      activeStep = {action:'checkLiffInit',passed:false};
+      result.steps.push(activeStep);
+      throw Error('ตรวจ liff.init() ไม่ผ่าน');
+    }
     delete result.current;
   } catch (e) { failed(e.message); }
   finally {
@@ -133,10 +152,16 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
     await context.close();
   }
   result.passed = result.errors.length===0;
+  if (!result.passed) {
+    result.failedStep = result.steps.length;
+    activeStep.passed = false;
+    activeStep.error = result.errors[0];
+    activeStep.screenshot ??= result.screenshot;
+  }
   return result;
 }
 
-async function runSuite({projects,users,platforms=['ios']}, sourceDir, output) {
+async function runSuite({projects,users,platforms=['ios']}, sourceDir, output, {baseline=process.env.OA_LAB_BASELINE}={}) {
   assert(Array.isArray(projects) && projects.length, 'ระบุ projects');
   assert(new Set(projects.map(p=>p.id)).size===projects.length, 'id โครงการซ้ำ');
   let total=0;
@@ -154,28 +179,35 @@ async function runSuite({projects,users,platforms=['ios']}, sourceDir, output) {
     for(const screen of screens) allPlatforms.add(screen);
     total+=people.length*screens.length;
   }
-  fs.mkdirSync(output);
+  const previous = baseline ? readBaseline(baseline) : null;
+  fs.mkdirSync(output,{mode:0o700});
   const browser = await chromium.launch({channel:'chrome',args});
-  const report = {mode:'Offline LIFF mock / desktop Chromium mobile profiles only', chrome:browser.version(),
+  const report = {mode:MODE, chrome:browser.version(),
     platforms:[...allPlatforms], started:new Date().toISOString(), total, passed:0, results:[]};
   try {
     for (const project of projects) for (const user of (project.users ?? users)) for (const platform of (project.platforms ?? platforms)) {
       const item = await runCase(browser, project, user, platform, report.results.length+1, sourceDir, output);
       report.results.push(item);
       if (item.passed) report.passed++;
-      console.log(item.passed?'PASS':'FAIL', item.project, item.user, platform, item.current || '', item.errors.join(' · '));
-      fs.writeFileSync(path.join(output,'report.json'), JSON.stringify(report,null,2));
-      fs.writeFileSync(path.join(output,'report.html'), render(report));
+      console.log(item.passed?'PASS':'FAIL','case',report.results.length,platform,item.failedStep ? 'step '+item.failedStep : '');
     }
+    report.comparison = compare(previous,report.results);
+    fs.writeFileSync(path.join(output,'report.json'),JSON.stringify(report,null,2));
+    fs.writeFileSync(path.join(output,'report.csv'),render.csv(report));
+    fs.writeFileSync(path.join(output,'report.html'),render(report));
+    await render.pdf(browser,report,path.join(output,'report.pdf'));
   } finally { await browser.close(); }
   console.log('LIFF mock', report.passed + '/' + report.total, output);
   return report;
 }
 async function main() {
+  const options = process.argv.slice(4);
+  assert(!options.length || (options.length===2 && options[0]==='--baseline' && options[1].trim()),
+    'node runner/run.cjs SUITE OUTPUT [--baseline OLD/report.json]');
   const manifest=path.resolve(process.argv[2] || path.join(__dirname,'sample.json'));
   const output=path.resolve(process.argv[3] || 'oa-run-'+Date.now());
-  const report=await runSuite(JSON.parse(fs.readFileSync(manifest,'utf8')),path.dirname(manifest),output);
-  if (report.passed!==report.total) process.exitCode=1;
+  const report=await runSuite(JSON.parse(fs.readFileSync(manifest,'utf8')),path.dirname(manifest),output,{baseline:options[1]});
+  if (report.passed!==report.total || report.comparison?.missing) process.exitCode=1;
 }
 module.exports = {runSuite};
-if (require.main === module) main().catch(e=>{ console.error(e.message); process.exitCode=1; });
+if (require.main === module) main().catch(e=>{ console.error(e.message); process.exitCode=2; });
