@@ -20,7 +20,7 @@ function localFile(root, name) {
   if (!fs.existsSync(location)) return;
   const file = fs.realpathSync(location);
   if (!file.startsWith(root + path.sep) || !fs.statSync(file).isFile()) return;
-  if (/\.(html?|m?js|css|png|jpe?g|ico|webp|avif|gif|svg|woff2?|ttf|json|wasm|webmanifest)$/i.test(file)) return file;
+  if (/\.(html?|m?js|css|png|jpe?g|ico|webp|avif|gif|svg|woff2?|ttf|json|wasm|mp3|webmanifest)$/i.test(file)) return file;
 }
 
 function installMock({app, liffId, profile, platform}) {
@@ -83,7 +83,12 @@ async function runCase(browser, project, user, platform, number) {
     const [, actualId, ...routeParts] = url.pathname.split('/');
     assert(url.origin === 'https://liff.line.me' && !url.username && !url.password &&
       actualId === liffId && /^[a-zA-Z0-9_-]+$/.test(liffId), 'ปุ่มเปิดผิด LIFF ID หรือ URL ไม่ถูกต้อง');
-    const target = APP + '/' + routeParts.join('/') + url.search + url.hash;
+    // An endpoint lives under the local test origin, never at a remote host.
+    const base = project.endpointPath ?? '/';
+    assert(typeof base === 'string' && /^\/(?:[a-zA-Z0-9_~-]+\/)*[a-zA-Z0-9_~-]*$/.test(base),
+      'endpointPath ต้องเป็น path ในเว็บ เช่น /entry');
+    const entry = routeParts.length ? base.replace(/\/$/, '') + '/' + routeParts.join('/') : base;
+    const target = APP + entry + url.search + url.hash;
     await context.routeWebSocket('**/*', ws => {
       failed('ปิดกั้น WebSocket'); void ws.close().catch(()=>{});
     });
@@ -137,6 +142,15 @@ async function runCase(browser, project, user, platform, number) {
       const element = selector ? page.locator(selector) : null;
       if (action === 'click') await element.tap();
       else if (action === 'fill') await element.fill(expand(value));
+      else if (action === 'expectURL') {
+        const expected = expand(value);
+        assert(/^\/(?![\/\\])/.test(expected), 'ระบุเส้นทางที่ขึ้นต้นด้วย /');
+        const href = new URL(expected, APP).href;
+        assert(new URL(href).origin === APP, 'ต้องเป็นเส้นทางในเว็บทดสอบ');
+        await page.waitForURL(url => url.href === href, {timeout:4000}).catch(() => {
+          throw Error('เส้นทางไม่ตรง · คาดว่า ' + expected + ' · พบ ' + page.url().replace(APP,''));
+        });
+      }
       else if (action === 'expectVisible') await element.waitFor({state:'visible'});
       else if (action === 'expectText') {
         await element.waitFor({state:'visible'});

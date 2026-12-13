@@ -12,6 +12,7 @@
       "liffId": "0000000000-demoA",
       "menu": {"label": "จองคิว", "uri": "https://liff.line.me/0000000000-demoA/booking?branch=A"},
       "steps": [
+        {"action":"expectURL","value":"/booking?branch=A"},
         {"action":"expectText","selector":"#name","value":"{{displayName}}"},
         {"action":"expectText","selector":"#platform","value":"{{platform}}"},
         {"action":"expectText","selector":"#branch","value":"สาขา A"},
@@ -29,6 +30,7 @@
       "liffId": "0000000000-demoB",
       "menu": {"label": "บัตรสมาชิก", "uri": "https://liff.line.me/0000000000-demoB/card"},
       "steps": [
+        {"action":"expectURL","value":"/card"},
         {"action":"expectText","selector":"#name","value":"{{displayName}}"},
         {"action":"expectText","selector":"#platform","value":"{{platform}}"},
         {"action":"click","selector":"#show"},

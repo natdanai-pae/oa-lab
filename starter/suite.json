@@ -1,0 +1,47 @@
+{
+  "platforms": ["ios", "android"],
+  "users": [
+    {"id": "reader-1", "displayName": "ผู้อ่าน ก"},
+    {"id": "reader-2", "displayName": "ผู้อ่าน ข"}
+  ],
+  "projects": [
+    {
+      "id": "reserve",
+      "dir": "web",
+      "liffId": "local-library",
+      "menu": {"label": "จองแผนที่ท้องฟ้า", "uri": "https://liff.line.me/local-library/reserve?book=sky"},
+      "steps": [
+        {"action": "expectURL", "value": "/reserve?book=sky"},
+        {"action": "expectText", "selector": "#reader", "value": "{{displayName}}"},
+        {"action": "expectText", "selector": "#book", "value": "แผนที่ท้องฟ้า"},
+        {"action": "expectText", "selector": "#stock", "value": "เหลือ 1 เล่ม"},
+        {"action": "expectText", "selector": "#reserve", "value": "จองหนังสือ"},
+        {"action": "fill", "selector": "#pickup", "value": "{{displayName}}"},
+        {"action": "click", "selector": "#reserve"},
+        {"action": "expectText", "selector": "#result", "value": "จองสำเร็จ · แผนที่ท้องฟ้า · {{displayName}}"},
+        {"action": "expectText", "selector": "#stock", "value": "เหลือ 0 เล่ม"},
+        {"action": "expectSent", "value": "จองสำเร็จ · แผนที่ท้องฟ้า · {{displayName}}"},
+        {"action": "click", "selector": "#close"},
+        {"action": "expectClosed"}
+      ]
+    },
+    {
+      "id": "waitlist",
+      "dir": "web",
+      "liffId": "local-library",
+      "menu": {"label": "จองสวนใต้ทะเล", "uri": "https://liff.line.me/local-library/reserve?book=reef"},
+      "steps": [
+        {"action": "expectURL", "value": "/reserve?book=reef"},
+        {"action": "expectText", "selector": "#reader", "value": "{{displayName}}"},
+        {"action": "expectText", "selector": "#book", "value": "สวนใต้ทะเล"},
+        {"action": "expectText", "selector": "#reserve", "value": "เข้าคิวรอ"},
+        {"action": "fill", "selector": "#pickup", "value": "{{displayName}}"},
+        {"action": "click", "selector": "#reserve"},
+        {"action": "expectText", "selector": "#result", "value": "เข้าคิวแล้ว · สวนใต้ทะเล · {{displayName}}"},
+        {"action": "expectSent", "value": "เข้าคิวแล้ว · สวนใต้ทะเล · {{displayName}}"},
+        {"action": "click", "selector": "#close"},
+        {"action": "expectClosed"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>ชั้นหนังสือจำลอง</title>
+  <style>
+    * { box-sizing:border-box }
+    body { margin:0 auto; padding:32px 22px; max-width:460px; font:17px/1.6 system-ui,sans-serif; color:#17334b; background:#f6f8fc }
+    header, aside { display:flex; gap:16px; align-items:center }
+    header { justify-content:space-between; font-size:14px }
+    aside { margin:24px 0; padding:20px 0; border-block:1px solid #d2dce5 }
+    aside::before { content:""; width:55px; height:78px; background:linear-gradient(#ffcf87 15%,#1b5987 15% 74%,#ffcf87 74%); border-left:8px solid #17334b; border-radius:4px }
+    h1 { font-size:24px; line-height:1.4; margin:0 0 6px }
+    input, button { font:inherit; padding:11px 12px; width:100%; border-radius:10px; margin-top:8px }
+    input { border:1px solid #96a9bd }
+    button { border:0; background:#185682; color:white; font-weight:600; margin-top:16px }
+    button:disabled { background:#d1e0ea; color:#405976 }
+    output { display:block; margin-top:18px; color:#08613e }
+  </style>
+</head>
+<body>
+  <header><strong>ห้องสมุดจำลอง</strong><span id="reader"></span></header>
+  <aside><div><h1 id="book">กำลังเปิดหนังสือ</h1><span id="stock"></span></div></aside>
+  <form id="request">
+    <label>ชื่อผู้รับหนังสือ<input id="pickup" required maxlength="40" autocomplete="off"></label>
+    <button id="reserve" disabled>กำลังตรวจจำนวน</button>
+  </form>
+  <output id="result"></output>
+  <button id="close" hidden>กลับแชต</button>
+  <script type="module">
+    import liff from './oa-liff.js'
+    import { getBook, reserve } from './catalog.js'
+
+    const byId = id => document.getElementById(id)
+    const code = new URL(location.href).searchParams.get('book')
+    await liff.init({ liffId: 'local-library' })
+    const user = await liff.getProfile()
+    const book = await getBook(code)
+    byId('reader').textContent = user.displayName
+    byId('book').textContent = book.title
+    byId('stock').textContent = 'เหลือ ' + book.copies + ' เล่ม'
+    byId('reserve').textContent = book.copies > 0 ? 'จองหนังสือ' : 'เข้าคิวรอ'
+    byId('reserve').disabled = false
+
+    byId('request').onsubmit = async event => {
+      event.preventDefault()
+      const name = byId('pickup').value.trim()
+      if (!name || byId('reserve').disabled) return
+      byId('reserve').disabled = true
+      const receipt = await reserve(code, name)
+      const message = [receipt.status, receipt.title, receipt.reader].join(' · ')
+      await liff.sendMessages([{ type: 'text', text: message }])
+      byId('request').hidden = true
+      byId('stock').textContent = 'เหลือ ' + (await getBook(code)).copies + ' เล่ม'
+      byId('result').textContent = message
+      byId('close').hidden = false
+    }
+    byId('close').onclick = () => liff.closeWindow()
+  </script>
+</body>
+</html>

@@ -448,8 +448,9 @@ async function simulate(c) {
   const tap=async id=>{
     const el=$(id);
     check(el&&el.getClientRects().length&&!el.disabled,'กดปุ่ม '+id,'ไม่พบปุ่มที่กดได้ · '+id);
+    el.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
     const r=el.getBoundingClientRect(),at=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
-    if(at)check(el.contains(at),'จุดกึ่งกลางปุ่มไม่ถูกบัง','ปุ่ม '+id+' ถูกบัง');
+    check(at && el.contains(at),'จุดกึ่งกลางปุ่มไม่ถูกบัง','ปุ่ม '+id+' ถูกบังหรืออยู่นอกจอ');
     el.click();await pause(280);
   };
   try{

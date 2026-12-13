@@ -2,7 +2,11 @@
 
 ใช้ลองกดเมนูในแชตจำลองและเปิดหน้าเว็บตัวอย่างโดยไม่ต้องล็อกอิน LINE
 
-**[ดาวน์โหลดไฟล์เดียว](https://github.com/natdanai-pae/oa-lab/releases/download/v0.1.0/OA-Lab.html)** · [โค้ดและภาพตัวอย่าง](https://github.com/natdanai-pae/oa-lab) · [ดาวน์โหลดทั้งชุด](https://github.com/natdanai-pae/oa-lab/archive/refs/heads/main.zip)
+**[ดาวน์โหลดไฟล์เดียว](https://github.com/natdanai-pae/oa-lab/releases/latest/download/OA-Lab.html)** · [โค้ดและภาพตัวอย่าง](https://github.com/natdanai-pae/oa-lab) · [ดาวน์โหลดทั้งชุด](https://github.com/natdanai-pae/oa-lab/archive/refs/heads/main.zip)
+
+ถ้าต้องการนำไปต่อกับเว็บของคุณ เริ่มที่ [ชุดต้นแบบสำหรับนักพัฒนา](https://github.com/natdanai-pae/oa-lab/tree/main/starter) มีไฟล์ตัวอย่างสำหรับตั้งค่าปุ่ม ตรวจเส้นทาง และจำลอง API
+
+**ผู้ใช้ v0.1.0** ถ้าเคยนำเข้าเมนูที่มีปุ่มซ้อนกันบนจอเตี้ย ให้อัปเดตและทดสอบซ้ำ รุ่น 0.1.1 เลื่อนปุ่มเข้าจอและตรวจว่าจุดกึ่งกลางกดได้ก่อนนับผล
 
 ## ลองด้วยตัวเอง
 
