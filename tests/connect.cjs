@@ -6,7 +6,8 @@ const assert=require('node:assert/strict');
 const examples=path.resolve(__dirname,'../examples');
 const head=async (desk,text)=>desk.waitForFunction(t=>document.getElementById('headline').innerText===t,text);
 (async()=>{
-  const {desk,browser,live}=await openDesk({headless:true});
+  const launches=[];
+  const {desk,browser,live}=await openDesk({headless:true,openLinkPage:url=>launches.push(url)});
   const errors=[];
   desk.on('pageerror',e=>errors.push(e.message));
   desk.setDefaultTimeout(16000);
@@ -16,6 +17,9 @@ const head=async (desk,text)=>desk.waitForFunction(t=>document.getElementById('h
     console.log(await desk.innerText('#headline'), await desk.innerText('#status'));
   };
   try {
+    await desk.click('#liveMode');
+    await desk.waitForSelector('#liveMode:enabled');
+    assert.deepEqual(launches,[require('node:url').pathToFileURL(path.join(examples,'../OA-Lab.html')).href+'#links']);
     await desk.setInputFiles('#files',path.join(examples,'coffee'));
     await desk.click('#menuPanel summary');
     await desk.setInputFiles('#menuJson',path.join(examples,'menu.json'));
@@ -24,6 +28,7 @@ const head=async (desk,text)=>desk.waitForFunction(t=>document.getElementById('h
     assert.equal(await desk.inputValue('#uri'),require('../examples/menu.json').areas[0].action.uri);
     await desk.fill('#expectedText','120 คะแนน');
     await run();
+    assert.equal(await live().evaluate(()=>typeof window.oaOpenLinks),'undefined');
     await head(desk,'ยังขาดคำตอบ API');
     assert.equal(await desk.innerText('#missing'),'GET /api/points');
     await desk.click('#addMissing');

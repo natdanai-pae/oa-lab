@@ -1,6 +1,6 @@
 {
   "name": "oa-lab",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Local mobile-browser testing for LINE Official Account menus and mock LIFF web apps",
   "engines": {
@@ -11,6 +11,7 @@
     "connect": "node connect/open.cjs",
     "build:qa": "node connect/build-vite.cjs",
     "replay": "node connect/replay.cjs",
+    "test:links": "node tests/links.cjs",
     "test": "node runner/run.cjs runner/sample.json"
   },
   "dependencies": {

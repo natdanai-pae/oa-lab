@@ -1,5 +1,9 @@
 # นำ LINE OA และ LIFF ของคุณมาทดสอบ
 
+ถ้ามีแค่ลิงก์ ให้ [ดาวน์โหลด OA-Links.html](https://github.com/natdanai-pae/oa-lab/releases/latest/download/OA-Links.html) แล้วเปิดในเบราว์เซอร์ปกติ หรือกด **เปิดจากลิงก์จริง** ในหน้าตั้งค่าได้เลย ป้อน @ID หรือลิงก์ LIFF แล้วกดเปิดหรือสแกน QR [อ่านข้อจำกัดก่อนใช้ลิงก์จริง](../GUIDE.md) การเปิดลิงก์จะใช้ระบบปลายทางจริงและอาจต้องเข้าสู่ระบบ
+
+## จำลองในเครื่องด้วยไฟล์เว็บ QA
+
 ดาวน์โหลด [ZIP ทั้งโครงการ](https://github.com/natdanai-pae/oa-lab/archive/refs/heads/main.zip) แล้วแตกไฟล์ ใช้ Google Chrome และ Node.js 20 ขึ้นไปพร้อม npm ในโฟลเดอร์ OA Lab เปิด Terminal หรือ PowerShell แล้วรัน
 
 ```sh
@@ -16,7 +20,7 @@ npm start
 | HTML ที่มี `window.liff` หรือโหลด SDK ผ่าน `static.line-scdn.net/liff/edge/2/sdk.js` | เลือกโฟลเดอร์ที่มี `index.html` และไฟล์เว็บในเครื่องได้ทันที |
 | Vite ที่ใช้ `import liff from '@line/liff'` | ใช้ [ตัวช่วยสร้างเว็บ QA](VITE.md) แล้วเลือกผล build |
 | เฟรมเวิร์กอื่นที่รวม SDK เข้าไฟล์ JavaScript แล้ว | ตั้งค่า build ทดสอบให้ใช้ [oa-liff.js](../starter/web/oa-liff.js) แทน SDK ในโปรเจกต์นั้นก่อน |
-| มีแค่ URL ของ LIFF หรือสิทธิ์แอดมิน OA | เตรียมไฟล์เว็บ QA จากนักพัฒนา ลิงก์อย่างเดียวใช้ดึงซอร์สหรือดึงเมนูจากบัญชี LINE ไม่ได้ |
+| มีแค่ URL ของ LIFF หรือสิทธิ์แอดมิน OA | กด **เปิดจากลิงก์จริง** ได้ทันที หากต้องการใช้บัญชีจำลองกับเว็บของคุณ ให้เตรียมไฟล์เว็บ QA จากนักพัฒนา |
 
 ### เปิดเว็บครั้งแรก
 

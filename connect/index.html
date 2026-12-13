@@ -80,7 +80,9 @@ aside{position:sticky;top:18px;display:grid;justify-items:center;gap:14px}
 </div></header>
 <main>
 <form id="desk" autocomplete="off" novalidate>
-  <h1>เชื่อมเว็บของคุณ</h1>
+  <button type="button" id="liveMode" style="color:var(--green)">เปิดจากลิงก์จริง ↗</button>
+  <p id="liveStatus" role="status" style="margin:6px 0 22px">มีแค่ @ID หรือลิงก์ LIFF ก็เปิดในเบราว์เซอร์ปกติได้ ไม่ต้องเลือกโฟลเดอร์</p>
+  <h1>จำลองด้วยเว็บของคุณ</h1>
   <p>ทดสอบจาก Rich Menu หรือวางลิงก์ LIFF ได้เลย ใช้เฉพาะข้อมูลจำลองและเว็บที่คุณเชื่อถือ</p>
   <fieldset id="settings">
     <section>
@@ -167,6 +169,16 @@ aside{position:sticky;top:18px;display:grid;justify-items:center;gap:14px}
 <script>
 'use strict'
 const el = id => document.getElementById(id)
+el('liveMode').onclick = async event => {
+  if (!event.isTrusted) return
+  el('liveMode').disabled = true
+  try {
+    await window.oaOpenLinks()
+    el('liveStatus').textContent = 'หากไม่เห็นหน้าวางลิงก์ ให้เปิด OA-Lab.html ในเบราว์เซอร์แล้วกด “เปิดจากลิงก์จริง”'
+  } catch {
+    el('liveStatus').textContent = 'เปิดอัตโนมัติไม่ได้ ให้เปิด OA-Lab.html ในเบราว์เซอร์แล้วกด “เปิดจากลิงก์จริง”'
+  } finally { el('liveMode').disabled = false }
+}
 const message = (title, text, tone = '') => {
   el('headline').textContent = title
   el('status').textContent = text

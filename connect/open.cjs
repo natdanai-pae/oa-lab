@@ -2,6 +2,9 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const {pathToFileURL} = require('node:url');
+const {execFile} = require('node:child_process');
+const {promisify} = require('node:util');
 const assert = require('node:assert/strict');
 const {chromium, devices} = require('playwright');
 const {APP,args,profiles,assets,identity,launchTarget,installMock,fixtures,intercept} = require('../runner/offline.cjs');
@@ -31,7 +34,13 @@ function readFolder(files) {
   assert(map.has('index.html'),'ไม่พบ index.html ที่รากของโฟลเดอร์');
   return pathname=>map.get(decodeURIComponent(pathname).slice(1));
 }
-async function openDesk({headless=false}={}) {
+// Only this fixed file can be launched outside the isolated QA browser.
+function openInBrowser(url) {
+  const [tool, ...args] = process.platform==='darwin' ? ['/usr/bin/open'] :
+    process.platform==='win32' ? ['rundll32.exe','url.dll,FileProtocolHandler'] : ['xdg-open'];
+  return promisify(execFile)(tool,[...args,url],{windowsHide:true,timeout:15000});
+}
+async function openDesk({headless=false, openLinkPage=openInBrowser}={}) {
   const browser = await chromium.launch({channel:'chrome', headless,args});
   const closed = new Promise(resolve=>browser.once('disconnected',resolve));
   const offline = {offline:true,serviceWorkers:'block',acceptDownloads:false,locale:'th-TH',timezoneId:'Asia/Bangkok'};
@@ -114,6 +123,10 @@ async function openDesk({headless=false}={}) {
     complete=true;
     return summary();
   }
+  await desk.exposeBinding('oaOpenLinks',async ({frame})=>{
+    assert(frame===desk.mainFrame() && frame.url()===DESK, 'เปิดจากหน้าตั้งค่าเท่านั้น');
+    await openLinkPage(pathToFileURL(path.resolve(__dirname,'../OA-Lab.html')).href+'#links');
+  });
   await desk.exposeBinding('oaSave',({frame},values)=>{
     assert(frame===desk.mainFrame() && frame.url()===DESK, 'เปิดจากหน้าตั้งค่าเท่านั้น');
     const allowed=['uri','endpointPath','displayName','loggedIn','platform','fixtures','expectedText'];
