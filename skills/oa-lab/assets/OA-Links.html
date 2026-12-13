@@ -1,0 +1,2025 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>OA Lab · ทดสอบ LINE OA และ LIFF</title>
+<style>
+:root{--ink:#162938;--grey:#536778;--line:#dde4e9;--green:#087454;--mint:#e4f6ee;--blue:#456aa7;--danger:#b12b27;--wall:#9ab4d5}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:#f5f7f9;color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Thonburi","Noto Sans Thai",sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}button,select{cursor:pointer}button{border:none;background:transparent;padding:0;transition:background .12s}
+button:disabled{cursor:default;opacity:.57}button:not(:disabled):hover{filter:brightness(.95)}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #2082db;outline-offset:2px}
+h1,h2,p{margin:0}svg.ico{display:inline-block;flex:none;vertical-align:middle;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.row,.inline{display:flex;align-items:center;gap:10px}.inline{display:inline-flex;justify-content:center;gap:7px}.apart{justify-content:space-between}
+.top{background:white;border-bottom:1px solid var(--line)}
+.top>div{max-width:1110px;padding:0 30px;height:66px;margin:auto}
+.brand{font-size:21px;font-weight:750;letter-spacing:-.6px}.brand em{font-style:normal;font-size:13px;font-weight:500;letter-spacing:0;color:var(--grey);padding-left:14px;margin-left:6px;border-left:1px solid var(--line)}
+.offline{font-size:13px;color:var(--grey)}.dot{width:8px;height:8px;background:#1b956b;border-radius:50%}
+.tool{font-size:13px;color:var(--grey);font-weight:550;border-radius:7px;padding:7px 8px;line-height:1.4}
+.tool:hover,.link:hover{background:#eef3f6}.tool svg.ico{width:16px;height:16px}
+main{max-width:1060px;padding:28px 30px;margin:auto;display:grid;grid-template-columns: minmax(315px,390px) minmax(431px,1fr);align-items:center;gap:clamp(30px,5vw,72px)}
+.phone{width:100%;height:clamp(620px,calc(100dvh - 122px),785px);border-radius:46px;background:#1a222a;padding:8px;box-shadow:0 19px 35px -15px #1f31454d,0 0 0 2px #69727b,inset 0 0 0 2px #343d48;position:relative}
+.screen{position:relative;display:flex;flex-direction:column;background:var(--wall);height:100%;border-radius:38px;overflow:hidden;color:#122335;isolation:isolate}
+.status{height:40px;flex-shrink:0;justify-content:space-between;position:relative;padding:3px 25px 0;font-size:14px;font-weight:650}
+.island{width:98px;height:26px;background:#0d1319;position:absolute;left:50%;top:7px;transform:translateX(-50%);border-radius:20px}
+.chathead{padding:6px 16px 10px;font-size:17px;font-weight:650;gap:6px}
+.chathead button{display:grid;place-items:center;height:30px;width:29px;border-radius:50%}.chathead button:hover{background:#ffffff48}
+.chathead .oaName{flex:1}.chathead .tag{font-size:11px;font-weight:580;border-radius:4px;padding:2px 5px;background:#ffffff7d}
+.chat{padding:4px 13px 13px;flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;background:linear-gradient(0deg,#b2c9e4,transparent)}
+.today{margin:0 auto 16px;width:fit-content;padding:2px 13px;background:#4a638c77;color:white;border-radius:20px;font-size:11px}
+.msg{display:flex;gap:8px;margin-bottom:12px;align-items:flex-start}
+.msg.mine{justify-content:flex-end}
+.avatar{width:32px;height:32px;flex:none;color:#fff;background:var(--green);border-radius:50%;display:grid;place-items:center}
+.bubble{background:white;position:relative;font-size:14px;border-radius:16px;padding:10px 13px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:76%;line-height:1.55}
+.bubble:before{content:'';position:absolute;left:-4px;top:4px;width:13px;height:14px;background:inherit;clip-path:polygon(0 0,100% 26%,76% 100%)}
+.mine .bubble{background:#92e976}.mine .bubble:before{left:auto;right:-4px;transform:scaleX(-1)}
+.time{font-size:10px;color:#344b61;align-self:flex-end;margin-bottom:2px;white-space:nowrap}
+.flexmsg{margin:0 0 14px 40px;background:#fff;border-radius:16px;overflow:hidden;width:min(276px,calc(100% - 48px));font-size:14px}
+.flextext{padding:12px 16px 13px}.flextext h2{font-size:17px;margin-bottom:4px}.flextext p{color:var(--grey);font-size:13px}.flexmsg button{color:var(--green);font-weight:650;width:100%;background:white;border-top:1px solid #e8ecee;padding:11px}
+.menu{position:relative;display:flex;flex-shrink:0;gap:1px;background:#398c7b}.tile{flex:1;color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;height:108px;background:#116258;gap:6px;font-size:14px;font-weight:550;position:relative}
+.tile:first-child{background:#0a7c62}.tile:nth-child(3){background:#104f4e}.tile .ico{width:33px;height:33px;stroke-width:1.45;color:#e0fff3}
+.tile small{font-size:10px;color:#004e3b;padding:1px 6px;background:#aff3d6;border-radius:4px;font-weight:700}
+.imported img{width:100%;display:block;height:auto}.area{position:absolute;outline:1px dashed #fff9;outline-offset:-1px}.area:hover,.area:focus-visible{background:#0ea37166;box-shadow:inset 0 0 0 2px #fff}
+.chatbar{position:relative;flex-shrink:0;background:white;display:flex;align-items:center;justify-content:center;min-height:43px;padding:6px 10px 2px;font-size:14px}
+#keys{position:absolute;left:9px;padding:4px}#keys svg{width:23px;height:23px}
+#fold{max-width:73%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#compose{width:100%;gap:8px}#typed{min-width:0;flex:1;border:0;background:#eef2f5;padding:7px 13px;border-radius:22px;font-size:14px}
+#send{color:var(--green)}.home{background:white;padding:10px 0 7px;flex:none}.home:after{content:'';display:block;width:30%;height:4px;background:#182026;margin:auto;border-radius:8px}
+#web{position:absolute;inset:39px 0 18px;background:#f7f9fa;display:flex;flex-direction:column;z-index:2}
+#web header{background:white;padding:11px 15px;border-bottom:1px solid var(--line);font-weight:600}#web header span{color:var(--grey);font-size:12px;font-weight:500}#web header button{padding:4px}
+#webBody{overflow:auto;flex:1;padding:32px 24px}
+#webBody h2{font-size:23px;margin:10px 0 7px}#webBody p{color:var(--grey);overflow-wrap:anywhere}#webBody label{margin:28px 0 14px;display:block}
+#webBody .primary{width:100%;margin:13px 0}.profile{display:flex;align-items:center;gap:12px;background:white;padding:15px;border:1px solid var(--line);border-radius:14px;margin-top:20px}
+.profile small{color:var(--grey);display:block}.profile b{font-size:17px}
+#webBody .error{color:var(--danger)}
+.controls{min-width:0}.controls h1{font-size:clamp(24px,2.2vw,30px);font-weight:700;letter-spacing:-.65px}
+.lead{font-size:14px;color:var(--grey);margin:3px 0 21px}
+.selectors{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:12px}
+label{display:block;font-size:13px;font-weight:600}select,input[type=text],textarea{margin-top:6px;display:block;width:100%;border:1px solid #cdd6df;background:white;padding:10px 12px;height:44px;border-radius:8px;font-weight:450;font-size:15px}
+select{padding:0 9px}select:disabled{opacity:.7}
+.primary{background:var(--green);color:white;font-weight:650;font-size:15px;border-radius:9px;padding:12px 18px}
+.link{font-size:13px;font-weight:570;color:var(--green);padding:5px 0;border-radius:5px}.link svg{width:16px;height:16px}
+#run{min-width:226px}.launch{margin:14px 0 20px}.launch small{color:var(--grey);font-size:13px;line-height:1.5}
+#extras{margin-top:-3px;gap:3px;flex-wrap:wrap}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tabs{min-height:50px;border-bottom:1px solid var(--line);padding:0 13px 0 20px;gap:20px}
+.tab{color:var(--grey);font-weight:520;font-size:14px;align-self:stretch;box-shadow:inset 0 -2px transparent}
+.tab[aria-pressed=true]{color:var(--green);font-weight:680;box-shadow:inset 0 -2px var(--green)}
+#download{margin-left:auto}
+.summary{padding:13px 20px 9px;font-size:13px;color:var(--grey)}
+#progress{height:4px;display:flex;background:#eaf0f3;margin:0 20px 10px;overflow:hidden;border-radius:3px}#ok{background:#0c946b}#bad{background:var(--danger)}
+#results{padding-bottom:6px}.case{width:100%;display:grid;grid-template-columns:1.16fr 1.14fr 1fr;align-items:center;text-align:left;background:white;border-left:3px solid transparent;gap:8px;padding:9px 18px;font-size:14px}
+.case+.case{border-top:1px solid #eef1f4}.case:hover{background:#f8fbfc}.case[aria-pressed=true]{background:#f0faf6;border-left-color:var(--green)}
+.case span:first-child{font-weight:550}.case .person{gap:7px;font-size:13px;color:var(--grey)}.initial{width:23px;height:23px;border-radius:50%;background:#ebeafe;display:grid;place-items:center;color:#6a56ad;font-weight:600;font-size:12px}.u1{background:#e3f0fb;color:#256096}.u2{background:#ffedd7;color:#87521e}
+.state{font-weight:500;color:var(--grey);font-size:13px;justify-self:end;gap:5px}.state .ico{height:16px;width:16px}.pass{color:var(--green)}.fail{color:var(--danger)}.running{color:#2267a2}
+#detail{font-size:13px;line-height:1.65;color:var(--grey);padding:12px 20px;border-top:1px solid var(--line);background:#fafbfc;overflow-wrap:anywhere}
+#log{max-height:360px;min-height:280px;overflow:auto;padding:5px 18px}
+summary{font-size:13px;padding:11px 0;cursor:pointer;overflow-wrap:anywhere}summary time{font-size:11px;color:var(--grey);margin-right:9px}
+details+details{border-top:1px solid var(--line)}pre{background:#f4f7f8;padding:12px;border-radius:6px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{font-size:12px;color:var(--grey);margin-top:12px}.note svg.ico{width:15px;height:15px}
+dialog{border:none;color:inherit;width:min(510px,92vw);border-radius:16px;padding:24px;box-shadow:0 16px 80px #10273425}
+dialog::backdrop{background:#11283770}dialog h2{font-size:20px}dialog p,li{color:var(--grey);font-size:14px;margin:10px 0}dialog ol{padding-left:20px}dialog label{margin-top:14px}dialog textarea{min-height:110px;font:13px/1.4 monospace;resize:vertical}dialog input[type=file]{display:block;font-weight:400;max-width:100%;margin-top:6px}dialog .foot{margin-top:20px;justify-content:flex-end}
+#problem{color:var(--danger)}#defaultMenu{color:var(--danger);margin-right:auto}
+@media(max-height:820px) and (min-width:861px){.top>div{height:56px}main{padding-block:20px}.phone{height:clamp(608px,calc(100dvh - 96px),740px)}.lead{margin-bottom:13px}.launch{margin:9px 0 13px}.case{padding-block:7px}.tile{height:95px}.summary{padding-top:10px}.tabs{min-height:45px}.chat .today{margin-bottom:10px}.flextext{padding-block:9px}}
+@media(max-width:860px){main{display:flex;flex-direction:column;gap:28px;padding:22px 16px}.phone{max-width:382px;height:680px}.controls{width:min(540px,100%)}.top>div{padding:0 16px;height:58px}.brand em{display:none}.top .row{gap:6px}.offline{font-size:12px}}
+@media(max-width:470px){.case{padding-inline:9px;font-size:13px;gap:3px}.case .person{gap:4px}.tabs{gap:12px;padding-inline:10px}.launch{flex-wrap:wrap;gap:7px}.launch small br{display:none}#run{width:100%}.selectors{gap:7px}.selectors select{font-size:13px}.lead{font-size:13px}.phone{height:640px}.menu .tile{font-size:13px}.status{padding-inline:18px}.offline{display:none}.link,.tool{font-size:12px}.bubble{font-size:13px}.chat{padding-inline:9px}}
+/* Live links never share the simulated chat, identities or test report. */
+#toggleLinks{font-size:14px;min-height:38px;white-space:nowrap}
+#links{max-width:1060px;margin:auto;padding:34px 30px 46px}
+#links h1{font-size:clamp(23px,3vw,30px);letter-spacing:-.4px;line-height:1.35}
+#links h2{font-size:19px;margin:0 0 6px}
+#links p{color:var(--grey);font-size:14px;line-height:1.55}
+#links .leadText{margin:6px 0 22px;font-size:16px}
+#links .liveGrid{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(300px,1fr);gap:22px;align-items:start}
+#links .livePane{background:white;border:1px solid var(--line);border-radius:18px;padding:24px;min-width:0}
+#links .liveNotice{background:#fff3d7;color:#70450c;border-radius:10px;padding:12px 15px}
+#links label{font-size:16px;margin:20px 0 5px}
+#links input{height:46px;font-size:16px;font-weight:400}
+#links input[aria-invalid=true]{border-color:#b1372c}
+#links .err{color:#a53222}
+#links .liveActions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:13px 0 18px}
+#links .launchLink{display:inline-flex;align-items:center;gap:8px;text-decoration:none;min-height:46px;font-weight:650;font-size:16px;border-radius:10px;padding:10px 19px;background:#087454;color:white}
+#links .launchLink:hover{background:#065341}
+#links .launchLink[aria-disabled=true]{color:#536778;background:#e8edef;pointer-events:none}
+#links .minor{color:var(--green);font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+#links .liveFoot{padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#links .preview{text-align:center}
+#links .liveTabs{display:grid;grid-template-columns:1fr 1fr;background:#edf2f5;border-radius:10px;padding:4px;margin:14px auto}
+#links .liveTabs button{font-weight:600;min-height:40px;border-radius:7px}
+#links .liveTabs [aria-pressed=true]{color:var(--green);background:white;box-shadow:0 1px 5px #20364214}
+#links .qrbox{width:min(100%,286px);aspect-ratio:1;margin:0 auto 10px;display:grid;align-items:center;justify-items:center;background:white;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#links canvas{width:100%;height:auto;display:block}
+#links #qrBlank{max-width:230px;padding:14px}
+#links .qrbox:has(#linkQR[hidden]){background:linear-gradient(135deg,#edf7f4,#f6f9fb)}
+#links #qrBlank svg{display:block;margin:0 auto 16px;color:#56857a}
+#links #linkHost{font-weight:650;overflow-wrap:anywhere;color:var(--green);margin:6px 0}
+#links #outcome{margin-top:18px;min-height:24px;font-size:15px;color:var(--ink)}
+#links .smallInfo{margin-top:12px}
+body.onLinks #useOwn,body.onLinks #help,body.onLinks main,body.onLinks .offline{display:none}
+body.onLinks .brand em{display:none}
+@media(max-width:800px){#links{padding:22px 16px}#links .liveGrid{grid-template-columns:1fr}#links .livePane{padding:16px}.top .offline{display:none}}
+@media(max-width:600px){.top>div{padding-inline:12px}.top .brand{gap:3px;font-size:17px}.brand svg{width:27px}#toggleLinks{padding:7px 9px;font-size:13px}#useOwn{display:none}}
+@media(max-width:355px){#help svg{display:none}}
+
+#links .labelLine{display:flex;align-items:baseline;justify-content:space-between;gap:5px;flex-wrap:wrap;margin:20px 0 5px}
+#links .labelLine label{margin:0}
+#links #narrow{border:1px solid var(--line);border-radius:10px;min-height:46px;color:var(--green);font-weight:600;padding:9px 14px}
+#links #narrow:disabled{color:var(--grey)}
+#links #narrow:enabled:hover{background:var(--mint)}
+#links .liveActions{gap:10px}
+#links #liffHint,#links #oaHint{margin-top:5px}
+@media(max-width:400px){#links .launchLink,#links #narrow{font-size:14px;padding:8px 12px}.top .row{gap:4px}}
+</style>
+<body>
+<header class="top"><div class="row apart">
+  <div class="row brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><path fill="#85d5b0" d="M16 10h13a6 6 0 0 1 6 6v9a6 6 0 0 1-6 6h-1l-1 4-6-4h-5a6 6 0 0 1-6-6v-9a6 6 0 0 1 6-6"/></svg>OA Lab<em>เครื่องมือทดสอบ LINE OA</em></div>
+  <div class="row"><span class="inline offline"><i class="dot"></i>จำลองในเครื่อง</span><button type="button" class="primary inline" id="toggleLinks">เปิดจากลิงก์จริง</button><button class="tool inline" id="useOwn" style="color:#087454">ใช้เว็บของคุณ</button><button class="tool inline" id="help"><i data-i="info"></i>วิธีใช้</button></div>
+</div></header>
+<section id="links" hidden aria-labelledby="liveTitle">
+  <h1 id="liveTitle">ทดสอบจากลิงก์ LINE OA และ LIFF</h1>
+  <p class="leadText">วางลิงก์หรือใส่ @ID อย่างใดอย่างหนึ่งก็ได้ ไม่ต้องเตรียมไฟล์เว็บ</p>
+  <div class="liveGrid">
+    <div class="livePane">
+      <p class="liveNotice"><strong>กำลังใช้ลิงก์จริง</strong> เมื่อกดเปิดหรือสแกน คุณจะใช้บัญชีและระบบปลายทางจริง ใช้บัญชีทดสอบ และอย่าวางลิงก์ที่มีโทเคนหรือข้อมูลส่วนตัว</p>
+      <div class="labelLine"><label for="liveLiff">ลิงก์ LIFF</label><button type="button" id="sampleLink" class="minor">ลองตัวอย่างของ LINE</button></div>
+      <input type="text" id="liveLiff" inputmode="url" placeholder="https://liff.line.me/1234567890-AbCdEfGh" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="liffHint">
+      <p id="liffHint" aria-live="polite"></p>
+      <div class="liveActions"><a class="launchLink" id="goLiff" aria-disabled="true" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">เปิด LIFF จริง <span aria-hidden="true">↗</span></a>
+      <button type="button" id="narrow" disabled>ลองจอแคบ ↗</button></div>
+      <label for="liveOa">LINE OA <small>· ใส่หรือเว้นว่างได้</small></label>
+      <input type="text" id="liveOa" placeholder="@ชื่อบัญชี หรือ https://lin.ee/…" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="oaHint">
+      <p id="oaHint" aria-live="polite"></p>
+      <div class="liveActions"><a class="launchLink" id="goOa" aria-disabled="true" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">เปิด LINE OA <span aria-hidden="true">↗</span></a></div>
+      <div class="liveFoot"><p>OA Lab ไม่บันทึกลิงก์ลงไฟล์</p><button type="button" id="resetLinks" class="minor">ล้างลิงก์</button></div>
+    </div>
+    <div class="livePane preview">
+      <h2>ลองบนมือถือ</h2>
+      <p>เลือกปลายทางแล้วสแกนด้วย LINE</p>
+      <div class="liveTabs" role="group" aria-label="เลือกลิงก์สำหรับ QR">
+        <button type="button" id="qrLiff" aria-pressed="true">LIFF</button>
+        <button type="button" id="qrOa" aria-pressed="false">LINE OA</button>
+      </div>
+      <div class="qrbox">
+        <canvas id="linkQR" hidden width="640" height="640" aria-label="QR สำหรับเปิดลิงก์จริง"></canvas>
+        <div id="qrBlank">
+          <svg width="64" height="64" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="8" y="2" width="16" height="28" rx="4"/><path d="M13 6h6m-5 20h4M3 16h26M2 12V9h3m22 0h3v3M2 20v3h3m22 0h3v-3"/></svg>
+          <p id="qrMsg"></p>
+        </div>
+      </div>
+      <p id="linkHost"></p>
+      <p>สร้าง QR ในเครื่องโดยไม่ส่งลิงก์ไปยังบริการสร้างภาพ</p>
+    </div>
+  </div>
+  <p id="outcome" role="status"></p>
+  <p class="smallInfo">OA Lab ไม่ดึงเมนูหรือข้อความจากบัญชี และไม่อ่านหน้าที่เปิดขึ้น เว็บอาจขอให้เข้าสู่ระบบ LINE ฟังก์ชันที่ต้องใช้แอป LINE ให้ลองบนมือถือ</p>
+</section>
+<main>
+<section class="phone" aria-label="จำลองหน้าจอผู้ใช้ LINE">
+  <div class="screen" id="screen">
+    <div class="status row"><span id="clock"></span><div class="island"></div><svg width="68" height="15" viewBox="0 0 68 15" fill="currentColor" aria-hidden="true"><path d="M0 12V9h3v3zm5 0V7h3v5zm5 0V5h3v7zm5 0V3h3v9z"/><path d="M22 5q8-7 16 0l-1.6 1.6q-6.4-5-12.8 0zm3 3q5-5 10 0l-1.7 1.7q-3.3-3-6.6 0zm3 3q2-2 4 0l-2 2z"/><rect x="43" y="2" rx="3" width="21" height="11" fill="none" stroke="currentColor"/><rect x="45" y="4" width="17" height="7" rx="1.5"/><rect x="65.5" y="5.5" width="1.7" height="4" rx=".8"/></svg></div>
+    <div class="chathead row"><button id="back" aria-label="กลับหน้าเมนู"><i data-i="left"></i></button><span class="oaName" id="oa"></span><span class="tag">OA จำลอง</span><button id="more" aria-label="ดูเหตุการณ์"><i data-i="list"></i></button></div>
+    <div class="chat" id="chat" aria-live="polite"></div>
+    <div class="menu" id="menu"></div>
+    <div class="chatbar">
+      <button id="keys" aria-label="พิมพ์ข้อความ"><i data-i="keyboard"></i></button><button id="fold"></button>
+      <form class="row" id="compose" hidden><button id="showMenu" type="button" aria-label="เปิดเมนู"><i data-i="grid"></i></button><input id="typed" aria-label="ข้อความ" placeholder="พิมพ์ข้อความทดสอบ" autocomplete="off" maxlength="500"><button type="submit" id="send" aria-label="ส่ง"><i data-i="send"></i></button></form>
+    </div>
+    <div id="web" hidden><header class="row apart"><b id="webTitle"></b><span>LIFF จำลอง</span><button id="closeWeb" aria-label="ปิด LIFF"><i data-i="x"></i></button></header><div id="webBody"></div></div>
+    <div class="home"></div>
+  </div>
+</section>
+<section class="controls" aria-label="ชุดทดสอบ">
+  <h1>ทดสอบ LINE OA และ LIFF</h1>
+  <p class="lead">ลองกดเมนูบนจอจำลอง หรือรันทุกบัญชีอัตโนมัติ</p>
+  <div class="selectors">
+    <label>โครงการตัวอย่าง<select id="project"></select></label>
+    <label>บัญชีทดสอบ<select id="user"></select></label>
+  </div>
+  <div class="row apart" id="extras"><button class="link inline" id="configure"><i data-i="upload"></i><span id="configLabel">นำเข้า Rich Menu</span></button><button class="tool inline" id="reset"><i data-i="refresh"></i>เริ่มเคสนี้ใหม่</button></div>
+  <div class="row apart launch"><button class="primary inline" id="run"><i data-i="play"></i><span id="runText">เริ่มทดสอบ 6 กรณี</span></button><small id="count">2 โครงการ × 3 บัญชี</small></div>
+  <div class="panel">
+    <div class="tabs row"><button class="tab" aria-pressed="true" id="resultsTab">ผลทดสอบ</button><button class="tab" aria-pressed="false" id="eventsTab">เหตุการณ์</button><button class="tool inline" id="download"><i data-i="save"></i>บันทึกผล</button></div>
+    <div id="report">
+      <div class="summary row apart" aria-live="polite"><span id="summary"></span><span id="failed"></span></div>
+      <div id="progress"><div id="ok"></div><div id="bad"></div></div>
+      <div id="results"></div><div id="detail"></div>
+    </div>
+    <div id="log" hidden></div>
+  </div>
+  <p class="note inline"><i data-i="info"></i>ใช้ข้อมูลสมมติเท่านั้น ไม่มีการส่งข้อความไป LINE หรือบันทึกในระบบจริง</p>
+</section>
+</main>
+<template id="illustration"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 102" width="280" height="102" aria-hidden="true" style="display:block;width:100%;height:auto">
+  <path fill="#e2f8f3" d="M0 0h280v102H0z"/>
+  <circle cx="227" cy="28" r="15" fill="#ffce81"/>
+  <path fill="#fff" d="M10 29a8 8 0 0 1 8-6 12 12 0 0 1 22 1q10-1 11 5zM212 36q2-5 9-5a9 9 0 0 1 17-1q9-2 13 6zM58 14q1-4 6-4a6 6 0 0 1 11 1q5-1 7 3z"/>
+  <path fill="none" stroke="#609e98" stroke-width="1.3" stroke-linecap="round" d="M45 13q3 0 5 3 1-3 5-3m139-5q3 0 5 3 1-3 5-3"/>
+  <path fill="#cbeae9" d="M0 49h20v15h10V40h4v-4h14v4h4v19h9V33h29v54H0zm191 3h19V42h15v18h12V47h10V36h4v-3h14v3h4v17h11v36h-89z"/>
+  <path fill="none" stroke="#e6f6f6" stroke-width="4" stroke-dasharray="4 4" d="M5 56h14m18-9h11M37 55h11M37 63h11m205-21h12m-12 8h12m-12 8h12"/>
+  <path fill="#8ad3b9" d="M0 76q7-9 16-4 9-12 23 0 16-16 29 0h142q11-13 22-4 16-13 28 2 10-7 20-2v27H0z"/>
+  <path fill="#55b690" d="M0 80q15-8 24 2 5-6 14-1 8-11 22-4l15 9h133q15-14 28-5 10-11 23-3 14-5 21 1v16H0z"/>
+  <path fill="#c5eade" d="M0 88h280v14H0z"/>
+  <ellipse cx="140" cy="95" rx="107" ry="3" fill="#9ad5c3"/>
+  <rect x="76" y="17" width="128" height="76" rx="3" fill="#fffaf0"/>
+  <rect x="73" y="15" width="134" height="5" rx="2.5" fill="#087454"/>
+  <path fill="#eedfc8" d="M76 20h128v3H76zm0 25h128v10H76z"/>
+  <path fill="#124838" d="M83 45h114v44H83z"/>
+  <path fill="#91d3e0" d="M86 48h32v36H86zm76 0h32v36h-32z"/>
+  <path fill="#5eb7bf" d="M86 76h32v8H86zm76 0h32v8h-32z"/>
+  <path fill="#d8f5f7" opacity=".7" d="M86 66l13-15h8L86 76zm0 13 24-28h3L86 83zm76-10 16-18h8l-24 28zm8 5 19-23h3l-19 23z"/>
+  <path fill="#087454" d="M83 75h36v2H83zm78 0h36v2h-36z"/>
+  <path fill="#418f9b" d="M122 53h36v37h-36z"/>
+  <path fill="#60b4bc" d="M124 55h15v34h-15zm17 0h15v34h-15z"/>
+  <path fill="#8ad5da" d="M124 74l15-17v10l-15 17zm17-2 15-17v10l-15 17z"/>
+  <path stroke="#fff" stroke-width="1.8" stroke-linecap="round" d="M136 71v6m8-6v6"/>
+  <path fill="#118767" d="M76 87h44v6H76zm84 0h44v6h-44z"/>
+  <path fill="#fdfbf0" d="M119 90h42v3h-42zm-5 3h52v3h-52z"/>
+  <path fill="#8fbeb5" d="M119 92h42v1h-42zm-5 3h52v1h-52z"/>
+  <path fill="#124838" opacity=".24" d="M83 46h114v10H83z"/>
+  <path fill="#19ad88" d="M78 31h124l4 13H74z"/>
+  <path fill="#fffbea" d="M89.3 31h11.3L98 44H86zm22.5 0H123l-1 13h-12zm22.6 0h11.2l.4 13h-12zm22.6 0h11.2l1.8 13h-12zm22.4 0h11.3l3.3 13h-12z"/>
+  <path fill="#087454" d="M74 44h132v1a6 6 0 0 1-12 0h-12a6 6 0 0 1-12 0h-12a6 6 0 0 1-12 0h-12a6 6 0 0 1-12 0h-12a6 6 0 0 1-12 0H86a6 6 0 0 1-12 0z"/>
+  <path fill="#f2e8cf" d="M86 44h12v1a6 6 0 0 1-12 0zm24 0h12v1a6 6 0 0 1-12 0zm24 0h12v1a6 6 0 0 1-12 0zm24 0h12v1a6 6 0 0 1-12 0zm24 0h12v1a6 6 0 0 1-12 0z"/>
+  <circle cx="140" cy="19" r="14" fill="#fffaf0"/>
+  <circle cx="140" cy="19" r="12" fill="#ffb453"/>
+  <g transform="rotate(-12 140 19)">
+    <path fill="#fff" d="M132 14h16v3a2 2 0 0 0 0 4v3h-16v-3a2 2 0 0 0 0-4z"/>
+    <path fill="none" stroke="#c96c16" stroke-width="1.1" stroke-dasharray="1.6 1" d="M143 14v10"/>
+    <path fill="none" stroke="#087454" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" d="m135.5 19 1.8 1.8 3.3-3.5"/>
+  </g>
+  <circle cx="178" cy="64" r="9" fill="#087454"/>
+  <circle cx="178" cy="64" r="7.2" fill="#fff"/>
+  <path fill="none" stroke="#124838" stroke-width="1.6" stroke-linecap="round" d="M178 59v5l3 2"/>
+  <rect x="96" y="59" width="13" height="13" rx="1.5" fill="#fff"/>
+  <path fill="#ffb453" d="M96 59h13v4H96z"/>
+  <path fill="none" stroke="#128360" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M99 58v2m7-2v2m-6 7 2 2 3-4"/>
+  <g fill="#19ad88">
+    <ellipse cx="58" cy="60" rx="11" ry="18"/>
+    <ellipse cx="222" cy="57" rx="12" ry="21"/>
+  </g>
+  <path fill="#087454" d="M58 42c-6 8-7 27 6 31-8 12-21-1-16-21q3-10 10-10zm164-6q-13 26 7 36-10 12-18-3-6-25 11-33z"/>
+  <path fill="none" stroke="#124838" stroke-width="2.3" stroke-linecap="round" d="M58 57v25m0-16 5-5m159-10v31m0-22 5-5m-5 13-5-6"/>
+  <path fill="#f9a449" d="M48 81h20l-3 13H51zm164 0h20l-3 13h-14z"/>
+  <path fill="#ffcb7d" d="M47 79h22v4H47zm164 0h22v4h-22z"/>
+  <path fill="#247c60" d="M32 91q-10-1-13-9 8-1 13 6-6-10 0-16 6 6 2 15 5-7 11-5-3 9-13 9zm217 0q-10-1-13-9 8-1 13 6-6-10 0-16 6 6 2 15 5-7 11-5-3 9-13 9z"/>
+</svg>
+</template>
+<dialog id="own"><h2>เปิดเว็บ LIFF ของคุณ</h2>
+<p>ถ้ามีลิงก์ LIFF อยู่แล้ว ให้ปิดหน้าต่างนี้แล้วกด “เปิดจากลิงก์จริง” ได้เลย ถ้าจะจำลองหลายบัญชีกับไฟล์เว็บ QA ให้ใช้ขั้นตอนด้านล่าง</p>
+<ol><li><a href="https://github.com/natdanai-pae/oa-lab/releases/latest" target="_blank" rel="noopener noreferrer">ดาวน์โหลด ZIP รุ่นล่าสุด</a> แล้วแตกไฟล์ ติดตั้ง Node.js 20 ขึ้นไปและ Google Chrome</li>
+<li>บน Mac เปิด Open-OA-Lab.command หรือรันสองคำสั่งในโฟลเดอร์ที่แตกไฟล์</li></ol>
+<pre>npm ci
+npm start</pre>
+<p>เลือกโฟลเดอร์เว็บ QA แล้ววางลิงก์ LIFF หรือเลือกปุ่มจาก Rich Menu JSON ถ้าเว็บใช้ @line/liff ผ่าน Vite ให้ดูวิธีสร้างชุด QA ในคู่มือ</p>
+<div class="foot row"><button class="primary" data-close>เข้าใจแล้ว</button></div></dialog>
+<dialog id="guide"><div class="row apart"><h2>วิธีทดสอบในเครื่อง</h2><button data-close aria-label="ปิด"><i data-i="x"></i></button></div>
+<ol>
+<li>เลือกโครงการกับบัญชี แล้วกดปุ่มสีเขียวที่มีคำว่า LIFF บนจอจำลอง ลองกรอกแบบฟอร์มแล้วกลับมาเช็กข้อความในแชต</li>
+<li>กดเริ่มทดสอบเพื่อรันทุกคู่ ระบบจะเริ่มแต่ละกรณีใหม่และล้างประวัติเดิมในหน้าต่างนี้ สองบัญชีแรกกดยืนยัน ส่วนบัญชีที่สามต้องถูกปฏิเสธสิทธิ์และส่งข้อมูลไม่ได้</li>
+<li>เลือกแถวผลทดสอบเพื่อดูหน้าจอและเหตุการณ์ของแต่ละคู่ กดบันทึกผลเพื่อเก็บไฟล์ JSON ก่อนปิดหรือโหลดหน้าใหม่</li>
+<li>นำเข้าภาพและ JSON ของ Rich Menu เพื่อทดสอบตำแหน่งปุ่มกับ URL ที่คาดไว้ ระบบเปิดเฉพาะฟอร์มตัวอย่างในเครื่อง ลิงก์อื่นจะแสดงให้ตรวจโดยไม่เปิดออกไป</li>
+</ol>
+<p>มีลิงก์อยู่แล้ว กด “เปิดจากลิงก์จริง” ที่ด้านบนเพื่อเปิดในเบราว์เซอร์หรือสร้าง QR ได้ทันที ผลจำลองยังไม่ยืนยันการเข้าสู่ระบบ การส่งข้อความจริง หรือการทำงานบน iPhone</p>
+<div class="foot row"><button class="primary" data-close>เข้าใจแล้ว</button></div></dialog>
+<dialog id="config"><div class="row apart"><h2>นำเข้า Rich Menu</h2><button data-close aria-label="ปิด"><i data-i="x"></i></button></div>
+<p id="configIntro"></p>
+<label>ภาพเมนู PNG หรือ JPEG<input id="picture" type="file" accept="image/png,image/jpeg"></label>
+<label>วาง JSON ของเมนูที่มี size และ areas<textarea id="raw" spellcheck="false" maxlength="150000" placeholder='{"size":{"width":2500,"height":843},"areas":[...]}'></textarea></label>
+<div class="row"><label style="flex:0 0 90px">ปุ่มลำดับที่<input type="number" min="1" step="1" id="index" value="1" style="width:100%;margin-top:6px;padding:8px"></label>
+<label style="flex:1">URL ของ LIFF ที่ต้องการตรวจ<input type="text" id="expected" autocomplete="off" placeholder="https://liff.line.me/…"></label></div>
+<p>นับปุ่มตามลำดับใน areas เริ่มที่ 1 ระบบเทียบ URL ทุกตัวอักษรและเปิดฟอร์มจำลองเมื่อ URL ตรงกัน ใช้ไฟล์ทดสอบที่ไม่มีข้อมูลลับ</p>
+<p id="problem" role="alert"></p>
+<div class="foot row"><button id="defaultMenu" class="tool">คืนเมนูตัวอย่าง</button><button class="primary" id="apply">ใช้เมนูนี้</button></div>
+</dialog>
+<script>
+"use strict";
+function parseRichMenu(raw) {
+  let menu;
+  try { menu = JSON.parse(raw); }
+  catch { throw new Error('ตรวจรูปแบบ JSON ของ Rich Menu อีกครั้ง'); }
+  const {width, height} = menu?.size ?? {};
+  const positive = n => Number.isSafeInteger(n) && n > 0;
+  const filled = s => typeof s === 'string' && s.trim().length > 0;
+  if (!positive(width) || !positive(height))
+    throw new Error('ระบุ size.width และ size.height เป็นจำนวนเต็มบวก');
+  if (!Array.isArray(menu.areas) || !menu.areas.length)
+    throw new Error('ระบุพื้นที่กดอย่างน้อยหนึ่งจุดใน areas');
+  const areas = menu.areas.map((area, i) => {
+    const {x, y, width:w, height:h} = area?.bounds ?? {};
+    if (![x,y].every(n => Number.isSafeInteger(n) && n >= 0) ||
+        !positive(w) || !positive(h) || x > width - w || y > height - h)
+      throw new Error(`พื้นที่กดที่ ${i+1} มีพิกัดไม่ถูกต้องหรือเกินขอบภาพ`);
+    const a = area.action;
+    if (!filled(a?.type) || a.type !== a.type.trim())
+      throw new Error(`ระบุ action.type ของพื้นที่กดที่ ${i+1}`);
+    const key = a.type === 'message' ? 'text' : a.type === 'postback' ? 'data' : a.type === 'uri' ? 'uri' : null;
+    if (key && !filled(a[key]))
+      throw new Error(`ระบุ action.${key} ของพื้นที่กดที่ ${i+1} เป็นข้อความ`);
+    for (const field of ['displayText','text','label']) {
+      if (field in a && typeof a[field] !== 'string')
+        throw new Error(`ตรวจข้อความ action.${field} ของพื้นที่กดที่ ${i+1}`);
+    }
+    return {x,y,width:w,height:h,action:a};
+  });
+  return {width,height,title:filled(menu.chatBarText) ? menu.chatBarText : 'เมนู',areas};
+}
+
+async function readRichMenu(file, raw) {
+  if (!file) throw new Error('เลือกภาพเมนู PNG หรือ JPEG');
+  const menu = parseRichMenu(raw);
+  const head = new Uint8Array(await file.slice(0,8).arrayBuffer());
+  const png = [137,80,78,71,13,10,26,10].every((v,i) => head[i] === v);
+  const jpg = head[0] === 255 && head[1] === 216 && head[2] === 255;
+  if (!png && !jpg) throw new Error('ใช้ไฟล์ภาพ PNG หรือ JPEG เท่านั้น');
+  const src = await new Promise((resolve,reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reader.onabort = () => reject(new Error('อ่านไฟล์ภาพไม่ได้ กรุณาเลือกอีกครั้ง'));
+    reader.readAsDataURL(file.slice(0,file.size,png ? 'image/png' : 'image/jpeg'));
+  });
+  const img = new Image();
+  img.src = src;
+  try { await img.decode(); }
+  catch { throw new Error('เปิดภาพไม่ได้ กรุณาตรวจสอบไฟล์ PNG หรือ JPEG'); }
+  if (img.naturalWidth !== menu.width || img.naturalHeight !== menu.height)
+    throw new Error(`ภาพมีขนาด ${img.naturalWidth} × ${img.naturalHeight} แต่ JSON กำหนด ${menu.width} × ${menu.height} พิกเซล`);
+  return {src,...menu};
+}
+
+const $ = id => document.getElementById(id);
+const glyph = {
+  info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 11v6m0-10v.3',
+  left:'m15 4-8 8 8 8',list:'M4 5h16M4 12h16M4 19h16',
+  keyboard:'M2 5h20v14H2z M5 9h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M5 12h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M8 15.5h8',
+  grid:'M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z',send:'M3 3l19 9-19 9 3-9zm3 9h16',
+  upload:'M12 16V3m-6 6 6-6 6 6M4 15v5h16v-5',refresh:'M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5',
+  save:'M12 3v12m-6-6 6 6 6-6M4 16v5h16v-5',play:'M6 3v18l15-9z',x:'M5 5l14 14M19 5 5 19',
+  calendar:'M6 5h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V8q0-3 3-3zM7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4',
+  ticket:'M2 6h20v4a2 2 0 1 0 0 4v4H2v-4a2 2 0 1 0 0-4zM15 6v2m0 3v2m0 3v2',
+  card:'M5 4h14q3 0 3 3v10q0 3-3 3H5q-3 0-3-3V7q0-3 3-3zM2 9h20m-16 7h5',
+  clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 6v6l4 2',
+  star:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',
+  person:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a8 5 0 1 1 16 0v2',
+  pass:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M7.5 12l3 3 6-6',
+  pending:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 12h6',running:'M20 12a8 8 0 1 1-8-8M9 8v8l7-4z',
+  fail:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9l6 6m0-6-6 6'
+};
+function icon(key) {
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','ico');svg.setAttribute('aria-hidden','true');
+  const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',glyph[key]);svg.append(path);return svg;
+}
+document.querySelectorAll('[data-i]').forEach(el=>el.replaceWith(icon(el.dataset.i)));
+function node(tag,cls='',label=''){const el=document.createElement(tag);el.className=cls;el.textContent=label;return el}
+const time=()=>new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+$('clock').textContent=time();setInterval(()=>$('clock').textContent=time(),30000);
+const projects=[
+  {id:'appointment',name:'ศูนย์จองคิว',action:'จองคิว',secondary:'คิวของฉัน',ask:'เวลาทำการ',icons:['calendar','ticket','clock'],heading:'จองคิวล่วงหน้า',desc:'เลือกช่วงเวลาที่สะดวก แล้วรับเลขคิวในแชต',field:'เวลาเข้ารับบริการพรุ่งนี้',choices:['09.00 น.','10.30 น.','14.00 น.'],success:'จองคิวสำเร็จ',uri:'https://liff.line.me/0000000000-demoA/booking?branch=A'},
+  {id:'membership',name:'บัตรสมาชิก',action:'สมัครสมาชิก',secondary:'บัตรของฉัน',ask:'สิทธิพิเศษ',icons:['card','person','star'],heading:'สมัครบัตรสมาชิก',desc:'รับบัตรและดูสิทธิพิเศษของคุณได้ในแชต',field:'ประเภทสมาชิก',choices:['ทั่วไป','นักศึกษา','ครอบครัว'],success:'สมัครสมาชิกสำเร็จ',uri:'https://liff.line.me/0000000000-demoB/card'}
+];
+const users=[{name:'มะลิ',id:'demo-01'},{name:'ต้น',id:'demo-02'},{name:'ฟ้า',id:'demo-03',deny:true}];
+projects.forEach((p,i)=>$('project').add(new Option(p.name,i)));
+users.forEach((u,i)=>$('user').add(new Option(u.name+' · '+(u.deny?'ไม่ให้สิทธิ์':'บัญชี '+(i+1)),i)));
+const configurations=[null,null];
+function fresh(pi,ui) {
+  return {pi,ui,project:projects[pi].id,user:users[ui].id,profile:'U'+String((pi+1)*100+ui+1).padStart(32,'0'),events:[],messages:[],checks:[],state:'pending',reason:'',value:null};
+}
+const cases=projects.flatMap((_,i)=>users.map((_,j)=>fresh(i,j)));
+let active=cases[0],running=false,stopping=false,mode='report';
+const project=()=>projects[active.pi], user=()=>users[active.ui], custom=()=>configurations[active.pi];
+const states={pass:'ผ่าน',fail:'ไม่ผ่าน',running:'กำลังทดสอบ',pending:'รอทดสอบ'};
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function record(name,payload={}) {
+  active.events.push({time:new Date().toISOString(),name,payload});
+  if(mode==='events') showLog();
+}
+function showLog(){
+  $('log').replaceChildren();
+  for(const ev of [...active.events].reverse()){
+    const d=node('details'),s=node('summary'),stamp=node('time','',new Date(ev.time).toLocaleTimeString('en-GB'));
+    s.append(stamp,ev.name);d.append(s,node('pre','',JSON.stringify(ev.payload,null,2)));$('log').append(d);
+  }
+}
+function tab(view) {
+  mode=view;
+  $('report').hidden=view!=='report';$('log').hidden=view!=='events';
+  $('eventsTab').setAttribute('aria-pressed',view==='events');$('resultsTab').setAttribute('aria-pressed',view==='report');
+  if(view==='events') showLog();
+}
+function refresh() {
+  const pass=cases.filter(c=>c.state==='pass').length,fail=cases.filter(c=>c.state==='fail').length;
+  $('summary').textContent='ผ่าน '+pass+' / '+cases.length+' กรณี';
+  $('failed').textContent=fail?'ไม่ผ่าน '+fail+' กรณี':(pass===cases.length?'ครบทุกกรณี':'รอทดสอบ '+cases.filter(c=>c.state==='pending').length);
+  $('failed').className=fail?'fail':'';
+  $('ok').style.width=(100*pass/cases.length)+'%';$('bad').style.width=(100*fail/cases.length)+'%';
+  $('results').replaceChildren();
+  for(const c of cases) {
+    const b=node('button','case');b.setAttribute('aria-pressed',c===active);
+    const u=users[c.ui],who=node('span','row person');
+    who.append(node('span','initial u'+c.ui,u.name[0]),u.name+(u.deny?' · ปฏิเสธ':''));
+    const status=node('span','inline state '+c.state);status.append(icon(c.state),states[c.state]);
+    b.append(node('span','',projects[c.pi].name),who,status);
+    b.onclick=()=>{if(!running) selectCase(c)};b.setAttribute('aria-disabled',running);
+    $('results').append(b);
+  }
+  const info=active.reason || (user().deny?'ตรวจว่าหากไม่ให้สิทธิ์ ระบบจะไม่แสดงฟอร์มหรือส่งข้อมูล':'กด Rich Menu → เปิด LIFF → ตรวจบัญชี → ยืนยัน → กลับแชต');
+  $('detail').textContent=info;$('detail').style.color=active.state==='fail'?'var(--danger)':'';
+  $('configLabel').textContent=custom()?'แก้ไขเมนูที่นำเข้า':'นำเข้า Rich Menu';
+}
+function showChat() {
+  const p=project(),area=$('chat');area.replaceChildren(node('div','today','วันนี้'));
+  function bubble(text,mine,stamp) {
+    const line=node('div','msg'+(mine?' mine':'')), avatar=node('div','avatar'),t=node('span','time',stamp);
+    avatar.append(icon(p.icons[0]));
+    if(mine)line.append(t);else line.append(avatar);
+    line.append(node('div','bubble',text));if(!mine)line.append(t);area.append(line);
+  }
+  bubble('สวัสดีคุณ'+user().name+' ยินดีต้อนรับค่ะ\nเลือกบริการจากเมนูด้านล่างได้เลย',false,active.opened);
+  const card=node('div','flexmsg'),body=node('div','flextext');
+  body.append(node('h2','',p.heading),node('p','',p.desc));
+  card.append($('illustration').content.cloneNode(true),body);
+  if(!custom()){
+    const open=node('button','',p.action+'  ›');open.onclick=()=>handle({type:'uri',uri:p.uri},'การ์ด');card.append(open);
+  }
+  area.append(card);
+  for(const item of active.messages)bubble(item.text,item.mine,item.time);
+  area.scrollTop=active.messages.length?area.scrollHeight:0;
+}
+function message(text,mine=false){
+  active.messages.push({text,mine,time:time()});record(mine?'ข้อความจากผู้ใช้':'คำตอบจำลอง',{text});showChat();
+}
+function resultText(){
+  const number=active.pi===0?'คิว A0'+(active.ui+1):'บัตร M10'+(active.ui+1);
+  return project().success+' · '+user().name+'\n'+number+' · '+active.value;
+}
+function handle(a,source='Rich Menu'){
+  record(source+' · '+a.type,a);
+  if(a.type==='uri'){
+    if(a.uri===(custom()?.expected||project().uri))openForm(a.uri);
+    else {message('ตรวจลิงก์เท่านั้น ไม่ได้เปิดเว็บภายนอก\n'+a.uri);record('ไม่ได้เปิดลิงก์',{actual:a.uri,expected:custom()?.expected||project().uri});}
+  }else if(a.type==='postback'){
+    if(a.displayText||a.text)message(a.displayText||a.text,true);
+    if(a.data==='action=status')message(active.value?resultText():'ยังไม่มีรายการของคุณ'+user().name);
+    else message('ได้รับข้อมูลปุ่มจำลองแล้ว\n'+a.data);
+  }else if(a.type==='message'){
+    message(a.text,true);
+    if(a.text===project().ask)message(active.pi?'รับคะแนนสะสมเมื่อใช้บริการค่ะ':'เปิดวันจันทร์ถึงศุกร์ เวลา 09.00–16.00 น. ค่ะ');
+    else if(a.text===project().secondary)message(active.value?resultText():'ยังไม่มีรายการค่ะ');
+    else message('ได้รับข้อความทดสอบแล้วค่ะ');
+  }else {message('ตัวอย่างนี้ยังไม่รองรับปุ่มชนิด '+a.type);}
+}
+function changeMode(next){
+  $('menu').hidden=next!=='menu';$('compose').hidden=next!=='type';
+  $('keys').hidden=$('fold').hidden=next==='type';
+  $('fold').textContent=(custom()?.title||'เมนูบริการ')+(next==='menu'?'  ▾':'  ▴');
+  if(next==='type')$('typed').focus();
+  if(active.messages.length)$('chat').scrollTop=$('chat').scrollHeight;
+}
+function showMenu(){
+  const menu=$('menu'),p=project(),cfg=custom();menu.replaceChildren();menu.classList.toggle('imported',!!cfg);
+  if(cfg){
+    const img=new Image();img.src=cfg.src;img.alt='ภาพ Rich Menu ที่นำเข้า';img.style.aspectRatio=cfg.width+'/'+cfg.height;menu.append(img);
+    cfg.areas.forEach(({x,y,width,height,action},idx)=>{
+      const button=node('button','area');
+      button.title=(action.label||action.type)+' · '+(idx+1);button.setAttribute('aria-label',button.title);
+      Object.assign(button.style,{top:100*y/cfg.height+'%',left:100*x/cfg.width+'%',width:100*width/cfg.width+'%',height:100*height/cfg.height+'%'});
+      button.onclick=()=>handle(action);if(idx===cfg.index)button.id='launchLIFF';menu.append(button);
+    });
+  }else{
+    const actions=[{type:'uri',uri:p.uri},{type:'postback',data:'action=status',displayText:p.secondary},{type:'message',text:p.ask}];
+    [p.action,p.secondary,p.ask].forEach((name,i)=>{
+      const button=node('button','tile');button.append(icon(p.icons[i]));
+      const label=node('span','inline',name);if(i===0){label.append(node('small','','LIFF'));button.id='launchLIFF'}
+      button.append(label);button.onclick=()=>handle(actions[i]);menu.append(button);
+    });
+  }
+  changeMode('menu');
+}
+function selectCase(c){
+  active=c;$('project').value=c.pi;$('user').value=c.ui;
+  $('oa').textContent=project().name;$('typed').value='';$('web').hidden=true;$('webBody').replaceChildren();
+  if(!active.opened){active.opened=time();record('เปิดห้องแชตจำลอง',{project:active.project,account:active.user,menu:custom()?'นำเข้า':'ตัวอย่าง'});}
+  showMenu();showChat();refresh();if(mode==='events')showLog();
+}
+function closeForm(){
+  record('ปิดหน้า LIFF จำลอง');$('web').hidden=true;$('webBody').replaceChildren();changeMode('menu');
+}
+function openForm(uri){
+  const p=project(),u=user(),body=$('webBody');body.replaceChildren();$('web').hidden=false;$('webTitle').textContent=p.name;
+  $('web').dataset.uri=uri;record('เปิดหน้า LIFF จำลอง',{uri,project:active.project});
+  if(u.deny){
+    const error=node('h2','error','ไม่ได้รับสิทธิ์เข้าถึงโปรไฟล์');error.id='denied';
+    const close=node('button','primary','กลับไปที่แชต');close.id='return';close.onclick=closeForm;
+    body.append(error,node('p','','บัญชีนี้จำลองการปฏิเสธสิทธิ์ ระบบจึงไม่เปิดแบบฟอร์มและไม่ส่งข้อมูล'),close);
+    record('จำลองผู้ใช้ปฏิเสธสิทธิ์');return;
+  }
+  const profile=node('div','profile'),avatar=node('div','avatar'),text=node('div'),name=node('b','',u.name);
+  name.id='profileName';name.dataset.uid=active.profile;
+  text.append(name,node('small','',u.id+' · บัญชีจำลอง'));avatar.append(icon('person'));profile.append(avatar,text);
+  record('อ่านโปรไฟล์จำลอง',{userId:active.profile,displayName:u.name});
+  const label=node('label','',p.field),select=node('select');select.id='choice';
+  select.add(new Option('กรุณาเลือก',''));p.choices.forEach(opt=>select.add(new Option(opt,opt)));
+  if(active.value)select.value=active.value;label.append(select);
+  const confirm=node('button','primary','ยืนยัน'+p.action);confirm.id='confirm';confirm.disabled=!select.value;
+  select.onchange=()=>{confirm.disabled=!select.value};confirm.onclick=()=>{
+    if(!select.value||active!==session||u.deny||$('web').hidden)return;
+    confirm.disabled=true;active.value=select.value;
+    record('ยืนยันฟอร์มจำลอง',{choice:active.value,userId:active.profile});
+    closeForm();message(resultText());
+  };
+  const session=active;
+  body.append(node('h2','',p.heading),node('p','',p.desc),profile,label,confirm,node('p','note','บันทึกเฉพาะรอบทดสอบในหน้านี้'));
+}
+function check(condition,description,error){
+  active.checks.push({description,passed:!!condition});
+  if(!condition)throw Error(error||description);
+}
+async function simulate(c) {
+  Object.assign(c,fresh(c.pi,c.ui),{opened:null,state:'running',reason:'กำลังกดปุ่ม LIFF ใน Rich Menu'});
+  selectCase(c);const cfg=custom(),wanted=cfg?.expected||project().uri;
+  const tap=async id=>{
+    const el=$(id);
+    check(el&&el.getClientRects().length&&!el.disabled,'กดปุ่ม '+id,'ไม่พบปุ่มที่กดได้ · '+id);
+    el.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+    const r=el.getBoundingClientRect(),at=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+    check(at && el.contains(at),'จุดกึ่งกลางปุ่มไม่ถูกบัง','ปุ่ม '+id+' ถูกบังหรืออยู่นอกจอ');
+    el.click();await pause(280);
+  };
+  try{
+    await pause(170);await tap('launchLIFF');
+    const actual=c.events.find(e=>e.name==='Rich Menu · uri')?.payload.uri;
+    check(actual===wanted&&$('web').dataset.uri===wanted&&!$('web').hidden,'เปิด URL ของ LIFF ตรงโครงการ','ลิงก์ไม่ตรง · ต้องการ '+wanted+' · พบ '+(actual||'ปุ่มนี้ไม่ใช่ลิงก์ LIFF'));
+    check($('webTitle').textContent===projects[c.pi].name,'ชื่อโครงการตรงกัน');
+    if(user().deny){
+      check($('denied')&&!$('confirm')&&!$('profileName'),'ปฏิเสธสิทธิ์แล้วไม่แสดงฟอร์มและโปรไฟล์');
+      await tap('return');
+      check(!c.value&&!c.messages.length&&!c.events.some(e=>e.name==='ยืนยันฟอร์มจำลอง'),'ไม่มีการส่งแบบฟอร์ม');
+      c.reason='ผ่านตามคาด · ปฏิเสธสิทธิ์แล้วไม่แสดงข้อมูล ไม่ส่งฟอร์ม และกลับแชตได้';
+    }else{
+      check($('profileName')?.textContent===users[c.ui].name&&$('profileName').dataset.uid===c.profile,'แสดงบัญชีถูกต้อง');
+      check($('confirm')?.disabled&&!c.value,'ไม่รับข้อมูลค้างจากบัญชีอื่น');
+      const choice=projects[c.pi].choices[c.ui];$('choice').value=choice;$('choice').dispatchEvent(new Event('change'));
+      await pause(200);await tap('confirm');
+      const last=$('chat').querySelector('.msg:last-child .bubble')?.textContent||'';
+      check(c.value===choice&&last.includes(choice)&&last.includes(users[c.ui].name)&&last.includes(projects[c.pi].success),'แชตแสดงผลตรงบัญชีและรายการ');
+      c.reason='ผ่าน · เปิด LIFF ตรวจชื่อ '+user().name+' ยืนยัน '+choice+' และเห็นผลในแชตจำลอง';
+    }
+    check($('web').hidden&&!$('menu').hidden,'ปิด LIFF กลับหน้าแชต');
+    c.state='pass';
+  }catch(err){c.state='fail';c.reason=err.message}
+  c.evidence={date:new Date().toISOString(),events:structuredClone(c.events),checks:structuredClone(c.checks)};
+  record('จบการทดสอบ · '+states[c.state],{reason:c.reason});refresh();
+}
+async function runAll(){
+  if(running){stopping=true;$('runText').textContent='กำลังจบกรณีนี้';return}
+  running=true;stopping=false;tab('report');
+  const lock=['project','user','configure','reset','download'];lock.forEach(id=>$(id).disabled=true);
+  $('screen').setAttribute('aria-busy','true');
+  $('run').focus({preventScroll:true});$('runText').textContent='หยุดหลังจบกรณีนี้';
+  cases.forEach((c,i)=>cases[i]=fresh(c.pi,c.ui));
+  try{
+    for(const c of cases){if(stopping)break;await simulate(c)}
+  }finally{
+    running=false;$('screen').removeAttribute('aria-busy');lock.forEach(id=>$(id).disabled=false);
+    $('runText').textContent='เริ่มทดสอบ '+cases.length+' กรณี';
+    selectCase(cases.find(c=>c.state==='fail')||cases[0]);
+  }
+}
+$('screen').addEventListener('click',e=>{if(running&&e.isTrusted){e.preventDefault();e.stopImmediatePropagation()}},true);
+$('run').onclick=runAll;
+$('reset').onclick=()=>{const i=cases.indexOf(active);selectCase(cases[i]=fresh(active.pi,active.ui))};
+$('project').onchange=$('user').onchange=()=>selectCase(cases.find(c=>c.pi===+$('project').value&&c.ui===+$('user').value));
+$('closeWeb').onclick=closeForm;
+$('fold').onclick=()=>changeMode($('menu').hidden?'menu':'folded');
+$('back').onclick=$('showMenu').onclick=()=>{changeMode('menu');$('chat').scrollTop=0};
+$('keys').onclick=()=>changeMode('type');
+$('compose').onsubmit=e=>{e.preventDefault();if(running)return;const text=$('typed').value.trim();if(text)handle({type:'message',text},'แป้นพิมพ์');$('typed').value=''};
+$('useOwn').onclick=()=>$('own').showModal();
+$('help').onclick=()=>$('guide').showModal();
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('resultsTab').onclick=()=>tab('report');$('eventsTab').onclick=$('more').onclick=()=>tab('events');
+$('configure').onclick=()=>{
+  $('configIntro').textContent='ใช้กับ '+project().name+' เท่านั้น การเปลี่ยนเมนูจะเริ่มใหม่ทั้ง 3 บัญชีของโครงการนี้';
+  $('picture').value='';$('expected').value=custom()?.expected||'';$('raw').value=custom()?.raw||'';$('index').value=(custom()?.index||0)+1;
+  $('problem').textContent='';$('defaultMenu').hidden=!custom();$('config').showModal();
+};
+function setMenu(cfg){
+  const {pi,ui}=active;configurations[pi]=cfg;
+  cases.forEach((c,i)=>{if(c.pi===pi)cases[i]=fresh(pi,c.ui)});
+  $('config').close();selectCase(cases.find(c=>c.pi===pi&&c.ui===ui));tab('report');
+}
+$('defaultMenu').onclick=()=>setMenu(null);
+$('apply').onclick=async()=>{
+  $('apply').disabled=true;
+  try{
+    const expected=$('expected').value.trim(),index=Number($('index').value)-1,raw=$('raw').value;
+    if(!/^https:\/\/liff\.line\.me\/[a-zA-Z0-9_-]+(?:[/?#][^\s]*)?$/.test(expected))throw Error('ระบุ URL เต็มที่ขึ้นต้นด้วย https://liff.line.me/ ตามด้วย LIFF ID');
+    const cfg=await readRichMenu($('picture').files[0],raw);
+    if(!Number.isInteger(index)||!cfg.areas[index])throw Error('กรุณาตรวจลำดับปุ่มใน areas');
+    if($('config').open)setMenu({...cfg,raw,expected,index});
+  }catch(e){$('problem').textContent=e.message}finally{$('apply').disabled=false}
+};
+$('download').onclick=()=>{
+  const report={mode:'offline mock only',exported:new Date().toISOString(),cases:cases.map(c=>({
+    project:c.project,account:c.user,menu:configurations[c.pi]?'imported':'sample',
+    state:c.state,reason:c.reason,automaticRun:c.evidence||null,events:c.events
+  }))};
+  const a=node('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+  a.download='OA-Lab-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+};
+selectCase(active);
+
+</script>
+<script>
+/*!
+ * OA Lab • Offline canvas adapter for QRCode for JavaScript
+ * Source: https://github.com/gtanner/qrcode-terminal/tree/v0.12.0/vendor/QRCode
+ * From qrcode-terminal 0.12.0, vendor/QRCode only. The terminal CLI is excluded.
+ * Modifications: combined modules in a private scope, removed CommonJS wiring,
+ * normalized whitespace and added drawLinkQr. License notices follow.
+ *
+ * Copyright (c) 2009 Kazuhiko Arase
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+(function () {
+"use strict";
+
+// QRMode.js
+var QRMode = {
+    MODE_NUMBER :       1 << 0,
+    MODE_ALPHA_NUM :    1 << 1,
+    MODE_8BIT_BYTE :    1 << 2,
+    MODE_KANJI :        1 << 3
+};
+
+// QRMaskPattern.js
+var QRMaskPattern = {
+	PATTERN000 : 0,
+	PATTERN001 : 1,
+	PATTERN010 : 2,
+	PATTERN011 : 3,
+	PATTERN100 : 4,
+	PATTERN101 : 5,
+	PATTERN110 : 6,
+	PATTERN111 : 7
+};
+
+// QRErrorCorrectLevel.js
+var QRErrorCorrectLevel = {
+	L : 1,
+	M : 0,
+	Q : 3,
+	H : 2
+};
+
+// QRMath.js
+var QRMath = {
+
+	glog : function(n) {
+
+		if (n < 1) {
+			throw new Error("glog(" + n + ")");
+		}
+
+		return QRMath.LOG_TABLE[n];
+	},
+
+	gexp : function(n) {
+
+		while (n < 0) {
+			n += 255;
+		}
+
+		while (n >= 256) {
+			n -= 255;
+		}
+
+		return QRMath.EXP_TABLE[n];
+	},
+
+	EXP_TABLE : new Array(256),
+
+	LOG_TABLE : new Array(256)
+
+};
+
+for (var i = 0; i < 8; i++) {
+	QRMath.EXP_TABLE[i] = 1 << i;
+}
+for (var i = 8; i < 256; i++) {
+	QRMath.EXP_TABLE[i] = QRMath.EXP_TABLE[i - 4]
+		^ QRMath.EXP_TABLE[i - 5]
+		^ QRMath.EXP_TABLE[i - 6]
+		^ QRMath.EXP_TABLE[i - 8];
+}
+for (var i = 0; i < 255; i++) {
+	QRMath.LOG_TABLE[QRMath.EXP_TABLE[i] ] = i;
+}
+
+// QRPolynomial.js
+function QRPolynomial(num, shift) {
+	if (num.length === undefined) {
+		throw new Error(num.length + "/" + shift);
+	}
+
+	var offset = 0;
+
+	while (offset < num.length && num[offset] === 0) {
+		offset++;
+	}
+
+	this.num = new Array(num.length - offset + shift);
+	for (var i = 0; i < num.length - offset; i++) {
+		this.num[i] = num[i + offset];
+	}
+}
+
+QRPolynomial.prototype = {
+
+	get : function(index) {
+		return this.num[index];
+	},
+
+	getLength : function() {
+		return this.num.length;
+	},
+
+	multiply : function(e) {
+
+		var num = new Array(this.getLength() + e.getLength() - 1);
+
+		for (var i = 0; i < this.getLength(); i++) {
+			for (var j = 0; j < e.getLength(); j++) {
+				num[i + j] ^= QRMath.gexp(QRMath.glog(this.get(i) ) + QRMath.glog(e.get(j) ) );
+			}
+		}
+
+		return new QRPolynomial(num, 0);
+	},
+
+	mod : function(e) {
+
+		if (this.getLength() - e.getLength() < 0) {
+			return this;
+		}
+
+		var ratio = QRMath.glog(this.get(0) ) - QRMath.glog(e.get(0) );
+
+		var num = new Array(this.getLength() );
+
+		for (var i = 0; i < this.getLength(); i++) {
+			num[i] = this.get(i);
+		}
+
+		for (var x = 0; x < e.getLength(); x++) {
+			num[x] ^= QRMath.gexp(QRMath.glog(e.get(x) ) + ratio);
+		}
+
+		// recursive call
+		return new QRPolynomial(num, 0).mod(e);
+	}
+};
+
+// QRRSBlock.js
+function QRRSBlock(totalCount, dataCount) {
+	this.totalCount = totalCount;
+	this.dataCount  = dataCount;
+}
+
+QRRSBlock.RS_BLOCK_TABLE = [
+
+	// L
+	// M
+	// Q
+	// H
+
+	// 1
+	[1, 26, 19],
+	[1, 26, 16],
+	[1, 26, 13],
+	[1, 26, 9],
+
+	// 2
+	[1, 44, 34],
+	[1, 44, 28],
+	[1, 44, 22],
+	[1, 44, 16],
+
+	// 3
+	[1, 70, 55],
+	[1, 70, 44],
+	[2, 35, 17],
+	[2, 35, 13],
+
+	// 4
+	[1, 100, 80],
+	[2, 50, 32],
+	[2, 50, 24],
+	[4, 25, 9],
+
+	// 5
+	[1, 134, 108],
+	[2, 67, 43],
+	[2, 33, 15, 2, 34, 16],
+	[2, 33, 11, 2, 34, 12],
+
+	// 6
+	[2, 86, 68],
+	[4, 43, 27],
+	[4, 43, 19],
+	[4, 43, 15],
+
+	// 7
+	[2, 98, 78],
+	[4, 49, 31],
+	[2, 32, 14, 4, 33, 15],
+	[4, 39, 13, 1, 40, 14],
+
+	// 8
+	[2, 121, 97],
+	[2, 60, 38, 2, 61, 39],
+	[4, 40, 18, 2, 41, 19],
+	[4, 40, 14, 2, 41, 15],
+
+	// 9
+	[2, 146, 116],
+	[3, 58, 36, 2, 59, 37],
+	[4, 36, 16, 4, 37, 17],
+	[4, 36, 12, 4, 37, 13],
+
+	// 10
+	[2, 86, 68, 2, 87, 69],
+	[4, 69, 43, 1, 70, 44],
+	[6, 43, 19, 2, 44, 20],
+	[6, 43, 15, 2, 44, 16],
+
+	// 11
+	[4, 101, 81],
+	[1, 80, 50, 4, 81, 51],
+	[4, 50, 22, 4, 51, 23],
+	[3, 36, 12, 8, 37, 13],
+
+	// 12
+	[2, 116, 92, 2, 117, 93],
+	[6, 58, 36, 2, 59, 37],
+	[4, 46, 20, 6, 47, 21],
+	[7, 42, 14, 4, 43, 15],
+
+	// 13
+	[4, 133, 107],
+	[8, 59, 37, 1, 60, 38],
+	[8, 44, 20, 4, 45, 21],
+	[12, 33, 11, 4, 34, 12],
+
+	// 14
+	[3, 145, 115, 1, 146, 116],
+	[4, 64, 40, 5, 65, 41],
+	[11, 36, 16, 5, 37, 17],
+	[11, 36, 12, 5, 37, 13],
+
+	// 15
+	[5, 109, 87, 1, 110, 88],
+	[5, 65, 41, 5, 66, 42],
+	[5, 54, 24, 7, 55, 25],
+	[11, 36, 12],
+
+	// 16
+	[5, 122, 98, 1, 123, 99],
+	[7, 73, 45, 3, 74, 46],
+	[15, 43, 19, 2, 44, 20],
+	[3, 45, 15, 13, 46, 16],
+
+	// 17
+	[1, 135, 107, 5, 136, 108],
+	[10, 74, 46, 1, 75, 47],
+	[1, 50, 22, 15, 51, 23],
+	[2, 42, 14, 17, 43, 15],
+
+	// 18
+	[5, 150, 120, 1, 151, 121],
+	[9, 69, 43, 4, 70, 44],
+	[17, 50, 22, 1, 51, 23],
+	[2, 42, 14, 19, 43, 15],
+
+	// 19
+	[3, 141, 113, 4, 142, 114],
+	[3, 70, 44, 11, 71, 45],
+	[17, 47, 21, 4, 48, 22],
+	[9, 39, 13, 16, 40, 14],
+
+	// 20
+	[3, 135, 107, 5, 136, 108],
+	[3, 67, 41, 13, 68, 42],
+	[15, 54, 24, 5, 55, 25],
+	[15, 43, 15, 10, 44, 16],
+
+	// 21
+	[4, 144, 116, 4, 145, 117],
+	[17, 68, 42],
+	[17, 50, 22, 6, 51, 23],
+	[19, 46, 16, 6, 47, 17],
+
+	// 22
+	[2, 139, 111, 7, 140, 112],
+	[17, 74, 46],
+	[7, 54, 24, 16, 55, 25],
+	[34, 37, 13],
+
+	// 23
+	[4, 151, 121, 5, 152, 122],
+	[4, 75, 47, 14, 76, 48],
+	[11, 54, 24, 14, 55, 25],
+	[16, 45, 15, 14, 46, 16],
+
+	// 24
+	[6, 147, 117, 4, 148, 118],
+	[6, 73, 45, 14, 74, 46],
+	[11, 54, 24, 16, 55, 25],
+	[30, 46, 16, 2, 47, 17],
+
+	// 25
+	[8, 132, 106, 4, 133, 107],
+	[8, 75, 47, 13, 76, 48],
+	[7, 54, 24, 22, 55, 25],
+	[22, 45, 15, 13, 46, 16],
+
+	// 26
+	[10, 142, 114, 2, 143, 115],
+	[19, 74, 46, 4, 75, 47],
+	[28, 50, 22, 6, 51, 23],
+	[33, 46, 16, 4, 47, 17],
+
+	// 27
+	[8, 152, 122, 4, 153, 123],
+	[22, 73, 45, 3, 74, 46],
+	[8, 53, 23, 26, 54, 24],
+	[12, 45, 15, 28, 46, 16],
+
+	// 28
+	[3, 147, 117, 10, 148, 118],
+	[3, 73, 45, 23, 74, 46],
+	[4, 54, 24, 31, 55, 25],
+	[11, 45, 15, 31, 46, 16],
+
+	// 29
+	[7, 146, 116, 7, 147, 117],
+	[21, 73, 45, 7, 74, 46],
+	[1, 53, 23, 37, 54, 24],
+	[19, 45, 15, 26, 46, 16],
+
+	// 30
+	[5, 145, 115, 10, 146, 116],
+	[19, 75, 47, 10, 76, 48],
+	[15, 54, 24, 25, 55, 25],
+	[23, 45, 15, 25, 46, 16],
+
+	// 31
+	[13, 145, 115, 3, 146, 116],
+	[2, 74, 46, 29, 75, 47],
+	[42, 54, 24, 1, 55, 25],
+	[23, 45, 15, 28, 46, 16],
+
+	// 32
+	[17, 145, 115],
+	[10, 74, 46, 23, 75, 47],
+	[10, 54, 24, 35, 55, 25],
+	[19, 45, 15, 35, 46, 16],
+
+	// 33
+	[17, 145, 115, 1, 146, 116],
+	[14, 74, 46, 21, 75, 47],
+	[29, 54, 24, 19, 55, 25],
+	[11, 45, 15, 46, 46, 16],
+
+	// 34
+	[13, 145, 115, 6, 146, 116],
+	[14, 74, 46, 23, 75, 47],
+	[44, 54, 24, 7, 55, 25],
+	[59, 46, 16, 1, 47, 17],
+
+	// 35
+	[12, 151, 121, 7, 152, 122],
+	[12, 75, 47, 26, 76, 48],
+	[39, 54, 24, 14, 55, 25],
+	[22, 45, 15, 41, 46, 16],
+
+	// 36
+	[6, 151, 121, 14, 152, 122],
+	[6, 75, 47, 34, 76, 48],
+	[46, 54, 24, 10, 55, 25],
+	[2, 45, 15, 64, 46, 16],
+
+	// 37
+	[17, 152, 122, 4, 153, 123],
+	[29, 74, 46, 14, 75, 47],
+	[49, 54, 24, 10, 55, 25],
+	[24, 45, 15, 46, 46, 16],
+
+	// 38
+	[4, 152, 122, 18, 153, 123],
+	[13, 74, 46, 32, 75, 47],
+	[48, 54, 24, 14, 55, 25],
+	[42, 45, 15, 32, 46, 16],
+
+	// 39
+	[20, 147, 117, 4, 148, 118],
+	[40, 75, 47, 7, 76, 48],
+	[43, 54, 24, 22, 55, 25],
+	[10, 45, 15, 67, 46, 16],
+
+	// 40
+	[19, 148, 118, 6, 149, 119],
+	[18, 75, 47, 31, 76, 48],
+	[34, 54, 24, 34, 55, 25],
+	[20, 45, 15, 61, 46, 16]
+];
+
+QRRSBlock.getRSBlocks = function(typeNumber, errorCorrectLevel) {
+
+	var rsBlock = QRRSBlock.getRsBlockTable(typeNumber, errorCorrectLevel);
+
+	if (rsBlock === undefined) {
+		throw new Error("bad rs block @ typeNumber:" + typeNumber + "/errorCorrectLevel:" + errorCorrectLevel);
+	}
+
+	var length = rsBlock.length / 3;
+
+	var list = [];
+
+	for (var i = 0; i < length; i++) {
+
+		var count = rsBlock[i * 3 + 0];
+		var totalCount = rsBlock[i * 3 + 1];
+		var dataCount  = rsBlock[i * 3 + 2];
+
+		for (var j = 0; j < count; j++) {
+			list.push(new QRRSBlock(totalCount, dataCount) );
+		}
+	}
+
+	return list;
+};
+
+QRRSBlock.getRsBlockTable = function(typeNumber, errorCorrectLevel) {
+
+	switch(errorCorrectLevel) {
+	case QRErrorCorrectLevel.L :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+	case QRErrorCorrectLevel.M :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+	case QRErrorCorrectLevel.Q :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+	case QRErrorCorrectLevel.H :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+	default :
+		return undefined;
+	}
+};
+
+// QRUtil.js
+var QRUtil = {
+
+    PATTERN_POSITION_TABLE : [
+        [],
+        [6, 18],
+        [6, 22],
+        [6, 26],
+        [6, 30],
+        [6, 34],
+        [6, 22, 38],
+        [6, 24, 42],
+        [6, 26, 46],
+        [6, 28, 50],
+        [6, 30, 54],
+        [6, 32, 58],
+        [6, 34, 62],
+        [6, 26, 46, 66],
+        [6, 26, 48, 70],
+        [6, 26, 50, 74],
+        [6, 30, 54, 78],
+        [6, 30, 56, 82],
+        [6, 30, 58, 86],
+        [6, 34, 62, 90],
+        [6, 28, 50, 72, 94],
+        [6, 26, 50, 74, 98],
+        [6, 30, 54, 78, 102],
+        [6, 28, 54, 80, 106],
+        [6, 32, 58, 84, 110],
+        [6, 30, 58, 86, 114],
+        [6, 34, 62, 90, 118],
+        [6, 26, 50, 74, 98, 122],
+        [6, 30, 54, 78, 102, 126],
+        [6, 26, 52, 78, 104, 130],
+        [6, 30, 56, 82, 108, 134],
+        [6, 34, 60, 86, 112, 138],
+        [6, 30, 58, 86, 114, 142],
+        [6, 34, 62, 90, 118, 146],
+        [6, 30, 54, 78, 102, 126, 150],
+        [6, 24, 50, 76, 102, 128, 154],
+        [6, 28, 54, 80, 106, 132, 158],
+        [6, 32, 58, 84, 110, 136, 162],
+        [6, 26, 54, 82, 110, 138, 166],
+        [6, 30, 58, 86, 114, 142, 170]
+    ],
+
+    G15 : (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0),
+    G18 : (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0),
+    G15_MASK : (1 << 14) | (1 << 12) | (1 << 10)    | (1 << 4) | (1 << 1),
+
+    getBCHTypeInfo : function(data) {
+        var d = data << 10;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
+            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) ) );
+        }
+        return ( (data << 10) | d) ^ QRUtil.G15_MASK;
+    },
+
+    getBCHTypeNumber : function(data) {
+        var d = data << 12;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
+            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) ) );
+        }
+        return (data << 12) | d;
+    },
+
+    getBCHDigit : function(data) {
+
+        var digit = 0;
+
+        while (data !== 0) {
+            digit++;
+            data >>>= 1;
+        }
+
+        return digit;
+    },
+
+    getPatternPosition : function(typeNumber) {
+        return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1];
+    },
+
+    getMask : function(maskPattern, i, j) {
+
+        switch (maskPattern) {
+
+        case QRMaskPattern.PATTERN000 : return (i + j) % 2 === 0;
+        case QRMaskPattern.PATTERN001 : return i % 2 === 0;
+        case QRMaskPattern.PATTERN010 : return j % 3 === 0;
+        case QRMaskPattern.PATTERN011 : return (i + j) % 3 === 0;
+        case QRMaskPattern.PATTERN100 : return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 === 0;
+        case QRMaskPattern.PATTERN101 : return (i * j) % 2 + (i * j) % 3 === 0;
+        case QRMaskPattern.PATTERN110 : return ( (i * j) % 2 + (i * j) % 3) % 2 === 0;
+        case QRMaskPattern.PATTERN111 : return ( (i * j) % 3 + (i + j) % 2) % 2 === 0;
+
+        default :
+            throw new Error("bad maskPattern:" + maskPattern);
+        }
+    },
+
+    getErrorCorrectPolynomial : function(errorCorrectLength) {
+
+        var a = new QRPolynomial([1], 0);
+
+        for (var i = 0; i < errorCorrectLength; i++) {
+            a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0) );
+        }
+
+        return a;
+    },
+
+    getLengthInBits : function(mode, type) {
+
+        if (1 <= type && type < 10) {
+
+            // 1 - 9
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 10;
+            case QRMode.MODE_ALPHA_NUM  : return 9;
+            case QRMode.MODE_8BIT_BYTE  : return 8;
+            case QRMode.MODE_KANJI      : return 8;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 27) {
+
+            // 10 - 26
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 12;
+            case QRMode.MODE_ALPHA_NUM  : return 11;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 10;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 41) {
+
+            // 27 - 40
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 14;
+            case QRMode.MODE_ALPHA_NUM  : return 13;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 12;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else {
+            throw new Error("type:" + type);
+        }
+    },
+
+    getLostPoint : function(qrCode) {
+
+        var moduleCount = qrCode.getModuleCount();
+        var lostPoint = 0;
+        var row = 0;
+        var col = 0;
+
+
+        // LEVEL1
+
+        for (row = 0; row < moduleCount; row++) {
+
+            for (col = 0; col < moduleCount; col++) {
+
+                var sameCount = 0;
+                var dark = qrCode.isDark(row, col);
+
+                for (var r = -1; r <= 1; r++) {
+
+                    if (row + r < 0 || moduleCount <= row + r) {
+                        continue;
+                    }
+
+                    for (var c = -1; c <= 1; c++) {
+
+                        if (col + c < 0 || moduleCount <= col + c) {
+                            continue;
+                        }
+
+                        if (r === 0 && c === 0) {
+                            continue;
+                        }
+
+                        if (dark === qrCode.isDark(row + r, col + c) ) {
+                            sameCount++;
+                        }
+                    }
+                }
+
+                if (sameCount > 5) {
+                    lostPoint += (3 + sameCount - 5);
+                }
+            }
+        }
+
+        // LEVEL2
+
+        for (row = 0; row < moduleCount - 1; row++) {
+            for (col = 0; col < moduleCount - 1; col++) {
+                var count = 0;
+                if (qrCode.isDark(row,     col    ) ) count++;
+                if (qrCode.isDark(row + 1, col    ) ) count++;
+                if (qrCode.isDark(row,     col + 1) ) count++;
+                if (qrCode.isDark(row + 1, col + 1) ) count++;
+                if (count === 0 || count === 4) {
+                    lostPoint += 3;
+                }
+            }
+        }
+
+        // LEVEL3
+
+        for (row = 0; row < moduleCount; row++) {
+            for (col = 0; col < moduleCount - 6; col++) {
+                if (qrCode.isDark(row, col) &&
+                        !qrCode.isDark(row, col + 1) &&
+                         qrCode.isDark(row, col + 2) &&
+                         qrCode.isDark(row, col + 3) &&
+                         qrCode.isDark(row, col + 4) &&
+                        !qrCode.isDark(row, col + 5) &&
+                         qrCode.isDark(row, col + 6) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount - 6; row++) {
+                if (qrCode.isDark(row, col) &&
+                        !qrCode.isDark(row + 1, col) &&
+                         qrCode.isDark(row + 2, col) &&
+                         qrCode.isDark(row + 3, col) &&
+                         qrCode.isDark(row + 4, col) &&
+                        !qrCode.isDark(row + 5, col) &&
+                         qrCode.isDark(row + 6, col) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        // LEVEL4
+
+        var darkCount = 0;
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount; row++) {
+                if (qrCode.isDark(row, col) ) {
+                    darkCount++;
+                }
+            }
+        }
+
+        var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+        lostPoint += ratio * 10;
+
+        return lostPoint;
+    }
+
+};
+
+// QRBitBuffer.js
+function QRBitBuffer() {
+	this.buffer = [];
+	this.length = 0;
+}
+
+QRBitBuffer.prototype = {
+
+	get : function(index) {
+		var bufIndex = Math.floor(index / 8);
+		return ( (this.buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+	},
+
+	put : function(num, length) {
+		for (var i = 0; i < length; i++) {
+			this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+		}
+	},
+
+	getLengthInBits : function() {
+		return this.length;
+	},
+
+	putBit : function(bit) {
+
+		var bufIndex = Math.floor(this.length / 8);
+		if (this.buffer.length <= bufIndex) {
+			this.buffer.push(0);
+		}
+
+		if (bit) {
+			this.buffer[bufIndex] |= (0x80 >>> (this.length % 8) );
+		}
+
+		this.length++;
+	}
+};
+
+// QR8bitByte.js
+function QR8bitByte(data) {
+	this.mode = QRMode.MODE_8BIT_BYTE;
+	this.data = data;
+}
+
+QR8bitByte.prototype = {
+
+	getLength : function() {
+		return this.data.length;
+	},
+
+	write : function(buffer) {
+		for (var i = 0; i < this.data.length; i++) {
+			// not JIS ...
+			buffer.put(this.data.charCodeAt(i), 8);
+		}
+	}
+};
+
+// index.js
+//---------------------------------------------------------------------
+// QRCode for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//   http://www.opensource.org/licenses/mit-license.php
+//
+// The word "QR Code" is registered trademark of
+// DENSO WAVE INCORPORATED
+//   http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+// Modified to work in node for this project (and some refactoring)
+//---------------------------------------------------------------------
+
+
+function QRCode(typeNumber, errorCorrectLevel) {
+	this.typeNumber = typeNumber;
+	this.errorCorrectLevel = errorCorrectLevel;
+	this.modules = null;
+	this.moduleCount = 0;
+	this.dataCache = null;
+	this.dataList = [];
+}
+
+QRCode.prototype = {
+
+	addData : function(data) {
+		var newData = new QR8bitByte(data);
+		this.dataList.push(newData);
+		this.dataCache = null;
+	},
+
+	isDark : function(row, col) {
+		if (row < 0 || this.moduleCount <= row || col < 0 || this.moduleCount <= col) {
+			throw new Error(row + "," + col);
+		}
+		return this.modules[row][col];
+	},
+
+	getModuleCount : function() {
+		return this.moduleCount;
+	},
+
+	make : function() {
+		// Calculate automatically typeNumber if provided is < 1
+		if (this.typeNumber < 1 ){
+			var typeNumber = 1;
+			for (typeNumber = 1; typeNumber < 40; typeNumber++) {
+				var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, this.errorCorrectLevel);
+
+				var buffer = new QRBitBuffer();
+				var totalDataCount = 0;
+				for (var i = 0; i < rsBlocks.length; i++) {
+					totalDataCount += rsBlocks[i].dataCount;
+				}
+
+				for (var x = 0; x < this.dataList.length; x++) {
+					var data = this.dataList[x];
+					buffer.put(data.mode, 4);
+					buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+					data.write(buffer);
+				}
+				if (buffer.getLengthInBits() <= totalDataCount * 8)
+					break;
+			}
+			this.typeNumber = typeNumber;
+		}
+		this.makeImpl(false, this.getBestMaskPattern() );
+	},
+
+	makeImpl : function(test, maskPattern) {
+
+		this.moduleCount = this.typeNumber * 4 + 17;
+		this.modules = new Array(this.moduleCount);
+
+		for (var row = 0; row < this.moduleCount; row++) {
+
+			this.modules[row] = new Array(this.moduleCount);
+
+			for (var col = 0; col < this.moduleCount; col++) {
+				this.modules[row][col] = null;//(col + row) % 3;
+			}
+		}
+
+		this.setupPositionProbePattern(0, 0);
+		this.setupPositionProbePattern(this.moduleCount - 7, 0);
+		this.setupPositionProbePattern(0, this.moduleCount - 7);
+		this.setupPositionAdjustPattern();
+		this.setupTimingPattern();
+		this.setupTypeInfo(test, maskPattern);
+
+		if (this.typeNumber >= 7) {
+			this.setupTypeNumber(test);
+		}
+
+		if (this.dataCache === null) {
+			this.dataCache = QRCode.createData(this.typeNumber, this.errorCorrectLevel, this.dataList);
+		}
+
+		this.mapData(this.dataCache, maskPattern);
+	},
+
+	setupPositionProbePattern : function(row, col)  {
+
+		for (var r = -1; r <= 7; r++) {
+
+			if (row + r <= -1 || this.moduleCount <= row + r) continue;
+
+			for (var c = -1; c <= 7; c++) {
+
+				if (col + c <= -1 || this.moduleCount <= col + c) continue;
+
+				if ( (0 <= r && r <= 6 && (c === 0 || c === 6) ) ||
+                     (0 <= c && c <= 6 && (r === 0 || r === 6) ) ||
+                     (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+					this.modules[row + r][col + c] = true;
+				} else {
+					this.modules[row + r][col + c] = false;
+				}
+			}
+		}
+	},
+
+	getBestMaskPattern : function() {
+
+		var minLostPoint = 0;
+		var pattern = 0;
+
+		for (var i = 0; i < 8; i++) {
+
+			this.makeImpl(true, i);
+
+			var lostPoint = QRUtil.getLostPoint(this);
+
+			if (i === 0 || minLostPoint >  lostPoint) {
+				minLostPoint = lostPoint;
+				pattern = i;
+			}
+		}
+
+		return pattern;
+	},
+
+	createMovieClip : function(target_mc, instance_name, depth) {
+
+		var qr_mc = target_mc.createEmptyMovieClip(instance_name, depth);
+		var cs = 1;
+
+		this.make();
+
+		for (var row = 0; row < this.modules.length; row++) {
+
+			var y = row * cs;
+
+			for (var col = 0; col < this.modules[row].length; col++) {
+
+				var x = col * cs;
+				var dark = this.modules[row][col];
+
+				if (dark) {
+					qr_mc.beginFill(0, 100);
+					qr_mc.moveTo(x, y);
+					qr_mc.lineTo(x + cs, y);
+					qr_mc.lineTo(x + cs, y + cs);
+					qr_mc.lineTo(x, y + cs);
+					qr_mc.endFill();
+				}
+			}
+		}
+
+		return qr_mc;
+	},
+
+	setupTimingPattern : function() {
+
+		for (var r = 8; r < this.moduleCount - 8; r++) {
+			if (this.modules[r][6] !== null) {
+				continue;
+			}
+			this.modules[r][6] = (r % 2 === 0);
+		}
+
+		for (var c = 8; c < this.moduleCount - 8; c++) {
+			if (this.modules[6][c] !== null) {
+				continue;
+			}
+			this.modules[6][c] = (c % 2 === 0);
+		}
+	},
+
+	setupPositionAdjustPattern : function() {
+
+		var pos = QRUtil.getPatternPosition(this.typeNumber);
+
+		for (var i = 0; i < pos.length; i++) {
+
+			for (var j = 0; j < pos.length; j++) {
+
+				var row = pos[i];
+				var col = pos[j];
+
+				if (this.modules[row][col] !== null) {
+					continue;
+				}
+
+				for (var r = -2; r <= 2; r++) {
+
+					for (var c = -2; c <= 2; c++) {
+
+						if (Math.abs(r) === 2 ||
+                            Math.abs(c) === 2 ||
+                            (r === 0 && c === 0) ) {
+							this.modules[row + r][col + c] = true;
+						} else {
+							this.modules[row + r][col + c] = false;
+						}
+					}
+				}
+			}
+		}
+	},
+
+	setupTypeNumber : function(test) {
+
+		var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
+        var mod;
+
+		for (var i = 0; i < 18; i++) {
+			mod = (!test && ( (bits >> i) & 1) === 1);
+			this.modules[Math.floor(i / 3)][i % 3 + this.moduleCount - 8 - 3] = mod;
+		}
+
+		for (var x = 0; x < 18; x++) {
+			mod = (!test && ( (bits >> x) & 1) === 1);
+			this.modules[x % 3 + this.moduleCount - 8 - 3][Math.floor(x / 3)] = mod;
+		}
+	},
+
+	setupTypeInfo : function(test, maskPattern) {
+
+		var data = (this.errorCorrectLevel << 3) | maskPattern;
+		var bits = QRUtil.getBCHTypeInfo(data);
+        var mod;
+
+		// vertical
+		for (var v = 0; v < 15; v++) {
+
+			mod = (!test && ( (bits >> v) & 1) === 1);
+
+			if (v < 6) {
+				this.modules[v][8] = mod;
+			} else if (v < 8) {
+				this.modules[v + 1][8] = mod;
+			} else {
+				this.modules[this.moduleCount - 15 + v][8] = mod;
+			}
+		}
+
+		// horizontal
+		for (var h = 0; h < 15; h++) {
+
+			mod = (!test && ( (bits >> h) & 1) === 1);
+
+			if (h < 8) {
+				this.modules[8][this.moduleCount - h - 1] = mod;
+			} else if (h < 9) {
+				this.modules[8][15 - h - 1 + 1] = mod;
+			} else {
+				this.modules[8][15 - h - 1] = mod;
+			}
+		}
+
+		// fixed module
+		this.modules[this.moduleCount - 8][8] = (!test);
+
+	},
+
+	mapData : function(data, maskPattern) {
+
+		var inc = -1;
+		var row = this.moduleCount - 1;
+		var bitIndex = 7;
+		var byteIndex = 0;
+
+		for (var col = this.moduleCount - 1; col > 0; col -= 2) {
+
+			if (col === 6) col--;
+
+			while (true) {
+
+				for (var c = 0; c < 2; c++) {
+
+					if (this.modules[row][col - c] === null) {
+
+						var dark = false;
+
+						if (byteIndex < data.length) {
+							dark = ( ( (data[byteIndex] >>> bitIndex) & 1) === 1);
+						}
+
+						var mask = QRUtil.getMask(maskPattern, row, col - c);
+
+						if (mask) {
+							dark = !dark;
+						}
+
+						this.modules[row][col - c] = dark;
+						bitIndex--;
+
+						if (bitIndex === -1) {
+							byteIndex++;
+							bitIndex = 7;
+						}
+					}
+				}
+
+				row += inc;
+
+				if (row < 0 || this.moduleCount <= row) {
+					row -= inc;
+					inc = -inc;
+					break;
+				}
+			}
+		}
+
+	}
+
+};
+
+QRCode.PAD0 = 0xEC;
+QRCode.PAD1 = 0x11;
+
+QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
+
+	var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
+
+	var buffer = new QRBitBuffer();
+
+	for (var i = 0; i < dataList.length; i++) {
+		var data = dataList[i];
+		buffer.put(data.mode, 4);
+		buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+		data.write(buffer);
+	}
+
+	// calc num max data.
+	var totalDataCount = 0;
+	for (var x = 0; x < rsBlocks.length; x++) {
+		totalDataCount += rsBlocks[x].dataCount;
+	}
+
+	if (buffer.getLengthInBits() > totalDataCount * 8) {
+		throw new Error("code length overflow. (" +
+            buffer.getLengthInBits() +
+            ">" +
+            totalDataCount * 8 +
+            ")");
+	}
+
+	// end code
+	if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+		buffer.put(0, 4);
+	}
+
+	// padding
+	while (buffer.getLengthInBits() % 8 !== 0) {
+		buffer.putBit(false);
+	}
+
+	// padding
+	while (true) {
+
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD0, 8);
+
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD1, 8);
+	}
+
+	return QRCode.createBytes(buffer, rsBlocks);
+};
+
+QRCode.createBytes = function(buffer, rsBlocks) {
+
+	var offset = 0;
+
+	var maxDcCount = 0;
+	var maxEcCount = 0;
+
+	var dcdata = new Array(rsBlocks.length);
+	var ecdata = new Array(rsBlocks.length);
+
+	for (var r = 0; r < rsBlocks.length; r++) {
+
+		var dcCount = rsBlocks[r].dataCount;
+		var ecCount = rsBlocks[r].totalCount - dcCount;
+
+		maxDcCount = Math.max(maxDcCount, dcCount);
+		maxEcCount = Math.max(maxEcCount, ecCount);
+
+		dcdata[r] = new Array(dcCount);
+
+		for (var i = 0; i < dcdata[r].length; i++) {
+			dcdata[r][i] = 0xff & buffer.buffer[i + offset];
+		}
+		offset += dcCount;
+
+		var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+		var rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+		var modPoly = rawPoly.mod(rsPoly);
+		ecdata[r] = new Array(rsPoly.getLength() - 1);
+		for (var x = 0; x < ecdata[r].length; x++) {
+            var modIndex = x + modPoly.getLength() - ecdata[r].length;
+			ecdata[r][x] = (modIndex >= 0)? modPoly.get(modIndex) : 0;
+		}
+
+	}
+
+	var totalCodeCount = 0;
+	for (var y = 0; y < rsBlocks.length; y++) {
+		totalCodeCount += rsBlocks[y].totalCount;
+	}
+
+	var data = new Array(totalCodeCount);
+	var index = 0;
+
+	for (var z = 0; z < maxDcCount; z++) {
+		for (var s = 0; s < rsBlocks.length; s++) {
+			if (z < dcdata[s].length) {
+				data[index++] = dcdata[s][z];
+			}
+		}
+	}
+
+	for (var xx = 0; xx < maxEcCount; xx++) {
+		for (var t = 0; t < rsBlocks.length; t++) {
+			if (xx < ecdata[t].length) {
+				data[index++] = ecdata[t][xx];
+			}
+		}
+	}
+
+	return data;
+
+};
+
+// The caller enforces the LINE host and path allowlist before calling.
+globalThis.drawLinkQr = function drawLinkQr(canvas, text) {
+  // Resizing first erases an earlier target even if a replacement URL fails.
+  const size = 640;
+  canvas.width = canvas.height = size;
+  const url = new URL(text);
+  if (url.protocol !== "https:" || url.username || url.password) {
+    throw new TypeError("Expected an HTTPS link without credentials");
+  }
+  const bytes = url.href;
+  if (bytes.length > 512) throw new RangeError("Link exceeds 512 encoded bytes");
+  const qr = new QRCode(0, QRErrorCorrectLevel.M);
+  qr.addData(bytes);
+  qr.make();
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas unavailable");
+  const count = qr.getModuleCount();
+  const unit = Math.floor(size / (count + 8)); // 4 or more white modules per edge
+  const start = Math.floor((size - count * unit) / 2);
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = "#000";
+  for (let row = 0; row < count; row++) {
+    for (let col = 0; col < count; col++) {
+      if (qr.isDark(row, col)) {
+        ctx.fillRect(start + col * unit, start + row * unit, unit, unit);
+      }
+    }
+  }
+};
+})();
+
+</script>
+<script>
+// Keep live navigation independent from the offline simulation and score.
+(() => {
+  const byId = id => document.getElementById(id);
+  const slots = {
+    liff: {input:byId('liveLiff'), open:byId('goLiff'), tab:byId('qrLiff'), hint:byId('liffHint'),
+      empty:'ใช้ลิงก์ https://liff.line.me/… ที่ไม่มีโทเคนหรือข้อมูลส่วนตัว', invalid:'ตรวจลิงก์ LIFF ใช้ https://liff.line.me/ ตามด้วยรหัสแอป'},
+    oa: {input:byId('liveOa'), open:byId('goOa'), tab:byId('qrOa'), hint:byId('oaHint'),
+      empty:'ใส่ @ID หรือลิงก์ lin.ee หรือ line.me ของบัญชี',invalid:'ใส่ @ID ของ OA หรือลิงก์โปรไฟล์ LINE ที่ถูกต้อง'}
+  };
+  function parse(kind, input) {
+    const text=input.trim();
+    if (!text || /[\s\\\u0000-\u001f\u007f]/.test(text)) return null;
+    if (kind==='oa' && /^@[A-Za-z0-9_-][A-Za-z0-9._-]*$/.test(text)) return 'https://line.me/R/ti/p/'+encodeURIComponent(text);
+    if (kind==='oa' && /^https:\/\/lin\.ee\/[A-Za-z0-9_-]+\/?$/i.test(text)) return new URL(text).href;
+    if (kind==='oa') {
+      if (/^https:\/\/page\.line\.me\/[A-Za-z0-9_-][A-Za-z0-9._-]*\/?$/i.test(text)) return new URL(text).href;
+      const m=text.match(/^https:\/\/line\.me\/(?:R\/(?:ti\/p|oaMessage)|ti\/p)\/(?:%40|@)([a-zA-Z0-9._-]+)\/?$/i);
+      if (m) return 'https://line.me/R/ti/p/%40'+m[1];
+      const profile=text.match(/^https:\/\/line\.me\/R\/home\/public\/profile\?id=([a-zA-Z0-9._-]+)$/i);
+      return profile ? 'https://line.me/R/ti/p/%40'+profile[1] : null;
+    }
+    const m=text.match(/^https:\/\/liff\.line\.me\/([a-zA-Z0-9_-]+)(?:[/?#].*)?$/i);
+    if (!m) return null;
+    const url=new URL(text);
+    if (url.origin!=='https://liff.line.me' || url.pathname.split('/')[1]!==m[1]) return null;
+    if (/(?:^|[?&#])(?:liff\.)?(access_token|id_token|refresh_token|client_secret|context_token)=/i.test(decodeURIComponent(url.search+url.hash))) throw new Error('ลบข้อมูลเข้าสู่ระบบออกก่อน ใช้ลิงก์เปิดแอปเท่านั้น');
+    return url.href;
+  }
+  const qr=byId('linkQR');
+  function preview(kind) {
+    const current=slots[kind], href=current.open.getAttribute('href');
+    for(const item of Object.values(slots)) item.tab.setAttribute('aria-pressed',String(item===current));
+    qr.width=640;
+    qr.hidden=true;
+    byId('qrBlank').hidden=false;
+    byId('linkHost').textContent='';
+    byId('qrMsg').textContent=kind==='liff'?'วางลิงก์ LIFF เพื่อสร้าง QR':'ใส่บัญชี LINE OA เพื่อสร้าง QR';
+    if (!href) return;
+    const url=new URL(href);
+    byId('linkHost').textContent=url.hostname+' · '+decodeURIComponent(url.pathname.split('/')[kind==='liff'?1:url.pathname.split('/').length-1] || '');
+    try {
+      drawLinkQr(qr,href);
+      qr.hidden=false;
+      byId('qrBlank').hidden=true;
+    } catch {
+      byId('qrMsg').textContent='สร้าง QR ไม่ได้ ลองใช้ลิงก์สั้นลงหรือกดเปิดโดยตรง';
+    }
+  }
+  function refresh(kind) {
+    const item=slots[kind], input=item.input.value.trim();
+    let href, warning=item.invalid;
+    try { href=parse(kind,input); } catch(e) {if (e.message.startsWith('ลบ')) warning=e.message;}
+    item.open.removeAttribute('href');
+    if (href) item.open.href=href;
+    if (kind==='liff') byId('narrow').disabled=!href;
+    item.open.setAttribute('aria-disabled',String(!href));
+    item.input.setAttribute('aria-invalid',String(!!input&&!href));
+    item.hint.classList.toggle('err',!!input&&!href);
+    item.hint.textContent=!input ? item.empty : !href ? warning : kind==='liff' ?
+      'ลองจอแคบเพื่อดูการจัดหน้าในเบราว์เซอร์ขนาด 390 × 844' :
+      'บนคอมอาจเห็นโปรไฟล์หรือ QR ของ OA ตามการตั้งค่าบัญชี';
+    byId('outcome').textContent='';
+    preview(kind);
+  }
+  for (const [kind,item] of Object.entries(slots)) {
+    item.input.addEventListener('input',()=>refresh(kind));
+    item.tab.addEventListener('click',()=>preview(kind));
+    item.open.addEventListener('click',e=>{
+      let href;
+      try {href=parse(kind,item.input.value);} catch {}
+      if (!href || href!==item.open.getAttribute('href')) {e.preventDefault();refresh(kind);return;}
+      byId('outcome').textContent='ส่งลิงก์ให้เบราว์เซอร์เปิดแล้ว กรุณาตรวจหน้าปลายทางด้วยตัวเอง';
+    });
+  }
+  byId('narrow').onclick=()=>{
+    let href;
+    try { href=parse('liff',slots.liff.input.value); } catch {}
+    if (!href || href!==slots.liff.open.getAttribute('href')) {refresh('liff');return;}
+    window.open(href,'_blank','popup,width=390,height=844,noopener,noreferrer');
+    byId('outcome').textContent='ขอเปิดหน้าต่าง 390 × 844 แล้ว ขนาดจริงขึ้นกับเบราว์เซอร์ หากป๊อปอัปถูกบล็อก ให้กดเปิด LIFF จริง';
+  };
+  byId('sampleLink').onclick=()=>{
+    slots.liff.input.value='https://liff.line.me/1656508316-k7jNojXm';
+    refresh('liff');
+    slots.liff.hint.textContent='ตัวอย่าง LIFF Playground ของ LINE Developers กดเปิดเพื่อทดลอง';
+  };
+  byId('resetLinks').onclick=()=>{
+    for(const kind of ['oa','liff']) {slots[kind].input.value='';refresh(kind);}
+    slots.liff.input.focus();
+  };
+  const btn=byId('toggleLinks');
+  function switchView(live) {
+    document.body.classList.toggle('onLinks',live);
+    byId('links').hidden=!live;
+    btn.textContent=live?'กลับไปโหมดจำลอง':'เปิดจากลิงก์จริง';
+    document.title=live?'OA Lab · เปิด LINE OA และ LIFF จากลิงก์':'OA Lab · ทดสอบ LINE OA และ LIFF';
+    window.scrollTo(0,0);
+  }
+  btn.onclick=()=>{
+    const live=byId('links').hidden;
+    if (live && byId('project').disabled) {alert('หยุดหรือรอให้การทดสอบอัตโนมัติจบก่อนเปิดลิงก์จริง');return;}
+    switchView(live);
+  };
+  // The bundled Android regression harness has no Internet permission.
+  if (location.origin==='https://oa-lab.invalid') {btn.hidden=true;return;}
+  refresh('oa');refresh('liff');
+  switchView(location.hash==='#links' || /\/OA-Links(?:%20|[ (.-]|$)/i.test(location.pathname));
+})();
+</script>
+</body>
+</html>

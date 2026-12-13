@@ -4,6 +4,8 @@
 
 **[ดาวน์โหลด ZIP](https://github.com/natdanai-pae/oa-lab/archive/refs/heads/main.zip) · [วิธีใช้เว็บของคุณ](connect/README.md) · [ชุดต้นแบบ](starter/) · [MIT License](LICENSE)**
 
+**[ใช้กับ OpenBot](docs/openbot.md)** · [Skill บน GitHub](skills/oa-lab/) ให้ Agent เตรียมหน้าเปิดลิงก์พร้อม QR สำหรับ OA และ LIFF โดยไม่ต้องใช้ไฟล์เว็บของโครงการ
+
 ## มีแค่ LINE OA หรือลิงก์ LIFF
 
 **[ดาวน์โหลด OA-Links.html ไฟล์เดียว](https://github.com/natdanai-pae/oa-lab/releases/latest/download/OA-Links.html)** แล้วเปิดด้วย Chrome บนคอม ไม่ต้องใช้ไฟล์เว็บของโครงการ ไม่ต้องติดตั้ง Node.js หรือเขียนตัวเชื่อม
