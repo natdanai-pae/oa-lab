@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>OA Lab · ทดสอบการแตะ</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{font:15px/1.45 system-ui,"Noto Sans Thai",sans-serif;background:#f1f6f7;color:#14364b;margin:0 auto;padding:16px;max-width:530px}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{color:#156653;font-weight:700;letter-spacing:1px;margin-bottom:14px}
+header span{font-size:12px;font-weight:500;letter-spacing:normal}
+h1,h2,p,fieldset{margin:0}
+h1{font-size:21px}
+h2,legend{font-size:16px;font-weight:650}
+.hero{background:linear-gradient(110deg,#112f45,#145e58);color:white;padding:16px;border-radius:17px}
+.hero p{color:#dbf1ed;font-size:13px;margin-top:3px}
+.card{background:white;border-radius:15px;padding:15px;border:1px solid #d9e6e6;margin-top:12px}
+small,.hint,footer{color:#53697a;font-size:13px}
+footer{margin-top:16px;text-align:center}
+button,input{font:inherit}
+button{width:100%;background:#056855;color:white;border:0;border-radius:11px;min-height:46px;font-weight:600;margin-top:10px;padding:11px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #489bc8;outline-offset:2px}
+ul{list-style:none;padding:0;margin:0}
+li{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #e3eae9}
+b{color:#006c52}
+li:last-child b{color:#a34e1a}
+.badge{background:#e0f4e9;color:#09674e;border-radius:30px;padding:4px 10px;font-weight:600;white-space:nowrap;font-size:13px}
+fieldset{border:none;padding:0;min-width:0}
+legend{padding:0}
+.choice{display:flex;gap:12px;align-items:center;padding:8px 11px;border:1px solid #dce4e3;border-radius:12px;margin:8px 0;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.choice:has(:checked){border-color:#197762;background:#e6f7f1;color:#045947}
+.choice input{width:23px;height:23px;margin:0;accent-color:#086d56}
+.choice span{display:block;flex:1;padding:6px 0;font-weight:600}
+.doc{border-radius:11px;background:#f3f6f9;padding:12px;margin:13px 0}
+.doc strong{display:block;font-size:17px}
+#link{display:block;margin:6px 0;width:100%;min-height:45px;border-radius:9px;border:1px solid #95aab9;padding:9px;background:#fff;color:inherit;font-size:16px}
+#readState{margin-top:12px;color:#106953;font-size:13px}
+#menu{margin:18px 0 0;min-height:168px;padding:20px;text-align:left;background:#086a57;font-size:20px;display:flex;flex-direction:column;justify-content:space-between}
+#menu span{font-size:13px;color:#cdeee6}
+</style>
+</head>
+<body>
+<header>OA LAB <span>ตัวอย่างออฟไลน์ · ข้อมูลสมมติ</span></header>
+<main>
+  <div class="hero"><h1>ลงทะเบียนรับบริการ</h1><p>ตรวจความยินยอมและเลือกผู้ดำเนินการแทน</p></div>
+  <section id="entry" class="card">
+    <h2>Rich Menu จำลอง</h2>
+    <button id="menu"><span>01 · ทะเบียนของฉัน</span>เปิดการลงทะเบียน ↗</button>
+  </section>
+  <section id="consent" class="card" hidden>
+    <div class="row"><h2>ความยินยอม</h2><span class="badge" id="count">อนุญาต 3 จาก 4</span></div>
+    <div id="rights">
+      <ul>
+        <li>แจ้งผลบริการ <b>อนุญาต</b></li>
+        <li>เตือนนัดหมาย <b>อนุญาต</b></li>
+        <li>แบบประเมิน <b>อนุญาต</b></li>
+        <li>ข่าวสารและข้อเสนอ <b>ถอนแล้ว</b></li>
+      </ul>
+      <button id="open">เลือกผู้ดำเนินการแทน</button>
+    </div>
+  </section>
+  <section id="handoff" class="card" hidden>
+    <fieldset>
+      <legend>ผู้ดำเนินการแทน</legend>
+      <label id="guardianRow" class="choice" for="guardian">
+        <input id="guardian" type="radio" name="role" checked><span id="guardianText">ผู้ปกครอง</span>
+      </label>
+      <label id="custodianRow" class="choice" for="custodian">
+        <input id="custodian" type="radio" name="role"><span id="custodianText">ผู้พิทักษ์</span>
+      </label>
+    </fieldset>
+    <div class="doc"><small>เอกสารประกอบที่ต้องใช้</small><strong id="documentName">สูติบัตร</strong></div>
+    <label for="link">ลิงก์เอกสารประกอบ</label>
+    <input id="link" type="url" inputmode="url" placeholder="https://example.invalid/proof" autocomplete="off">
+    <p class="hint">ใช้ลิงก์สมมติเท่านั้น ไม่มีการส่งข้อมูล</p>
+    <p id="readState" role="status">เปิดแบบฟอร์มแล้ว</p>
+  </section>
+</main>
+<footer>ทดสอบการแตะและการคงค่าในแบบฟอร์ม</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+$('menu').onclick=()=>{$('entry').hidden=true;$('consent').hidden=false;};
+$('open').onclick=()=>{$('rights').hidden=true;$('handoff').hidden=false;};
+let draft='guardian', activeRead=0;
+function paint() {
+  $(draft).checked=true;
+  $('documentName').textContent=draft==='custodian'?'คำสั่งศาล':'สูติบัตร';
+}
+// The asynchronous reply contains the saved status only. Preserve the in-progress form.
+function reread(){
+  if($('handoff').hidden) return;
+  const request=++activeRead;
+  $('readState').textContent='กำลังอ่านสถานะอีกครั้ง…';
+  setTimeout(()=>{
+    if(request!==activeRead) return;
+    $('count').textContent='อนุญาต 3 จาก 4';
+    paint();
+    $('readState').textContent='อ่านสถานะซ้ำแล้ว · คงข้อมูลที่เลือก';
+    document.dispatchEvent(new Event('oa-read-complete'));
+  },380);
+}
+for(const id of ['guardian','custodian']){
+  $(id).onchange=()=>{draft=id;paint();reread();};
+}
+document.addEventListener('oa-refresh',reread);
+document.addEventListener('resume',reread);
+</script>
+</body>
+</html>

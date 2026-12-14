@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>OA Lab | ส่งต่องานลงนาม</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f0f5f6;color:#153345;font:15px/1.55 system-ui,sans-serif}
+header{background:#123747;color:#fff;padding:24px}
+header,main{max-width:900px;margin:auto}
+main{padding:16px;display:grid;gap:14px}
+small{color:#93e8cb;letter-spacing:.15em;font-weight:750}
+h1,h2,p{margin:0}h1{font-size:25px;margin:4px 0}h2{font-size:18px}
+section,article{padding:16px;background:white;border:1px solid #d4e3e7;border-radius:16px}
+#state{font-size:20px;color:#006957;font-weight:750}
+#notice:not(:empty){margin-top:12px;background:#f0f6f5;border-radius:8px;padding:7px 10px}
+#rows,.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr));gap:10px;margin:12px 0}
+.fields{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+label{display:grid;gap:4px;color:#466271}
+button,select,.upload{font:inherit;border-radius:10px;padding:9px 12px}
+select{background:white;color:#153345;border:1px solid #b7ced4}
+button,.upload{cursor:pointer;background:#04685d;color:white;font-weight:650;border:none;display:inline-block;margin:8px 4px 0 0}
+button+button{background:#244758}
+.upload:focus-within{outline:2px solid #123747}
+#proof{position:absolute;width:1px;height:1px;opacity:0}
+article{padding:12px;background:#f6fafb;border-radius:12px}
+article strong{display:block;color:#006957}
+article span,li{display:block;font-variant-numeric:tabular-nums;font-size:13px}
+article span:first-of-type{margin-bottom:5px;color:#496573}
+ol{padding:0;margin:8px 0 0}
+li{padding:8px 0;border-bottom:1px solid #e3ebed}
+li:last-child{border:0}
+@media(max-width:540px){li time{display:block;color:#496573;font-size:12px}}
+[hidden]{display:none!important}
+</style>
+<header><small>OA LAB / OFFLINE</small><h1 id="role">ส่งต่องานลงนาม</h1><p>ข้อมูลจำลอง · เวลา UTC · ไม่มีการส่งข้อความจริง</p></header>
+<main>
+  <section>
+    <p id="state" role="status">รอเปิดผ่านตัวทดสอบ</p>
+    <button hidden id="issue">ออกสิทธิ์ครั้งเดียว</button>
+    <button hidden id="claim">เปิดงานลงนาม</button>
+    <div hidden id="signing">
+      <label class="upload">แนบหลักฐานจำลอง<input type="file" id="proof" accept=".txt"></label>
+      <button id="sign">ลงนาม</button>
+    </div>
+    <p id="notice" aria-live="polite" data-count="0"></p>
+  </section>
+  <section hidden id="records">
+    <h2>ติดตามการเปิดผล</h2>
+    <div class="fields">
+      <label>ครั้งเข้ารับบริการ<select id="visit"><option value="current">ครั้งล่าสุด</option><option value="previous">ครั้งก่อน</option></select></label>
+      <label>รายการ<select id="item"><option value="summary">สรุปผล</option><option value="advice">คำแนะนำ</option></select></label>
+      <label>ช่องทาง<select id="channel"><option value="email">อีเมล</option><option value="line">LINE</option></select></label>
+    </div>
+    <div hidden id="sending"><button id="send">ส่งผลจำลอง</button><button id="resend">ส่งซ้ำ</button></div>
+    <button hidden id="open">เปิดผล</button>
+    <div id="rows"></div>
+  </section>
+  <section hidden id="history"><h2>ลำดับเหตุการณ์</h2><ol id="timeline"></ol></section>
+</main>
+<script>
+'use strict';
+if (window.deskEvent) {
+  const get = id => document.getElementById(id);
+  const roles = {staff:'เจ้าหน้าที่',signer:'ผู้ลงนาม',other:'บัญชีอื่น'};
+  const stages = {ready:'พร้อมออกสิทธิ์',waiting:'รอผู้ลงนาม',locked:'รอรับงาน',
+    claimed:'รอแนบหลักฐาน',attached:'แนบหลักฐานแล้ว',signed:'ลงนามเรียบร้อย',blocked:'ไม่มีสิทธิ์เข้าถึง'};
+  const messages = {issued:'ออกสิทธิ์ใหม่แล้ว',invalid:'สิทธิ์หมดอายุหรือถูกใช้แล้ว',claimed:'เปิดงานแล้ว',
+    attached:'รับหลักฐานจำลองแล้ว',badProof:'ใช้เฉพาะไฟล์ตัวอย่าง',signed:'ลงนามแล้ว',denied:'ไม่อนุญาตให้ทำรายการนี้',
+    duplicate:'ส่งไปแล้ว กรุณาเลือกส่งซ้ำ',missing:'ยังไม่ได้ส่งรายการนี้',sent:'จำลองการส่งแล้ว',resent:'จำลองการส่งซ้ำแล้ว',opened:'บันทึกการเปิดแล้ว'};
+  function text(tag, value) {
+    const element = document.createElement(tag);
+    element.textContent = value;
+    return element;
+  }
+  let previous, serial = 0;
+  async function refresh() {
+    const id = ++serial;
+    const {role,stage='blocked',rows,events} = await window.deskEvent('read');
+    if (id !== serial) return;
+    const key = [role,stage,events.length].join('/');
+    if (key === previous) return;
+    previous = key;
+    const staff = role === 'staff', signer = role === 'signer';
+    get('role').textContent = roles[role];
+    get('state').textContent = stages[stage];
+    get('issue').hidden = !staff || !['ready','waiting'].includes(stage);
+    get('claim').hidden = !signer;
+    get('claim').textContent = stage === 'locked' ? 'เปิดงานลงนาม' : 'ทดสอบเปิดสิทธิ์ซ้ำ';
+    get('sign').textContent = stage === 'signed' ? 'ทดสอบลงนามซ้ำ' : 'ลงนาม';
+    get('proof').parentElement.hidden = stage !== 'claimed';
+    get('signing').hidden = !signer || stage === 'locked';
+    get('records').hidden = stage !== 'signed';
+    get('sending').hidden = !staff;
+    get('open').hidden = !signer;
+    get('history').hidden = !events.length;
+    if (role === 'other') {
+      get('notice').textContent = '';
+      delete get('notice').dataset.result;
+      get('notice').dataset.count = '0';
+      for (const field of ['visit','item','channel']) get(field).selectedIndex = 0;
+    }
+    get('timeline').replaceChildren(...events.map(e => {
+      const entry = document.createElement('li');
+      entry.append(text('time',e.at),' · ' + e.event);
+      return entry;
+    }));
+    get('rows').replaceChildren(...rows.map(row => {
+      const card = document.createElement('article');
+      card.append(text('strong',row.label),text('span','ส่ง ' + row.sends + ' · เปิด ' + row.opens),
+        text('span','ครั้งแรก ' + (row.first || 'ยังไม่เปิด')),text('span','ล่าสุด ' + (row.last || 'ยังไม่เปิด')));
+      return card;
+    }));
+    document.body.dataset.stage = stage;
+  }
+  async function act(op, input) {
+    const result = await window.deskEvent(op,input);
+    await refresh();
+    if (document.body.dataset.stage === 'blocked') return;
+    const notice = get('notice');
+    notice.textContent = messages[result];
+    notice.dataset.result = result;
+    notice.dataset.count = String(Number(notice.dataset.count)+1);
+  }
+  for (const button of document.querySelectorAll('button')) {
+    button.onclick = () => act(button.id,{visit:get('visit').value,item:get('item').value,channel:get('channel').value});
+  }
+  get('proof').onchange = async event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (file) await act('attach',file.size === 14 && await file.text() === 'synthetic-only');
+  };
+  refresh();
+  setInterval(refresh,150);
+}
+</script>
+</html>

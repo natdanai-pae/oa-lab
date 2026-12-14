@@ -4,10 +4,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const {APP,args,profiles,assets,identity,launchTarget,installMock,fixtures,intercept} = require('./offline.cjs');
-const {chromium, devices} = require('playwright');
+const {sdkProbe,APP,args,profiles,assets,identity,launchTarget,intercept} = require('./offline.cjs');
+const {chromium, webkit, devices} = require('playwright');
 const render = require('./report.cjs');
-const {MODE,readBaseline,compare} = require('./compare.cjs');
+const {MODE,WEBKIT_MODE,readBaseline,compare} = require('./compare.cjs');
+const {scenario,validateActors}=require('./scenario.cjs');
 const MENU = 'https://menu.invalid';
 
 function localFile(root, name) {
@@ -22,7 +23,7 @@ function localFile(root, name) {
 
 async function runCase(browser, project, user, platform, number, sourceDir, output) {
   const {id, liffId, menu, steps} = project;
-  const {profile,expand} = identity(project.identityId ?? id,user,platform);
+  const {profile} = identity(project.identityId ?? id,user,platform);
   const loggedIn = project.loggedIn ?? user.loggedIn ?? true;
   const device = profiles[platform];
   const {defaultBrowserType, ...options} = devices[device];
@@ -35,21 +36,32 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
   page.on('pageerror', e => result.errors.push(e.message));
   context.on('page', popup => { result.errors.push('เปิดหน้าต่างใหม่'); void popup.close().catch(()=>{}); });
   const failed = reason => result.errors.push(reason);
-  let activeStep = {action:'open',passed:false};
+  let activeStep = {action:'open',passed:false,actor:user.id,role:user.role,branch:user.branch,at:new Date().toISOString()};
   result.steps.push(activeStep);
   const saveImage = async (key, suffix, destination=result) => {
     const image = 'case-' + String(number).padStart(3,'0') + '-' + platform + suffix + '.png';
-    await page.screenshot({path:path.join(output,image), fullPage:true, animations:'disabled', scale:'css',
+    const capture=()=>page.screenshot({path:path.join(output,image), fullPage:true, animations:'disabled', scale:'css',
       mask:[page.locator('input[type="password"],[autocomplete="one-time-code"],[data-oa-private],[data-oa-lab-private]')]});
+    // WebKit may commit a login redirect while taking a screenshot. Repeat the
+    // observation once after navigation, never repeat the action or assertion.
+    try { await capture(); }
+    catch(error) {
+      if(!/Execution context was destroyed.*navigation/.test(error.message)) throw error;
+      await page.waitForLoadState('load',{timeout:4000});
+      await capture();
+    }
     destination[key] = image;
   };
+  let flow;
+  const probe=sdkProbe();
   try {
     const root = fs.realpathSync(path.resolve(sourceDir, project.dir));
     assert(root.startsWith(fs.realpathSync(sourceDir) + path.sep), 'โฟลเดอร์เว็บต้องอยู่ใต้โฟลเดอร์ชุดทดสอบ');
     assert(localFile(root, 'index.html'), 'ไม่พบ index.html');
     assert(typeof liffId==='string' && typeof loggedIn==='boolean','ตรวจ liffId และ loggedIn');
     const {target} = launchTarget(menu.uri,project.endpointPath,liffId);
-    const lookup = fixtures(project.fixtures, expand);
+    flow=scenario(page,project,user,platform,result);
+    const {lookup}=flow;
     await context.routeWebSocket('**/*', ws => {
       failed('ปิดกั้น WebSocket'); void ws.close().catch(()=>{});
     });
@@ -57,6 +69,7 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
       const req = route.request();
       try {
         const u = new URL(req.url());
+        flow.request(req);
         if (req.method() === 'GET') {
           if (u.href === MENU + '/' && req.resourceType()==='document') {
             return await route.fulfill({contentType:'text/html', body:'<!doctype html><meta name="viewport" content="width=device-width"><meta charset="utf-8"><style>body{background:#a4bbd6;font:16px system-ui;padding:22px}a{display:block;padding:40px 16px;text-align:center;color:white;background:#087454;border-radius:12px}</style><b>Rich Menu จำลอง</b><p></p><a></a>'});
@@ -64,22 +77,32 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
         }
         await intercept(route, {
           lookup, blocked:failed,
-          file:name=>{const disk=localFile(root,name); return disk ? {path:disk} : null;},
-          onFixture:value=>result.events.push({type:'fixture',value}),
+          file:name=>{
+            const disk=localFile(root,name);
+            if(!disk) return null;
+            if(fs.statSync(disk).size<=16*1024*1024) probe.inspect(disk,()=>fs.readFileSync(disk));
+            return {path:disk};
+          },
+          onFixture:value=>flow.event({type:'fixture',value}),
           missing:({method,path})=>failed('ยังไม่ได้จำลอง API '+method+' '+path)
         });
       } catch (e) { failed(e.message); await route.abort().catch(()=>{}); }
     });
     await page.exposeBinding('recordMock', ({frame}, event) => {
-      if (frame === page.mainFrame()) result.events.push(event);
+      if (frame === page.mainFrame() && frame.url().startsWith(APP+"/")) flow.event(event);
     });
-    await page.addInitScript(installMock, {app:APP, liffId, profile, platform, loggedIn});
+    await flow.install();
+    let menuTouched=false;
+    await page.exposeBinding('oaMenuTouch',({frame})=>{
+      if(frame===page.mainFrame() && frame.url()===MENU+'/') menuTouched=true;
+    });
     await page.goto(MENU + '/');
     await page.evaluate(({menu, target, name}) => {
       document.querySelector('p').textContent = name;
       const link = document.querySelector('a');
       link.textContent = menu.label;
       link.href = menu.uri;
+      link.addEventListener('touchstart',e=>{if(e.isTrusted) void window.oaMenuTouch();},{once:true});
       link.onclick = e => { e.preventDefault(); location.assign(target); };
     }, {menu, target, name:id + ' · ' + profile.displayName});
     result.current = 'กด Rich Menu';
@@ -92,32 +115,41 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
     }));
     await saveImage('openingScreenshot','-open');
     assert.equal(result.emulation.os, platform, 'ค่า LIFF OS ไม่ตรงกับโปรไฟล์');
-    assert(result.emulation.touchPoints>0 && result.emulation.userAgent===options.userAgent, 'โปรไฟล์เบราว์เซอร์ไม่ตรง');
+    // Desktop WebKit can report maxTouchPoints=0 despite dispatching a trusted touch.
+    // Require the observed menu gesture for either engine and retain the raw value.
+    result.emulation.menuTouched=menuTouched;
+    assert(menuTouched && result.emulation.userAgent===options.userAgent, 'โปรไฟล์หรือการแตะเมนูไม่ตรง');
     activeStep.screenshot = result.openingScreenshot;
     if (result.errors.length) throw Error('พบข้อผิดพลาดขณะเปิด LIFF');
     activeStep.passed = true;
     for (const step of steps) {
       const {action, selector, value} = step;
-      activeStep = {action,selector,passed:false};
+      const {expand}=flow.current;
+      activeStep = {action,selector,passed:false,...flow.stamp()};
       if (action!=='fill') activeStep.value = value;
       result.steps.push(activeStep);
       result.current = action + ' ' + (selector || '');
       const element = selector ? page.locator(selector) : null;
-      if (project.recorded && ['click','fill'].includes(action)) {
+      if (await flow.handle(step,activeStep)) {
+        // Stateful operations record their evidence in the current step.
+      } else if (project.recorded && ['click','fill'].includes(action)) {
         await require('../connect/record.cjs').playStep(page,step,expand);
       } else if (action === 'click') await element.tap();
       else if (action === 'fill') await element.fill(expand(value));
       else if (action === 'expectURL') {
         const expected = expand(value);
+        activeStep.expected=expected;
         assert(/^\/(?![\/\\])/.test(expected), 'ระบุเส้นทางที่ขึ้นต้นด้วย /');
         const href = new URL(expected, APP).href;
         assert(new URL(href).origin === APP, 'ต้องเป็นเส้นทางในเว็บทดสอบ');
         await page.waitForURL(url => url.href === href, {timeout:4000}).catch(() => {
+          activeStep.actual=page.url().replace(APP,'');
           throw Error('เส้นทางไม่ตรง · คาดว่า ' + expected + ' · พบ ' + page.url().replace(APP,''));
         });
       }
       else if (action === 'expectContainsText') {
         const expected=expand(value).trim();
+        activeStep.expected=expected;
         assert(expected, 'ระบุข้อความที่ต้องการตรวจ');
         await page.getByText(expected,{exact:false}).first().waitFor({state:'visible'});
       }
@@ -125,23 +157,27 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
       else if (action === 'expectText') {
         await element.waitFor({state:'visible'});
         const expected = expand(value);
+        activeStep.expected=expected;
         await page.waitForFunction(({selector, expected}) => document.querySelector(selector)?.textContent.trim() === expected, {selector,expected})
-          .catch(async () => { throw Error('คาดว่า “' + expected + '” พบ “' + (await element.textContent()).trim() + '”'); });
-      } else if (action === 'expectSent' || action === 'expectClosed') {
-        const expected = action === 'expectSent' ? expand(value) : null;
-        const observed = () => result.events.some(e => action==='expectClosed' ? e.type==='close' :
-          e.type==='sent' && e.value.some(m => m.type==='text' && m.text===expected));
-        const deadline = Date.now()+4000;
+          .catch(async () => { activeStep.actual=(await element.textContent()).trim(); throw Error('คาดว่า “' + expected + '” พบ “' + (await element.textContent()).trim() + '”'); });
+      } else if (action === 'expectClosed') {
+        const observed=()=>result.events.some(e=>e.type==='close' && e.actor===flow.current.person.id);
+        const deadline=Date.now()+4000;
         while (!observed() && Date.now()<deadline) await new Promise(r=>setTimeout(r,40));
-        assert(observed(), expected===null ? 'เว็บไม่ได้เรียก closeWindow' : 'ไม่พบข้อความ “' + expected + '”');
+        assert(observed(),'เว็บไม่ได้เรียก closeWindow');
       } else throw Error('ไม่รู้จักขั้นตอน ' + action);
+      if(activeStep.expected!==undefined) activeStep.actual??=activeStep.expected;
       await saveImage('screenshot','-step-'+String(result.steps.length).padStart(3,'0'),activeStep);
       if (result.errors.length) throw Error('พบข้อผิดพลาดระหว่างขั้นตอน');
       activeStep.passed = true;
     }
-    if (!result.events.some(e=>e.type==='init') || result.events.some(e=>e.type==='wrongId')) {
+    if (!result.events.some(e=>e.type==='init' && e.value===liffId)) {
+      // Successful text assertions alone do not prove that the mock initialized.
+      await page.waitForFunction(id=>window.liff?.id===id,liffId,{timeout:2400}).catch(()=>{});
+    }
+    if (!result.events.some(e=>e.type==='init' && e.value===liffId) || result.events.some(e=>e.type==='wrongId')) {
       result.current = 'ตรวจ liff.init()';
-      activeStep = {action:'checkLiffInit',passed:false};
+      activeStep = {action:'checkLiffInit',passed:false,...flow.stamp()};
       result.steps.push(activeStep);
       throw Error('ตรวจ liff.init() ไม่ผ่าน');
     }
@@ -150,10 +186,25 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
   finally {
     await saveImage('screenshot','').catch(e=>failed(e.message));
     await context.close();
+    // Include events produced while capturing the final screenshot.
+    if (!result.errors.length) {
+      const late=flow.finish();
+      if (late) {
+        activeStep=late.record;
+        result.current='ตรวจยอดซ้ำหลังจบเคส';
+        failed(late.error.message);
+      }
+    }
+  }
+  result.liffStartup=probe.status(result.events.some(e=>e.type==='init' && e.value===liffId),
+    result.events.some(e=>e.type==='wrongId'));
+  if (result.liffStartup.state!=='ready' && flow) {
+    result.failureKind='liff-startup';
+    failed(result.liffStartup.hint);
   }
   result.passed = result.errors.length===0;
   if (!result.passed) {
-    result.failedStep = result.steps.length;
+    result.failedStep = result.steps.indexOf(activeStep)+1;
     activeStep.passed = false;
     activeStep.error = result.errors[0];
     activeStep.screenshot ??= result.screenshot;
@@ -161,7 +212,8 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
   return result;
 }
 
-async function runSuite({projects,users,platforms=['ios']}, sourceDir, output, {baseline=process.env.OA_LAB_BASELINE}={}) {
+async function runSuite({projects,users,platforms=['ios']}, sourceDir, output, {baseline=process.env.OA_LAB_BASELINE,signal,engine='chrome'}={}) {
+  signal?.throwIfAborted();
   assert(Array.isArray(projects) && projects.length, 'ระบุ projects');
   assert(new Set(projects.map(p=>p.id)).size===projects.length, 'id โครงการซ้ำ');
   let total=0;
@@ -173,20 +225,31 @@ async function runSuite({projects,users,platforms=['ios']}, sourceDir, output, {
       project.steps?.some(s=>s.action?.startsWith('expect')), 'แต่ละโครงการต้องมี id ปุ่มและขั้นตรวจผล');
     assert(Array.isArray(people) && people.length && people.every(x=>typeof x.id==='string' && x.id.trim() &&
       typeof x.displayName==='string' && x.displayName.trim()),'ระบุผู้ใช้พร้อม id และ displayName');
+    assert(project.actors===undefined||Array.isArray(project.actors),'ตรวจรายชื่อผู้ร่วมทดสอบ');
+    for(const person of people) validateActors(project,person);
     assert(new Set(people.map(x=>x.id)).size===people.length, 'id บัญชีซ้ำ');
     assert(Array.isArray(screens) && screens.length && new Set(screens).size===screens.length &&
       screens.every(p=>typeof p==='string' && Object.hasOwn(profiles,p)), 'ระบุ platforms เป็น ios หรือ android และห้ามซ้ำ');
     for(const screen of screens) allPlatforms.add(screen);
     total+=people.length*screens.length;
   }
+  assert(['chrome','webkit'].includes(engine),'ระบุ engine เป็น chrome หรือ webkit');
+  const web=engine==='webkit';
+  assert(!web || !allPlatforms.has('android'),'WebKit ใช้โปรไฟล์ ios เท่านั้น');
+  const mode=web ? WEBKIT_MODE : MODE;
   const previous = baseline ? readBaseline(baseline) : null;
+  assert(!previous || previous.mode===mode,'ใช้ baseline จากเบราว์เซอร์เดียวกัน');
   fs.mkdirSync(output,{mode:0o700});
-  const browser = await chromium.launch({channel:'chrome',args});
-  const report = {mode:MODE, chrome:browser.version(),
+  const browser = web ? await webkit.launch() : await chromium.launch({channel:'chrome',args});
+  const cancel=()=>{ void browser.close().catch(()=>{}); };
+  signal?.addEventListener("abort",cancel,{once:true});
+  const report = {mode,engine,[engine]:browser.version(),
     platforms:[...allPlatforms], started:new Date().toISOString(), total, passed:0, results:[]};
   try {
     for (const project of projects) for (const user of (project.users ?? users)) for (const platform of (project.platforms ?? platforms)) {
+      signal?.throwIfAborted();
       const item = await runCase(browser, project, user, platform, report.results.length+1, sourceDir, output);
+      signal?.throwIfAborted();
       report.results.push(item);
       if (item.passed) report.passed++;
       console.log(item.passed?'PASS':'FAIL','case',report.results.length,platform,item.failedStep ? 'step '+item.failedStep : '');
@@ -195,18 +258,21 @@ async function runSuite({projects,users,platforms=['ios']}, sourceDir, output, {
     fs.writeFileSync(path.join(output,'report.json'),JSON.stringify(report,null,2));
     fs.writeFileSync(path.join(output,'report.csv'),render.csv(report));
     fs.writeFileSync(path.join(output,'report.html'),render(report));
-    await render.pdf(browser,report,path.join(output,'report.pdf'));
-  } finally { await browser.close(); }
+    const printer=web ? await chromium.launch({channel:'chrome',args}) : browser;
+    try { await render.pdf(printer,report,path.join(output,'report.pdf')); }
+    finally { if(web) await printer.close(); }
+    signal?.throwIfAborted();
+  } finally { signal?.removeEventListener('abort',cancel); await browser.close(); }
   console.log('LIFF mock', report.passed + '/' + report.total, output);
   return report;
 }
 async function main() {
-  const options = process.argv.slice(4);
-  assert(!options.length || (options.length===2 && options[0]==='--baseline' && options[1].trim()),
-    'node runner/run.cjs SUITE OUTPUT [--baseline OLD/report.json]');
+  const {values:options}=require('node:util').parseArgs({args:process.argv.slice(4),
+    options:{baseline:{type:'string'},engine:{type:'string'}}});
+  assert(options.baseline===undefined||options.baseline.trim(),'ระบุไฟล์ baseline');
   const manifest=path.resolve(process.argv[2] || path.join(__dirname,'sample.json'));
   const output=path.resolve(process.argv[3] || 'oa-run-'+Date.now());
-  const report=await runSuite(JSON.parse(fs.readFileSync(manifest,'utf8')),path.dirname(manifest),output,{baseline:options[1]});
+  const report=await runSuite(JSON.parse(fs.readFileSync(manifest,'utf8')),path.dirname(manifest),output,options);
   if (report.passed!==report.total || report.comparison?.missing) process.exitCode=1;
 }
 module.exports = {runSuite};

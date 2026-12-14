@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ทดสอบการแจ้งเตือน · OA Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f6f6;color:#143344;font:16px/1.6 system-ui}main{max-width:440px;margin:auto;padding:26px 19px}
+header{background:#12384a;color:white;padding:21px;border-radius:18px}small{color:#457068}header small{color:#a8edda;letter-spacing:.05em}
+h1{font-size:24px;margin:7px 0}section{background:white;border:1px solid #d7e4e5;padding:18px;border-radius:16px;margin:16px 0}
+p{margin:6px 0}strong{color:#087760;font-size:28px}button{width:100%;font:inherit;font-weight:650;border:0;border-radius:12px;background:#067255;color:white;min-height:48px;margin:5px 0}button+button{background:#dfefea;color:#125547}
+[disabled]{opacity:.45}ol{padding-left:20px}#state{font-weight:650}footer{color:#425c64;font-size:14px}
+</style>
+<main>
+<header><small>OA LAB　 /　 การส่งจำลอง</small><h1>แจ้งเตือนรายสาขา</h1><div id="viewer">กำลังตรวจบัญชี</div></header>
+<section><small>ส่งจำลองสะสม</small><p><strong id="count">0</strong> ข้อความ</p><p id="state" role="status">กำลังโหลด</p><ol id="log"></ol>
+<button id="send" disabled>แจ้งเตือนรายการ 01</button><button id="retry" disabled>ลองส่งรายการ 01 ซ้ำ</button><button id="next" disabled>แจ้งเตือนรายการ 02</button></section>
+<footer>ส่งเฉพาะในตัวจำลอง ไม่มีผู้รับจริงใน LINE</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+async function start(){
+  await liff.init({liffId:'0000000000-notify'})
+  const profile=await liff.getProfile()
+  $('viewer').textContent=profile.displayName+' · สาขา '+profile.branch
+  const control=location.pathname==='/duplicate'
+  const permitted=profile.role==='employee' && profile.branch==='A'
+  const key='notices.'+profile.userId
+  const ids=JSON.parse(localStorage.getItem(key)||'[]')
+  function draw(){
+    $('count').textContent=String(ids.length)
+    $('log').replaceChildren(...ids.map(id=>{
+      const row=document.createElement('li');row.textContent='รายการ '+id+' · สาขา A';return row
+    }))
+  }
+  async function send(id){
+    if(!permitted){$('state').textContent='ข้ามเพราะต่างสาขา';return}
+    if(ids.includes(id)){$('state').textContent='ข้ามรายการเดิม';return}
+    // The negative control deliberately sends twice. No actual network calls.
+    const times=control?2:1
+    for(let n=0;n<times;n++){
+      ids.push(id)
+      await liff.sendMessages([{type:'text',text:'รายงานสาขา A'}])
+    }
+    localStorage.setItem(key,JSON.stringify(ids));draw()
+    $('state').textContent='ส่งรายการ '+id+' แล้ว'
+  }
+  for(const [button,id] of [['send','01'],['retry','01'],['next','02']]){
+    $(button).onclick=()=>send(id);$(button).disabled=false
+  }
+  $('state').textContent=control?'ตัวอย่างจงใจส่งซ้ำ':'พร้อมทดสอบ'
+  draw()
+}
+start()
+</script>
+</html>

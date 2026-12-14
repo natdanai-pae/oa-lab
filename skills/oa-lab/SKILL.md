@@ -1,9 +1,9 @@
 ---
 name: oa-lab
-description: Runs offline LINE OA and LIFF browser tests, replays recorded QA steps, compares reports and checks exported link plans. Prepares launch pages and QR codes from public LINE links. ใช้เมื่อขอให้ทดสอบ OA Lab หลายผู้ใช้ ตรวจลิงก์ เล่นซ้ำ หรือสรุปผลทดสอบ LINE OA และ LIFF
+description: Runs offline LINE OA and LIFF tests by project, role and branch. Checks mock login, consent, duplicate sends, saved steps and exported link plans. Compares reports and prepares launchers and QR codes from public links. ใช้เมื่อขอให้ทดสอบ OA Lab หลายบัญชีหรือสาขา ถอนความยินยอม ตรวจการส่งซ้ำ เล่นซ้ำ หรือสรุปผลทดสอบ
 ---
 
-# OA Lab 0.4.0
+# OA Lab 0.5.0
 
 Use the directory containing this file as SKILL_ROOT. Run from the user's trusted QA workspace with permission to run local tools and create new output files. No LINE account, channel secret, MCP server or access token is required.
 
@@ -17,7 +17,7 @@ Use the directory containing this file as SKILL_ROOT. Run from the user's truste
 
 ## Setup for tests
 
-In a full OA Lab checkout, use `npm ci` once at the root. For a separately installed skill, use an isolated tools folder in the trusted workspace. With installation permission, run the first line once, then set NODE_PATH for each shell. If blocked, report the dependency. Use a standard Chrome installation. No browser download is needed from Playwright.
+In a full OA Lab checkout, use `npm ci` once at the root. For a separately installed skill, use an isolated tools folder in the trusted workspace. With installation permission, run the first line once, then set NODE_PATH for each shell. If blocked, report the dependency. Use a standard Chrome installation including for PDF creation. Only explicit WebKit checks also require the Playwright WebKit build. In the isolated setup run `node .oa-lab-tools/node_modules/playwright/cli.js install webkit` with installation permission. No other plugin is required for local CLI use.
 
 ```sh
 npm install --prefix .oa-lab-tools --ignore-scripts --no-save --no-package-lock playwright@1.66.0
@@ -41,9 +41,25 @@ node "$SKILL_ROOT/scripts/test.cjs" --web qa/web --preset qa/recording.json --ou
 node "$SKILL_ROOT/scripts/test.cjs" --links oa-examples.json --out oa-run-links
 ```
 
-- Use [runner](scripts/runner/run.cjs) via test.cjs for suites with assertions. [Offline browser](scripts/runner/offline.cjs), [comparison](scripts/runner/compare.cjs) and [reports](scripts/runner/report.cjs) are bundled. With a baseline, match project, synthetic user and platform. Missing cases cause exit 1 even if all current cases pass. Exit 2 indicates incomplete execution or invalid input.
+- Use [runner](scripts/runner/run.cjs) via test.cjs for suites with assertions. [Offline browser](scripts/runner/offline.cjs), [comparison](scripts/runner/compare.cjs) and [reports](scripts/runner/report.cjs) are bundled. With a baseline, use the same engine and match project, synthetic user, platform, role, branch and participants. Missing cases cause exit 1 even if all current cases pass. Exit 2 indicates incomplete execution or invalid input.
 - Use [saved settings](scripts/connect/replay.cjs) and [recorded steps](scripts/connect/record.cjs) through --web with one or more --preset files. Keep filenames stable for comparison. Review each recording before reuse. Business tests generate HTML, CSV, JSON, PDF and step screenshots.
 - Use [link checker](scripts/check-links.cjs) through --links with an exported oa-lab.link-examples/1 plan. Report the count of offline button destinations checked and any skipped QR codes from report.json. Only JSON is produced. Requests are intercepted. The expected business text and real pages are not tested.
+
+## Role and branch examples
+
+For a requested example like “ทดสอบตัวอย่างสาขา B สองโปรไฟล์” or “ลองชุดยินยอมในบทบาทผู้พิทักษ์” run the matching local command.
+
+```sh
+node "$SKILL_ROOT/scripts/test.cjs" --flow branches --role employee --branch B --platform both --out oa-run-branch
+node "$SKILL_ROOT/scripts/test.cjs" --flow consent --role custodian --branch A --out oa-run-consent
+node "$SKILL_ROOT/scripts/test.cjs" --flow notifications --out oa-run-notices
+node "$SKILL_ROOT/scripts/test.cjs" --flow duplicate --out oa-run-negative
+```
+
+- Choose [branches](scripts/runner/branches.json) for login, canceled login, expiration, account switch and denied data. Choose [consent](scripts/runner/consent.json) for withdrawal, mock proof and joint signing. Choose [notifications](scripts/runner/notifications.json) for retry counts. Only use [duplicate](scripts/runner/duplicate.json) as a requested negative control. It should exit 1 with step 4, expected 1, actual 2.
+- Check [selection](scripts/runner/select.cjs) for --role and --branch on --flow or --suite. Filters apply to the starting user. Other actors stay available. Choose --engine webkit only for iOS checks when installed. Never substitute a different engine silently. Default ios and android are Chrome profiles.
+- See [scenario actions](scripts/runner/scenario.cjs) when interpreting event counts. A checkpoint separates event windows. An attempt labels retries inside that window. Calls to the mock and messages inside them differ. The recipient filter matches a simulated account. No message reaches LINE.
+- Return per-case anonymous codes from cases. Report startup failures separately when the mock did not initialize. Keep pending device and acceptance states explicit. Running this CLI alone cannot verify a chat agent, delivery, actual authorization, signing or a device.
 
 ## Prepare public links
 

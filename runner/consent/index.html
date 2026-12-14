@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>ศูนย์ความยินยอม · OA Lab</title>
+<style>
+*{box-sizing:border-box}
+:root{font-family:system-ui,"Noto Sans Thai",sans-serif;color:#153448;background:#f2f7f6;font-size:15px;line-height:1.5}
+body{max-width:540px;margin:auto;padding:14px 16px 32px;overflow-wrap:anywhere}
+header,.row,.detail,.item{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{font-size:12px;color:#4c6576;margin-bottom:16px}
+strong.brand{display:flex;align-items:center;gap:8px;letter-spacing:.08em;font-size:14px;color:#0a665b}
+.brand svg{width:26px;height:26px}
+section,.denied{border:1px solid #d9e5e3;border-radius:17px;background:#fff;padding:16px;margin:12px 0}
+.hero{color:#fff;background:linear-gradient(120deg,#12364b,#115953);padding:18px;border-radius:19px}
+.hero small{color:#e0f5f1}
+.hero p{margin:6px 0 0;color:#d2e7e7}
+h1,h2,p{margin:0}
+h1{font-size:22px;line-height:1.35;margin-top:10px}
+h2{font-size:17px;margin-bottom:4px}
+p{font-size:14px;color:#445e70}
+small{font-size:13px;color:#476678}
+.tag{font-size:12px;padding:5px 10px;font-weight:600;border-radius:30px;background:#d6f5e7;color:#0a5f48}
+.gauge{height:6px;display:flex;gap:4px;margin:14px 0 7px}
+.gauge i{flex:1;background:#ffffff38;border-radius:8px}
+.gauge i.on{background:#83efc4}
+.item{padding:13px 0;border-bottom:1px solid #e7eeed}
+.item:last-child{padding-bottom:0;border:none}
+.item small{display:block;margin-top:2px}
+.mark{color:#08725a}
+.off{color:#ab4c1a}
+input,button{font:inherit;max-width:100%}
+button{display:block;background:#046653;color:white;border:0;border-radius:11px;font-weight:600;padding:10px 13px;min-height:44px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #3487ca;outline-offset:3px}
+button:disabled{color:#586c76;background:#e5ecef;cursor:default}
+button.secondary{background:#e3f3ee;color:#075947;white-space:nowrap;font-size:14px}
+button.wide{width:100%;margin-top:12px}
+button.stop{background:#a83b21}
+input[type=file]{width:100%;margin-top:12px;color:#405761;font-size:13px}
+input::file-selector-button{border:1px solid #c0dbd4;border-radius:10px;color:#065b4b;background:#eef7f4;font:inherit;font-weight:600;min-height:44px;padding:8px 12px;margin-right:8px}
+.notice:not(:empty){padding:10px 12px;background:#dff3ea;border-radius:10px;font-size:14px;color:#125742;margin:12px 0}
+.deny{background:#fff4dd;border-color:#f3dba8}
+.deny h1{font-size:19px;margin:0 0 6px}
+ol{padding:0;margin:12px 0 0;list-style:none}
+li{font-size:14px;margin:7px 0;display:flex;align-items:center;gap:10px}
+li::before{content:"";display:inline-block;width:8px;height:8px;flex-shrink:0;background:#bed0d2;border-radius:100%}
+li.done::before{background:#008067}
+#remaining{font-weight:600;margin-top:8px}
+#status{font-weight:650}
+#fileHint{display:block;margin-top:8px}
+#decision button{margin-top:10px}
+#decision{background:#fff6e6;border-color:#efdbb8}
+footer{font-size:12px;line-height:1.65;text-align:center;color:#506974;margin-top:16px}
+</style>
+</head>
+<body>
+<header>
+  <strong class="brand"><svg viewBox="0 0 30 30" aria-hidden="true"><path fill="#06735e" d="M15 1 27 6v8q0 9-12 15Q3 23 3 14V6z"/><path d="m9 15 4 4 8-9" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg> OA LAB</strong>
+  <span>พื้นที่จำลอง · ออฟไลน์</span>
+</header>
+<main id="content" aria-live="polite">กำลังตรวจสิทธิ์…</main>
+<div class="notice" role="status" id="feedback"></div>
+<footer>ใช้เฉพาะบัญชีและไฟล์ตัวอย่างของ OA Lab<br>ทุกการลงนามและการแจ้งเตือนเป็นการจำลอง</footer>
+<script>
+'use strict';
+// One synthetic record per isolated case. This demo models a workflow, not a real authorization server.
+const $=id=>document.getElementById(id);
+const root=$('content'), feedback=$('feedback');
+const record='QA-042', key='oa-lab.demo.consent.v1.'+record;
+const roles={owner:'เจ้าของรายการ',guardian:'ผู้ปกครอง',custodian:'ผู้พิทักษ์',reviewer:'ผู้ตรวจ'};
+const activities={service:'แจ้งผลบริการ',booking:'เตือนนัดหมาย',survey:'แบบประเมิน',promotion:'ข่าวสารและข้อเสนอ'};
+// Synthetic identities from identity('qa-consent', user, platform). Names grant no permissions.
+const assigned={
+  owner:'U7cc185925acc74811b74002e76a17328',
+  guardian:'U4334bcdd43a9a8e2abcabdbdf8b981b0',
+  custodian:'Ue95a5ffde3a8e81e649fd6beac31c663',
+  reviewer:'U199eef61091470ac7a8824722dace253'
+};
+const params=new URL(location.href).searchParams;
+const panel=params.get('panel');
+const states=['รอแนบเอกสาร','รอผู้แทนลงนาม','รอลงนามร่วม','รอผู้ตรวจยืนยัน','ยืนยันแล้ว'];
+let profile, role;
+function load(){
+  const saved=localStorage.getItem(key);
+  return saved ? JSON.parse(saved) : {
+    rights:Object.fromEntries(Object.keys(activities).map(k=>[k,true])),
+    stage:0,delegate:null,log:[]
+  };
+}
+function save(state,event) {
+  state.log.push({event,role});
+  localStorage.setItem(key,JSON.stringify(state));
+}
+function denied(){
+  root.innerHTML='<section class="deny"><h1 id="denied">ไม่มีสิทธิ์เปิดรายการนี้</h1><p>กรุณาตรวจบัญชีและสาขาที่ได้รับมอบหมาย</p></section>';
+}
+function allowed(){
+  return profile.branch==='A' && Object.hasOwn(assigned,role) && assigned[role]===profile.userId &&
+    params.size===3 && params.get('branch')==='A' && params.get('record')===record &&
+    (panel==='sign' || (panel==='rights' && role==='owner'));
+}
+function draw(){
+  feedback.textContent='';
+  if(!allowed()) return denied();
+  const state=load();
+  const active=Object.keys(activities).filter(k=>state.rights[k]);
+  const title=panel==='rights'?'ความยินยอมรายกิจกรรม':'ตรวจคำขอลงนามร่วม';
+  const progress=panel==='rights'?active.length:state.stage;
+  root.innerHTML='<div class="hero"><div class="row"><small id="record"></small><span class="tag" id="role"></span></div>'+
+    '<h1>'+title+'</h1><p id="name"></p><div class="gauge" aria-hidden="true">'+
+    [0,1,2,3].map(n=>'<i class="'+(n<progress?'on':'')+'"></i>').join('')+
+    '</div><div id="status"></div></div>';
+  $('record').textContent=record+' · สาขา A';
+  $('role').textContent=roles[role];
+  $('name').textContent=profile.displayName;
+  if(panel==='rights') showRights(state,active);
+  else showSigning(state);
+}
+function showRights(state,active){
+  $('status').textContent='อนุญาต '+active.length+' จาก 4 กิจกรรม';
+  root.insertAdjacentHTML('beforeend','<section id="choices"><h2>จัดการทีละกิจกรรม</h2><p>ทบทวนรายการที่เลือกก่อนยืนยัน</p></section>'+
+    '<section id="decision" hidden><h2 id="change"></h2><div class="row"><button class="secondary" id="cancel">ยกเลิก</button><button id="confirm">ยืนยัน</button></div></section>'+
+    '<section><h2>กิจกรรมที่ยังอนุญาต</h2><p id="remaining"></p></section>');
+  $('remaining').textContent=active.map(k=>activities[k]).join(' · ') || 'ไม่มี';
+  $('cancel').onclick=()=>{$('decision').hidden=true};
+  for(const [id,label] of Object.entries(activities)){
+    const granted=state.rights[id];
+    const row=document.createElement('div');
+    row.className='item';
+    row.innerHTML='<div><strong>'+label+'</strong><small id="status-'+id+'" class="'+(granted?'mark':'off')+'">'+
+      (granted?'อนุญาต':'ถอนแล้ว')+'</small></div><button class="secondary" id="toggle-'+id+'">'+(granted?'ถอนสิทธิ์':'อนุญาต')+'</button>';
+    $('choices').append(row);
+    row.querySelector('button').onclick=()=>{
+      const action=granted?'ถอนสิทธิ์':'อนุญาต';
+      $('change').textContent=action+' · '+label;
+      $('confirm').className=granted?'stop':'';
+      $('decision').hidden=false;
+      $('decision').scrollIntoView({block:'nearest'});
+      $('confirm').onclick=()=>{
+        const current=load();
+        if(!allowed() || current.rights[id]!==granted) return draw();
+        current.rights[id]=!granted;
+        save(current,(granted?'withdraw-':'grant-')+id);
+        draw();
+        feedback.textContent='ยืนยันแล้ว · '+action+'เฉพาะ'+label;
+      };
+    };
+  }
+}
+function showSigning(state){
+  $('status').textContent=states[state.stage];
+  const steps=['แนบหลักฐานผู้แทน','ผู้แทนลงนาม','เจ้าของรายการลงนามร่วม','ผู้ตรวจยืนยัน'];
+  root.insertAdjacentHTML('beforeend','<section><h2>สถานะคำขอ</h2><ol>'+
+    steps.map((x,i)=>'<li class="'+(state.stage>i?'done':'')+'">'+x+' · '+(state.stage>i?'ครบ':'รอ')+'</li>').join('')+
+    '</ol><small id="delegate"></small></section><section id="action"><h2 id="heading"></h2><p id="help"></p></section>');
+  $('delegate').textContent=state.delegate?'ผู้ยื่น · '+roles[state.delegate]:'ยังไม่มีผู้ยื่น';
+  function command(id,label,disabled,handler){
+    const button=document.createElement('button');
+    button.id=id;button.textContent=label;button.disabled=disabled;
+    button.className='wide';button.onclick=handler;
+    $('action').append(button);
+  }
+  function advance(stage){
+    const current=load();
+    if(!allowed() || current.stage!==stage ||
+      (stage===1 && current.delegate!==role) || (stage===2 && role!=='owner')) return;
+    current.stage++;
+    save(current,stage===1?'delegate-signed':'owner-signed');
+    draw();
+  }
+  if(role==='guardian' || role==='custodian'){
+    $('heading').textContent='หลักฐานและลายมือชื่อผู้แทน';
+    $('help').textContent='ใช้ proof.pdf ที่ตัวรันสร้างให้เท่านั้น ระบบเก็บเฉพาะสถานะในเครื่อง';
+    if(state.stage===0) {
+      $('action').insertAdjacentHTML('beforeend','<input type="file" accept="application/pdf" id="proof" aria-label="แนบหลักฐานจำลอง"><small id="fileHint">รอไฟล์ตัวอย่าง</small>');
+      $('proof').onchange=async event=>{
+        const file=event.target.files[0];
+        if(!file) return;
+        const valid=file.name==='proof.pdf' && file.type==='application/pdf' && file.size<=32768;
+        const text=valid?await file.text():'';
+        if(!text.startsWith('%PDF-')||!text.includes('OA LAB DEMO')){
+          $('fileHint').textContent='ไฟล์ไม่ตรงกับตัวอย่าง OA Lab';
+          event.target.value='';
+          return;
+        }
+        const current=load();
+        if(!allowed()||current.stage!==0) return;
+        current.stage=1;current.delegate=role;
+        save(current,'demo-proof');
+        draw();
+      };
+    }
+    command('sign','จำลองลงนามแทน',state.stage!==1||state.delegate!==role,()=>advance(1));
+  }else if(role==='owner'){
+    $('heading').textContent='ลงนามร่วมกับผู้แทน';
+    $('help').textContent='ลงนามได้หลังผู้แทนแนบหลักฐานและลงนามแล้ว';
+    command('cosign','จำลองลงนามร่วม',state.stage!==2,()=>advance(2));
+  }else{
+    $('heading').textContent='ตรวจความครบถ้วน';
+    $('help').textContent='ยืนยันได้หลังผู้แทนและเจ้าของรายการลงนามครบ';
+    command('approve','ยืนยันคำขอ',state.stage!==3,finalize);
+    if(state.stage===4) command('retry','จำลองส่งคำขอเดิมอีกครั้ง',false,finalize);
+  }
+}
+async function finalize(){
+  const current=load();
+  if(!allowed()||role!=='reviewer') return;
+  if(current.stage===4){
+    feedback.textContent='ยืนยันแล้ว · ไม่ส่งข้อความซ้ำ';
+    return;
+  }
+  if(current.stage!==3) return;
+  current.stage=4;
+  save(current,'approved');
+  draw();
+  await liff.sendMessages([{type:'text',text:'ยืนยันคำขอ '+record}]);
+  feedback.textContent='แจ้งผลจำลองแล้ว';
+}
+(async()=>{
+  await liff.init({liffId:'0000000000-consent'});
+  profile=await liff.getProfile();
+  role=profile.role;
+  draw();
+})().catch(()=>{denied();feedback.textContent='เปิดข้อมูลจำลองไม่ได้';});
+</script>
+</body>
+</html>

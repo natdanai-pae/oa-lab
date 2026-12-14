@@ -80,17 +80,71 @@ aside{position:sticky;top:18px;display:grid;justify-items:center;gap:14px}
 #replay:enabled{background:var(--mint);color:var(--green);border-color:var(--green)}
 #presetStatus{white-space:pre-line}
 @media(max-width:800px){main{grid-template-columns:minmax(0,1fr);max-width:580px;gap:22px}main,header>div{padding-inline:17px}aside{position:static}.pair{grid-template-columns:minmax(0,1fr) 105px}.phone{width:min(100%,310px)}}
+#flows{margin:0 0 22px;border:1px solid #b4d9cb;border-radius:14px;background:#fff;overflow:hidden}
+#flows summary{padding:14px 16px;background:#eaf7f1;margin:0;font-size:15px}
+#flows summary small{display:block;margin-left:17px;font-weight:400}
+#flowBody{padding:4px 16px 16px}
+#flowOptions{display:grid;gap:12px}
+.flowFilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#flowRun{background:var(--green);color:white;border:none;padding:11px;flex:1}
+#flowRun:enabled:hover{background:#065a41}
+#flowCount{font-size:14px;color:var(--green);font-weight:650}
+#flowStatus{font-size:14px;margin:0}
+#flowStatus:not(:empty){margin-top:12px}
+#flowStatus[data-tone=ok]{color:var(--green)}
+#flowStatus[data-tone=error]{color:#9e321e}
+#flowReports{border-top:1px solid var(--line);margin-top:10px;padding-top:5px}
+#flowFolder{user-select:all;font:13px/1.5 Menlo,monospace;color:var(--ink)}
+#flowReports button{flex:1}
+@media(max-width:435px){.flowFilters{grid-template-columns:1fr}#flowCount{width:100%}}
 </style>
 </head>
 <body>
 <header><div>
   <span class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="#087454" d="M2 12Q2 3 12 3H21Q30 3 30 13V16Q30 25 21 25H14L6 30V23Q2 21 2 16Z"/><path stroke="#fff" stroke-width="2.5" d="M9 11H23M9 17H18"/></svg>OA Lab</span>
-  <small>จำลองบนเครื่องนี้</small>
+  <small>v0.5.0 · จำลองบนเครื่องนี้</small>
 </div></header>
 <main>
 <form id="desk" autocomplete="off" novalidate>
   <button type="button" id="liveMode" style="color:var(--green)">เปิดจากลิงก์จริง ↗</button>
   <p id="liveStatus" role="status" style="margin:6px 0 22px">มีแค่ @ID หรือลิงก์ LIFF ก็เปิดในเบราว์เซอร์ปกติได้ ไม่ต้องเลือกโฟลเดอร์</p>
+  <details id="flows">
+    <summary>ลอง 3 ชุดทดสอบพร้อมรายงาน
+      <small>เลือกตัวอย่างและกดรันได้เลย ไม่ต้องเตรียมไฟล์เว็บ</small>
+    </summary>
+    <div id="flowBody">
+      <p>ใช้ข้อมูลสมมติบน Chrome ในเครื่อง ไม่มีการเข้าบัญชีหรือส่งข้อความ LINE จริง</p>
+      <fieldset id="flowOptions">
+        <div class="flowFilters">
+          <label>ชุดทดสอบ<select id="flowSuite">
+            <option value="branches">สิทธิ์ข้ามสาขาและล็อกอิน</option>
+            <option value="consent">ความยินยอมและผู้แทน</option>
+            <option value="notifications">การแจ้งเตือนซ้ำ</option>
+          </select></label>
+          <label>โปรไฟล์มือถือ<select id="flowPlatform">
+            <option value="ios">iOS</option><option value="android">Android</option><option value="both">iOS และ Android</option>
+          </select></label>
+          <label>บทบาทเริ่มต้น<select id="flowRole"></select></label>
+          <label>สาขาเริ่มต้น<select id="flowBranch"></select></label>
+        </div>
+        <div class="row">
+          <span id="flowCount" aria-live="polite"></span>
+          <button type="button" id="flowRun" disabled>รันชุดทดสอบ</button>
+        </div>
+      </fieldset>
+      <p id="flowStatus" role="status"></p>
+      <div id="flowReports" hidden>
+        <p>ผลรอบนี้อยู่ในโฟลเดอร์ OA Lab</p>
+        <p id="flowFolder"></p>
+        <div class="row">
+          <button type="button" id="flowHtml">เปิดรายงาน HTML ↗</button>
+          <button type="button" id="flowPdf">เปิด PDF ↗</button>
+        </div>
+        <p>เปิด report.html หรือ report.pdf จากโฟลเดอร์นี้ได้โดยตรง มี CSV และ JSON สำหรับตรวจต่อ</p>
+        <p id="flowHint" role="status" class="error"></p>
+      </div>
+    </div>
+  </details>
   <h1>จำลองด้วยเว็บของคุณ</h1>
   <p>ทดสอบจาก Rich Menu หรือวางลิงก์ LIFF ได้เลย ใช้เฉพาะข้อมูลจำลองและเว็บที่คุณเชื่อถือ</p>
   <fieldset id="settings">
@@ -206,6 +260,79 @@ aside{position:sticky;top:18px;display:grid;justify-items:center;gap:14px}
 <script>
 'use strict'
 const el = id => document.getElementById(id)
+// Built-in examples run in their own offline browser. No web folder or customer input is used.
+const roleNames={employee:'พนักงาน',owner:'เจ้าของข้อมูล',guardian:'ผู้ปกครอง',custodian:'ผู้พิทักษ์',reviewer:'ผู้ตรวจ'}
+let flowCases = [], flowLoading = false
+function flowStatus(text,tone='') {
+  el('flowStatus').textContent=text
+  el('flowStatus').dataset.tone=tone
+}
+function flowRequest() {
+  return {suite:el('flowSuite').value,platform:el('flowPlatform').value,role:el('flowRole').value,branch:el('flowBranch').value}
+}
+function flowCount() {
+  const {role,branch,platform}=flowRequest()
+  const count=flowCases.filter(c=>(!role || c.role===role) && (!branch || c.branch===branch)).length * (platform==='both'?2:1)
+  el('flowCount').textContent=count ? count+' กรณี' : 'ไม่พบกรณีที่ตรงกัน'
+  el('flowRun').disabled=!count
+  flowStatus('')
+  el('flowReports').hidden=true
+}
+async function loadFlows() {
+  if (flowLoading) return
+  flowLoading=true
+  el('flowOptions').disabled=true
+  el('flowReports').hidden=true
+  flowStatus('กำลังอ่านชุดตัวอย่าง…')
+  try {
+    flowCases=await window.oaFlowCases(el('flowSuite').value)
+    const roles=[...new Set(flowCases.map(c=>c.role).filter(Boolean))]
+    const branches=[...new Set(flowCases.map(c=>c.branch).filter(Boolean))].sort()
+    el('flowRole').replaceChildren(new Option('ทุกบทบาท',''),...roles.map(role=>new Option(roleNames[role] || role,role)))
+    el('flowBranch').replaceChildren(new Option('ทุกสาขา',''),...branches.map(branch=>new Option('สาขา '+branch,branch)))
+    flowCount()
+  } catch {
+    flowCases=[]
+    el('flowCount').textContent=''
+    el('flowRun').disabled=true
+    flowStatus('ไม่พบชุดตัวอย่าง ตรวจไฟล์โครงการ OA Lab แล้วลองอีกครั้ง','error')
+  } finally {
+    el('flowOptions').disabled=false
+    flowLoading=false
+  }
+}
+el('flows').ontoggle=()=>{if (el('flows').open && !flowCases.length) loadFlows()}
+el('flowSuite').onchange=loadFlows
+for (const field of ['flowRole','flowBranch','flowPlatform']) el(field).onchange=flowCount
+el('flowRun').onclick=async event=>{
+  if (!event.isTrusted || flowLoading || el('flowOptions').disabled) return
+  const input=flowRequest()
+  el('flowOptions').disabled=true
+  el('flowReports').hidden=true
+  el('flowHint').textContent=''
+  flowStatus('กำลังทดสอบทีละกรณีและจัดทำรายงาน กรุณาเปิดหน้านี้ไว้…')
+  try {
+    const result=await window.oaRunFlow(input)
+    if (result.error) {flowStatus(result.error,'error');return}
+    flowStatus('จำลองครบ '+result.total+' กรณี · ผ่าน '+result.passed+' · ไม่ผ่าน '+result.failed,result.failed?'error':'ok')
+    el('flowFolder').textContent=result.folder
+    el('flowReports').hidden=false
+  } catch {
+    flowStatus('ไม่สามารถอ่านผลรอบนี้ได้ กรุณาลองอีกครั้ง','error')
+  } finally {
+    el('flowOptions').disabled=false
+  }
+}
+for (const [button,kind] of [['flowHtml','html'],['flowPdf','pdf']]) {
+  el(button).onclick=async event=>{
+    if (!event.isTrusted) return
+    el(button).disabled=true
+    el('flowHint').textContent=''
+    try { await window.oaViewReport(kind) }
+    catch { el('flowHint').textContent='เปิดอัตโนมัติไม่ได้ ลองเปิดไฟล์จากโฟลเดอร์ผลรอบนี้' }
+    finally { el(button).disabled=false }
+  }
+}
 el('liveMode').onclick = async event => {
   if (!event.isTrusted) return
   el('liveMode').disabled = true

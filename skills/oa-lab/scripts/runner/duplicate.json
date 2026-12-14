@@ -1,0 +1,13 @@
+{
+  "platforms":["ios"],
+  "projects":[{
+    "id":"intentional-duplicate", "dir":"notifications", "liffId":"0000000000-notify",
+    "menu":{"label":"กรณีจงใจให้ตก","uri":"https://liff.line.me/0000000000-notify/duplicate"},
+    "users":[{"id":"staff-a","displayName":"เจ้าหน้าที่ A","role":"employee","branch":"A"}],
+    "steps":[
+      {"action":"click","selector":"#send"},
+      {"action":"expectText","selector":"#count","value":"2"},
+      {"action":"expectSent","value":"รายงานสาขา A"}
+    ]
+  }]
+}

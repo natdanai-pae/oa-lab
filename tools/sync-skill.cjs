@@ -15,6 +15,8 @@ function put(file,data) {
 }
 for (const name of [
  'runner/run.cjs','runner/report.cjs','runner/compare.cjs','runner/offline.cjs',
+ 'runner/scenario.cjs','runner/select.cjs','runner/branch/index.html','runner/consent/index.html',
+ 'runner/notifications/index.html','runner/branches.json','runner/consent.json','runner/notifications.json','runner/duplicate.json',
  'runner/sample.json','runner/appointment/index.html','runner/membership/index.html',
  'connect/replay.cjs','connect/record.cjs'
 ]) put('scripts/'+name,fs.readFileSync(path.join(root,name)));

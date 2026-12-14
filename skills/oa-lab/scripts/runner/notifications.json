@@ -1,0 +1,43 @@
+{
+  "platforms":["ios"],
+  "projects":[
+    {
+      "id":"notice-once", "dir":"notifications", "liffId":"0000000000-notify",
+      "menu":{"label":"ตรวจการส่ง","uri":"https://liff.line.me/0000000000-notify/delivery"},
+      "users":[{"id":"staff-a","displayName":"เจ้าหน้าที่ A","role":"employee","branch":"A"}],
+      "steps":[
+        {"action":"checkpoint","value":"notice-01"},
+        {"action":"attempt","value":"first"},
+        {"action":"click","selector":"#send"},
+        {"action":"expectText","selector":"#state","value":"ส่งรายการ 01 แล้ว"},
+        {"action":"attempt","value":"retry"},
+        {"action":"click","selector":"#retry"},
+        {"action":"expectText","selector":"#state","value":"ข้ามรายการเดิม"},
+        {"action":"reload"},
+        {"action":"attempt","value":"retry-after-reload"},
+        {"action":"click","selector":"#retry"},
+        {"action":"expectText","selector":"#count","value":"1"},
+        {"action":"expectSentCount","value":"รายงานสาขา A","count":1,"recipient":"staff-a","eventId":"notice-01"},
+        {"action":"expectSentCount","unit":"calls","count":1},
+        {"action":"expectSentCount","attempt":"first","count":1},
+        {"action":"expectSentCount","attempt":"retry","count":0},
+        {"action":"expectSentCount","attempt":"retry-after-reload","count":0},
+        {"action":"checkpoint","value":"notice-02"},
+        {"action":"click","selector":"#next"},
+        {"action":"expectText","selector":"#count","value":"2"},
+        {"action":"expectSent","value":"รายงานสาขา A"},
+        {"action":"expectSentCount","eventId":"notice-01","count":1}
+      ]
+    },
+    {
+      "id":"notice-denied", "dir":"notifications", "liffId":"0000000000-notify",
+      "menu":{"label":"ตรวจสิทธิ์รับข้อความ","uri":"https://liff.line.me/0000000000-notify/delivery"},
+      "users":[{"id":"staff-b","displayName":"เจ้าหน้าที่ B","role":"employee","branch":"B"}],
+      "steps":[
+        {"action":"click","selector":"#send"},
+        {"action":"expectText","selector":"#state","value":"ข้ามเพราะต่างสาขา"},
+        {"action":"expectSentCount","count":0}
+      ]
+    }
+  ]
+}

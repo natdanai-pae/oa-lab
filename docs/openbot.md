@@ -1,4 +1,4 @@
-# สั่ง OpenBot ทดสอบ OA Lab 0.4.0
+# สั่ง OpenBot ทดสอบ OA Lab 0.5.0
 
 ใช้ได้ 3 แบบตามของที่มี
 
@@ -13,10 +13,10 @@
 1. ใน OpenBot Desktop เปิด **Marketplace → Skills** แล้ววางลิงก์นี้ในช่องค้นหา
 
    ```text
-   https://github.com/natdanai-pae/oa-lab/tree/v0.4.0/skills/oa-lab
+   https://github.com/natdanai-pae/oa-lab/tree/v0.5.0/skills/oa-lab
    ```
 
-2. ตรวจรุ่นและไฟล์ของ **oa-lab** แล้วเลือก **Add to agents** เฉพาะ Agent ที่ต้องการ เอกสารนี้อ้างอิง [ตัวอ่าน GitHub ของ OpenBot Desktop 0.88.0](https://github.com/nightly-labs/openbot/blob/v0.88.0/src/main/github-skill-source.ts) การเพิ่มจาก GitHub โดยตรงแยกจากการขึ้นรายการสาธารณะของ Marketplace หาก GitHub จำกัดคำขอ ให้ลองภายหลัง หรือดาวน์โหลด [ชุด Skill](https://github.com/natdanai-pae/oa-lab/releases/download/v0.4.0/oa-lab-openbot.zip) มาใช้จากโฟลเดอร์ที่แตกไฟล์
+2. ตรวจรุ่นและไฟล์ของ **oa-lab** แล้วเลือก **Add to agents** เฉพาะ Agent ที่ต้องการ เอกสารนี้อ้างอิง [ตัวอ่าน GitHub ของ OpenBot Desktop 0.88.0](https://github.com/nightly-labs/openbot/blob/v0.88.0/src/main/github-skill-source.ts) การเพิ่มจาก GitHub โดยตรงแยกจากการขึ้นรายการสาธารณะของ Marketplace หาก GitHub จำกัดคำขอ ให้ลองภายหลัง หรือดาวน์โหลด [ชุด Skill](https://github.com/natdanai-pae/oa-lab/releases/download/v0.5.0/oa-lab-openbot.zip) มาใช้จากโฟลเดอร์ที่แตกไฟล์
 3. ให้ Agent ใช้พื้นที่ QA ที่เชื่อถือได้และมีสิทธิ์รันคำสั่งกับเขียนรายงาน ตรวจ `node --version` ใช้ Node.js 22 ขึ้นไป คำสั่งเตรียมลิงก์ใช้เพียง Node.js ส่วนการสั่ง Chrome ทดสอบต้องมี Google Chrome, Playwright 1.66.0 และฟอนต์ไทยสำหรับ PDF เช่น Noto Sans Thai
 4. ถ้าใช้โครงการเต็ม รัน `npm ci` ที่โฟลเดอร์หลักครั้งเดียว แล้วใช้คำสั่งด้านล่างได้ทันที ถ้าใช้เฉพาะ Skill ให้ติดตั้ง Playwright แยกในพื้นที่งานของ Agent ครั้งแรกด้วยคำสั่งนี้
 
@@ -39,6 +39,18 @@
 > ใช้ oa-lab ทดสอบเว็บ qa/web ตาม qa/recording.json สรุปขั้นที่พลาดและไฟล์ภาพ ถ้ารันไม่ได้ให้บอกสาเหตุ
 
 > ใช้ oa-lab เตรียม HTML กับ QR ให้ @linedevelopers และ https://liff.line.me/1656508316-k7jNojXm ยังไม่ต้องเปิดปลายทาง
+
+## เลือกบทบาทหรือสาขา
+
+ตัวอย่างคำขอ “ให้ oa-lab รันชุดสาธิตสาขา B ทั้งสองโปรไฟล์ แล้วแยกผลรายกรณี” ใช้คำสั่งแรกด้านล่าง ถ้าใช้เว็บ QA ของคุณให้ระบุไฟล์ชุดทดสอบแทนชุดสาธิต
+
+```sh
+npm run bot -- --flow branches --role employee --branch B --platform both --out oa-run-branch
+npm run bot -- --flow consent --role custodian --branch A --out oa-run-sign
+npm run bot -- --flow notifications --out oa-run-send
+```
+
+ตัวกรองเลือกผู้เริ่มงาน ผู้ร่วมลงนามยังอยู่ครบ ดู [รูปแบบชุดทดสอบ](flows.md) และ [การเลือก WebKit](diagnostics.md) ผลรันในเครื่องยืนยันเฉพาะคำสั่ง CLI และเว็บจำลอง ต้องตรวจการเรียกผ่าน Agent และการส่งจริงแยกกัน
 
 ## ลองคำสั่งโดยตรงจาก ZIP โครงการ
 

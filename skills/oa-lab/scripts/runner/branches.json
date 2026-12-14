@@ -1,0 +1,359 @@
+{
+  "platforms": ["ios"],
+  "projects": [
+    {
+      "id": "branch-a-to-a-active",
+      "dir": "branch",
+      "identityId": "branch",
+      "liffId": "0000000000-branch",
+      "menu": {"label":"รายงานสาขา A","uri":"https://liff.line.me/0000000000-branch/report?branch=A&day=2026-01-02#picture"},
+      "users": [{"id":"employee-a","displayName":"พนักงาน A","role":"employee","branch":"A"}],
+      "loggedIn": true,
+      "fixtures": [
+        {"path":"/api/report?branch=A","when":{"role":"employee","branch":"A","user":"employee-a"},"json":{"branch":"A","percent":68}},
+        {"path":"/api/photos/A","when":{"role":"employee","branch":"A","user":"employee-a"},"json":{"label":"TANK A"}},
+        {"path":"/api/report?branch=A","when":{"role":"employee","branch":"B","user":"employee-b"},"status":403,"json":{"error":"denied"}}
+      ],
+      "steps": [
+        {"action":"expectText","selector":"#status","value":"เปิดรายงานแล้ว"},
+        {"action":"expectURL","value":"/report?branch=A&day=2026-01-02#picture"},
+        {"action":"expectLoggedIn","value":true},
+        {"action":"expectText","selector":"#viewer","value":"พนักงาน A · สาขา A"},
+        {"action":"expectAPI","method":"GET","status":200,"value":"/api/report?branch=A"},
+        {"action":"expectText","selector":"#reading","value":"ถัง A · 68%"},
+        {"action":"expectVisible","selector":"#photo img"},
+        {"action":"expectAPI","method":"GET","status":200,"value":"/api/photos/A"}
+      ]
+    },
+    {
+      "id": "branch-a-to-a-login",
+      "dir": "branch",
+      "identityId": "branch",
+      "liffId": "0000000000-branch",
+      "menu": {"label":"รายงานสาขา A","uri":"https://liff.line.me/0000000000-branch/report?branch=A&day=2026-01-02#picture"},
+      "users": [{"id":"employee-a","displayName":"พนักงาน A","role":"employee","branch":"A"}],
+      "loggedIn": false,
+      "fixtures": [
+        {"path":"/api/report?branch=A","when":{"role":"employee","branch":"A","user":"employee-a"},"json":{"branch":"A","percent":68}},
+        {"path":"/api/photos/A","when":{"role":"employee","branch":"A","user":"employee-a"},"json":{"label":"TANK A"}},
+        {"path":"/api/report?branch=A","when":{"role":"employee","branch":"B","user":"employee-b"},"status":403,"json":{"error":"denied"}}
+      ],
+      "steps": [
+        {"action":"expectText","selector":"#status","value":"กรุณาเข้าสู่ระบบ"},
+        {"action":"expectLoggedIn","value":false},
+        {"action":"expectHidden","selector":"#report"},
+        {"action":"expectAbsentText","value":"ถัง A · 68%"},
+        {"action":"expectNoRequest","value":"/api/report?branch=A"},
+        {"action":"checkpoint","value":"login"},
+        {"action":"click","selector":"#login"},
+        {"action":"expectText","selector":"#status","value":"เปิดรายงานแล้ว"},
+        {"action":"expectURL","value":"/report?branch=A&day=2026-01-02#picture"},
+        {"action":"expectLoggedIn","value":true},
+        {"action":"expectText","selector":"#viewer","value":"พนักงาน A · สาขา A"},
+        {"action":"expectAPI","method":"GET","status":200,"value":"/api/report?branch=A"},
+        {"action":"expectText","selector":"#reading","value":"ถัง A · 68%"},
+        {"action":"expectVisible","selector":"#photo img"},
+        {"action":"expectAPI","method":"GET","status":200,"value":"/api/photos/A"}
+      ]
+    },
+    {
+      "id": "branch-a-to-b-active",
+      "dir": "branch",
+      "identityId": "branch",
+      "liffId": "0000000000-branch",
+      "menu": {"label":"รายงานสาขา B","uri":"https://liff.line.me/0000000000-branch/report?branch=B&day=2026-01-02#picture"},
+      "users": [{"id":"employee-a","displayName":"พนักงาน A","role":"employee","branch":"A"}],
+      "loggedIn": true,
+      "fixtures": [
+        {"path":"/api/report?branch=B","when":{"role":"employee","branch":"A","user":"employee-a"},"status":403,"json":{"error":"denied"}},
+        {"path":"/api/report?branch=B","when":{"role":"employee","branch":"B","user":"employee-b"},"json":{"branch":"B","percent":42}},
+        {"path":"/api/photos/B","when":{"role":"employee","branch":"B","user":"employee-b"},"json":{"label":"TANK B"}}
+      ],
+      "steps": [
+        {"action":"expectText","selector":"#status","value":"ไม่มีสิทธิ์ดูรายงานนี้"},
+        {"action":"expectURL","value":"/report?branch=B&day=2026-01-02#picture"},
+        {"action":"expectLoggedIn","value":true},
+        {"action":"expectText","selector":"#viewer","value":"พนักงาน A · สาขา A"},
+        {"action":"expectAPI","method":"GET","status":403,"value":"/api/report?branch=B"},
+        {"action":"expectHidden","selector":"#report"},
+        {"action":"expectAbsentText","value":"ถัง B · 42%"},
+        {"action":"expectHidden","selector":"#photo img"},
+        {"action":"expectNoRequest","value":"/api/photos/B"}
+      ]
+    },
+    {
+      "id": "branch-a-to-b-login",
+      "dir": "branch",
+      "identityId": "branch",
+      "liffId": "0000000000-branch",
+      "menu": {"label":"รายงานสาขา B","uri":"https://liff.line.me/0000000000-branch/report?branch=B&day=2026-01-02#picture"},
+      "users": [{"id":"employee-a","displayName":"พนักงาน A","role":"employee","branch":"A"}],
+      "loggedIn": false,
+      "fixtures": [
+        {"path":"/api/report?branch=B","when":{"role":"employee","branch":"A","user":"employee-a"},"status":403,"json":{"error":"denied"}},
+        {"path":"/api/report?branch=B","when":{"role":"employee","branch":"B","user":"employee-b"},"json":{"branch":"B","percent":42}},
+        {"path":"/api/photos/B","when":{"role":"employee","branch":"B","user":"employee-b"},"json":{"label":"TANK B"}}
+      ],
+      "steps": [
+        {"action":"expectText","selector":"#status","value":"กรุณาเข้าสู่ระบบ"},
+        {"action":"expectLoggedIn","value":false},
+        {"action":"expectHidden","selector":"#report"},
+        {"action":"expectAbsentText","value":"ถัง B · 42%"},
+        {"action":"expectNoRequest","value":"/api/report?branch=B"},
+        {"action":"checkpoint","value":"login"},
+        {"action":"click","selector":"#login"},
+        {"action":"expectText","selector":"#status","value":"ไม่มีสิทธิ์ดูรายงานนี้"},
+        {"action":"expectURL","value":"/report?branch=B&day=2026-01-02#picture"},
+        {"action":"expectLoggedIn","value":true},
+        {"action":"expectText","selector":"#viewer","value":"พนักงาน A · สาขา A"},
+        {"action":"expectAPI","method":"GET","status":403,"value":"/api/report?branch=B"},
+        {"action":"expectHidden","selector":"#report"},
+        {"action":"expectAbsentText","value":"ถัง B · 42%"},
+        {"action":"expectHidden","selector":"#photo img"},
+        {"action":"expectNoRequest","value":"/api/photos/B"}
+      ]
+    },
+    {
+      "id": "branch-b-to-a-active",
+      "dir": "branch",
+      "identityId": "branch",
+      "liffId": "0000000000-branch",
+      "menu": {"label":"รายงานสาขา A","uri":"https://liff.line.me/0000000000-branch/report?branch=A&day=2026-01-02#picture"},
+      "users": [{"id":"employee-b","displayName":"พนักงาน B","role":"employee","branch":"B"}],
+      "loggedIn": true,
+      "fixtures": [
+        {"path":"/api/report?branch=A","when":{"role":"employee","branch":"A","user":"employee-a"},"json":{"branch":"A","percent":68}},
+        {"path":"/api/photos/A","when":{"role":"employee","branch":"A","user":"employee-a"},"json":{"label":"TANK A"}},
+        {"path":"/api/report?branch=A","when":{"role":"employee","branch":"B","user":"employee-b"},"status":403,"json":{"error":"denied"}}
+      ],
+      "steps": [
+        {"action":"expectText","selector":"#status","value":"ไม่มีสิทธิ์ดูรายงานนี้"},
+        {"action":"expectURL","value":"/report?branch=A&day=2026-01-02#picture"},
+        {"action":"expectLoggedIn","value":true},
+        {"action":"expectText","selector":"#viewer","value":"พนักงาน B · สาขา B"},
+        {"action":"expectAPI","method":"GET","status":403,"value":"/api/report?branch=A"},
+        {"action":"expectHidden","selector":"#report"},
+        {"action":"expectAbsentText","value":"ถัง A · 68%"},
+        {"action":"expectHidden","selector":"#photo img"},
+        {"action":"expectNoRequest","value":"/api/photos/A"}
+      ]
+    },
+    {
+      "id": "branch-b-to-a-login",
+      "dir": "branch",
+      "identityId": "branch",
+      "liffId": "0000000000-branch",
+      "menu": {"label":"รายงานสาขา A","uri":"https://liff.line.me/0000000000-branch/report?branch=A&day=2026-01-02#picture"},
+      "users": [{"id":"employee-b","displayName":"พนักงาน B","role":"employee","branch":"B"}],
+      "loggedIn": false,
+      "fixtures": [
+        {"path":"/api/report?branch=A","when":{"role":"employee","branch":"A","user":"employee-a"},"json":{"branch":"A","percent":68}},
+        {"path":"/api/photos/A","when":{"role":"employee","branch":"A","user":"employee-a"},"json":{"label":"TANK A"}},
+        {"path":"/api/report?branch=A","when":{"role":"employee","branch":"B","user":"employee-b"},"status":403,"json":{"error":"denied"}}
+      ],
+      "steps": [
+        {"action":"expectText","selector":"#status","value":"กรุณาเข้าสู่ระบบ"},
+        {"action":"expectLoggedIn","value":false},
+        {"action":"expectHidden","selector":"#report"},
+        {"action":"expectAbsentText","value":"ถัง A · 68%"},
+        {"action":"expectNoRequest","value":"/api/report?branch=A"},
+        {"action":"checkpoint","value":"login"},
+        {"action":"click","selector":"#login"},
+        {"action":"expectText","selector":"#status","value":"ไม่มีสิทธิ์ดูรายงานนี้"},
+        {"action":"expectURL","value":"/report?branch=A&day=2026-01-02#picture"},
+        {"action":"expectLoggedIn","value":true},
+        {"action":"expectText","selector":"#viewer","value":"พนักงาน B · สาขา B"},
+        {"action":"expectAPI","method":"GET","status":403,"value":"/api/report?branch=A"},
+        {"action":"expectHidden","selector":"#report"},
+        {"action":"expectAbsentText","value":"ถัง A · 68%"},
+        {"action":"expectHidden","selector":"#photo img"},
+        {"action":"expectNoRequest","value":"/api/photos/A"}
+      ]
+    },
+    {
+      "id": "branch-b-to-b-active",
+      "dir": "branch",
+      "identityId": "branch",
+      "liffId": "0000000000-branch",
+      "menu": {"label":"รายงานสาขา B","uri":"https://liff.line.me/0000000000-branch/report?branch=B&day=2026-01-02#picture"},
+      "users": [{"id":"employee-b","displayName":"พนักงาน B","role":"employee","branch":"B"}],
+      "loggedIn": true,
+      "fixtures": [
+        {"path":"/api/report?branch=B","when":{"role":"employee","branch":"A","user":"employee-a"},"status":403,"json":{"error":"denied"}},
+        {"path":"/api/report?branch=B","when":{"role":"employee","branch":"B","user":"employee-b"},"json":{"branch":"B","percent":42}},
+        {"path":"/api/photos/B","when":{"role":"employee","branch":"B","user":"employee-b"},"json":{"label":"TANK B"}}
+      ],
+      "steps": [
+        {"action":"expectText","selector":"#status","value":"เปิดรายงานแล้ว"},
+        {"action":"expectURL","value":"/report?branch=B&day=2026-01-02#picture"},
+        {"action":"expectLoggedIn","value":true},
+        {"action":"expectText","selector":"#viewer","value":"พนักงาน B · สาขา B"},
+        {"action":"expectAPI","method":"GET","status":200,"value":"/api/report?branch=B"},
+        {"action":"expectText","selector":"#reading","value":"ถัง B · 42%"},
+        {"action":"expectVisible","selector":"#photo img"},
+        {"action":"expectAPI","method":"GET","status":200,"value":"/api/photos/B"}
+      ]
+    },
+    {
+      "id": "branch-b-to-b-login",
+      "dir": "branch",
+      "identityId": "branch",
+      "liffId": "0000000000-branch",
+      "menu": {"label":"รายงานสาขา B","uri":"https://liff.line.me/0000000000-branch/report?branch=B&day=2026-01-02#picture"},
+      "users": [{"id":"employee-b","displayName":"พนักงาน B","role":"employee","branch":"B"}],
+      "loggedIn": false,
+      "fixtures": [
+        {"path":"/api/report?branch=B","when":{"role":"employee","branch":"A","user":"employee-a"},"status":403,"json":{"error":"denied"}},
+        {"path":"/api/report?branch=B","when":{"role":"employee","branch":"B","user":"employee-b"},"json":{"branch":"B","percent":42}},
+        {"path":"/api/photos/B","when":{"role":"employee","branch":"B","user":"employee-b"},"json":{"label":"TANK B"}}
+      ],
+      "steps": [
+        {"action":"expectText","selector":"#status","value":"กรุณาเข้าสู่ระบบ"},
+        {"action":"expectLoggedIn","value":false},
+        {"action":"expectHidden","selector":"#report"},
+        {"action":"expectAbsentText","value":"ถัง B · 42%"},
+        {"action":"expectNoRequest","value":"/api/report?branch=B"},
+        {"action":"checkpoint","value":"login"},
+        {"action":"click","selector":"#login"},
+        {"action":"expectText","selector":"#status","value":"เปิดรายงานแล้ว"},
+        {"action":"expectURL","value":"/report?branch=B&day=2026-01-02#picture"},
+        {"action":"expectLoggedIn","value":true},
+        {"action":"expectText","selector":"#viewer","value":"พนักงาน B · สาขา B"},
+        {"action":"expectAPI","method":"GET","status":200,"value":"/api/report?branch=B"},
+        {"action":"expectText","selector":"#reading","value":"ถัง B · 42%"},
+        {"action":"expectVisible","selector":"#photo img"},
+        {"action":"expectAPI","method":"GET","status":200,"value":"/api/photos/B"}
+      ]
+    },
+    {
+      "id": "branch-a-to-a-cancel",
+      "dir": "branch",
+      "identityId": "branch",
+      "liffId": "0000000000-branch",
+      "menu": {"label":"รายงานสาขา A","uri":"https://liff.line.me/0000000000-branch/report?branch=A&day=2026-01-02#picture"},
+      "users": [{"id":"employee-a","displayName":"พนักงาน A","role":"employee","branch":"A"}],
+      "loggedIn": false,
+      "loginOutcome": "cancel",
+      "fixtures": [
+        {"path":"/api/report?branch=A","when":{"role":"employee","branch":"A","user":"employee-a"},"json":{"branch":"A","percent":68}},
+        {"path":"/api/photos/A","when":{"role":"employee","branch":"A","user":"employee-a"},"json":{"label":"TANK A"}},
+        {"path":"/api/report?branch=A","when":{"role":"employee","branch":"B","user":"employee-b"},"status":403,"json":{"error":"denied"}}
+      ],
+      "steps": [
+        {"action":"expectText","selector":"#status","value":"กรุณาเข้าสู่ระบบ"},
+        {"action":"expectLoggedIn","value":false},
+        {"action":"expectHidden","selector":"#report"},
+        {"action":"expectAbsentText","value":"ถัง A · 68%"},
+        {"action":"expectNoRequest","value":"/api/report?branch=A"},
+        {"action":"checkpoint","value":"login"},
+        {"action":"click","selector":"#login"},
+        {"action":"expectText","selector":"#status","value":"ยกเลิกการเข้าสู่ระบบแล้ว"},
+        {"action":"expectLoggedIn","value":false},
+        {"action":"expectNoRequest","value":"/api/report?branch=A"},
+        {"action":"expectNoRequest","value":"/api/photos/A"},
+        {"action":"expectHidden","selector":"#report"}
+      ]
+    },
+    {
+      "id": "branch-a-to-a-expiry",
+      "dir": "branch",
+      "identityId": "branch",
+      "liffId": "0000000000-branch",
+      "menu": {"label":"รายงานสาขา A","uri":"https://liff.line.me/0000000000-branch/report?branch=A&day=2026-01-02#picture"},
+      "users": [{"id":"employee-a","displayName":"พนักงาน A","role":"employee","branch":"A"}],
+      "loggedIn": true,
+      "fixtures": [
+        {"path":"/api/report?branch=A","when":{"role":"employee","branch":"A","user":"employee-a"},"json":{"branch":"A","percent":68}},
+        {"path":"/api/photos/A","when":{"role":"employee","branch":"A","user":"employee-a"},"json":{"label":"TANK A"}},
+        {"path":"/api/report?branch=A","when":{"role":"employee","branch":"B","user":"employee-b"},"status":403,"json":{"error":"denied"}}
+      ],
+      "steps": [
+        {"action":"expectText","selector":"#status","value":"เปิดรายงานแล้ว"},
+        {"action":"expectURL","value":"/report?branch=A&day=2026-01-02#picture"},
+        {"action":"expectLoggedIn","value":true},
+        {"action":"expectText","selector":"#viewer","value":"พนักงาน A · สาขา A"},
+        {"action":"expectAPI","method":"GET","status":200,"value":"/api/report?branch=A"},
+        {"action":"expectText","selector":"#reading","value":"ถัง A · 68%"},
+        {"action":"expectVisible","selector":"#photo img"},
+        {"action":"expectAPI","method":"GET","status":200,"value":"/api/photos/A"},
+        {"action":"expireSession"},
+        {"action":"expectText","selector":"#status","value":"กรุณาเข้าสู่ระบบ"},
+        {"action":"expectLoggedIn","value":false},
+        {"action":"expectHidden","selector":"#report"},
+        {"action":"expectAbsentText","value":"ถัง A · 68%"},
+        {"action":"checkpoint","value":"login"},
+        {"action":"click","selector":"#login"},
+        {"action":"expectText","selector":"#status","value":"เปิดรายงานแล้ว"},
+        {"action":"expectURL","value":"/report?branch=A&day=2026-01-02#picture"},
+        {"action":"expectLoggedIn","value":true},
+        {"action":"expectText","selector":"#viewer","value":"พนักงาน A · สาขา A"},
+        {"action":"expectAPI","method":"GET","status":200,"value":"/api/report?branch=A"},
+        {"action":"expectText","selector":"#reading","value":"ถัง A · 68%"},
+        {"action":"expectVisible","selector":"#photo img"},
+        {"action":"expectAPI","method":"GET","status":200,"value":"/api/photos/A"}
+      ]
+    },
+    {
+      "id": "branch-a-to-a-switch",
+      "dir": "branch",
+      "identityId": "branch",
+      "liffId": "0000000000-branch",
+      "menu": {"label":"รายงานสาขา A","uri":"https://liff.line.me/0000000000-branch/report?branch=A&day=2026-01-02#picture"},
+      "users": [{"id":"employee-a","displayName":"พนักงาน A","role":"employee","branch":"A"}],
+      "loggedIn": true,
+      "actors": [{"id":"employee-b","displayName":"พนักงาน B","role":"employee","branch":"B"}],
+      "fixtures": [
+        {"path":"/api/report?branch=A","when":{"role":"employee","branch":"A","user":"employee-a"},"json":{"branch":"A","percent":68}},
+        {"path":"/api/photos/A","when":{"role":"employee","branch":"A","user":"employee-a"},"json":{"label":"TANK A"}},
+        {"path":"/api/report?branch=A","when":{"role":"employee","branch":"B","user":"employee-b"},"status":403,"json":{"error":"denied"}}
+      ],
+      "steps": [
+        {"action":"expectText","selector":"#status","value":"เปิดรายงานแล้ว"},
+        {"action":"expectURL","value":"/report?branch=A&day=2026-01-02#picture"},
+        {"action":"expectLoggedIn","value":true},
+        {"action":"expectText","selector":"#viewer","value":"พนักงาน A · สาขา A"},
+        {"action":"expectAPI","method":"GET","status":200,"value":"/api/report?branch=A"},
+        {"action":"expectText","selector":"#reading","value":"ถัง A · 68%"},
+        {"action":"expectVisible","selector":"#photo img"},
+        {"action":"expectAPI","method":"GET","status":200,"value":"/api/photos/A"},
+        {"action":"click","selector":"#full"},
+        {"action":"expectURL","value":"/picture?branch=A&day=2026-01-02"},
+        {"action":"expectText","selector":"#status","value":"เปิดรายงานแล้ว"},
+        {"action":"expectVisible","selector":"#photo img"},
+        {"action":"switchUser","value":"employee-b"},
+        {"action":"expectText","selector":"#status","value":"ไม่มีสิทธิ์ดูรายงานนี้"},
+        {"action":"expectURL","value":"/picture?branch=A&day=2026-01-02"},
+        {"action":"expectLoggedIn","value":true},
+        {"action":"expectText","selector":"#viewer","value":"พนักงาน B · สาขา B"},
+        {"action":"expectAPI","method":"GET","status":403,"value":"/api/report?branch=A"},
+        {"action":"expectHidden","selector":"#report"},
+        {"action":"expectHidden","selector":"#full"},
+        {"action":"expectAbsentText","value":"ถัง A · 68%"},
+        {"action":"expectHidden","selector":"#photo img"},
+        {"action":"expectNoRequest","value":"/api/photos/A"},
+        {"action":"back"},
+        {"action":"expectText","selector":"#status","value":"ไม่มีสิทธิ์ดูรายงานนี้"},
+        {"action":"expectURL","value":"/report?branch=A&day=2026-01-02#picture"},
+        {"action":"expectLoggedIn","value":true},
+        {"action":"expectText","selector":"#viewer","value":"พนักงาน B · สาขา B"},
+        {"action":"expectAPI","method":"GET","status":403,"value":"/api/report?branch=A"},
+        {"action":"expectHidden","selector":"#report"},
+        {"action":"expectHidden","selector":"#full"},
+        {"action":"expectAbsentText","value":"ถัง A · 68%"},
+        {"action":"expectHidden","selector":"#photo img"},
+        {"action":"expectNoRequest","value":"/api/photos/A"},
+        {"action":"reload"},
+        {"action":"expectText","selector":"#status","value":"ไม่มีสิทธิ์ดูรายงานนี้"},
+        {"action":"expectURL","value":"/report?branch=A&day=2026-01-02#picture"},
+        {"action":"expectLoggedIn","value":true},
+        {"action":"expectText","selector":"#viewer","value":"พนักงาน B · สาขา B"},
+        {"action":"expectAPI","method":"GET","status":403,"value":"/api/report?branch=A"},
+        {"action":"expectHidden","selector":"#report"},
+        {"action":"expectHidden","selector":"#full"},
+        {"action":"expectAbsentText","value":"ถัง A · 68%"},
+        {"action":"expectHidden","selector":"#photo img"},
+        {"action":"expectNoRequest","value":"/api/photos/A"}
+      ]
+    }
+  ]
+}

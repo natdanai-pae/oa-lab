@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>รายงานสาขา · OA Lab</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf3f2;color:#123444;font:16px/1.55 system-ui,sans-serif}
+header{padding:24px 22px 58px;background:#103545;color:white}
+small{font-size:13px;color:#b5ebe1}
+h1{font-size:26px;line-height:1.25;margin:8px 0}
+main{max-width:460px;margin:-38px auto 24px;padding:0 16px}
+article{padding:22px;background:white;border-radius:18px;box-shadow:0 4px 14px #10354512}
+#viewer{color:#486678;font-size:14px}
+#status{font-weight:650;font-size:20px;margin:16px 0}
+#status[data-denied]{color:#972d17}
+button{font:inherit;font-weight:bold;width:100%;background:#076c56;color:white;padding:12px;border:none;border-radius:12px}
+#reading{display:block;font-size:30px;font-weight:700;color:#005348}
+img{display:block;width:100%;margin-top:14px;border-radius:10px}
+footer{margin:16px 8px;color:#496474;font-size:14px}
+</style>
+<header><small>OA LAB · ทดสอบสิทธิ์ข้ามสาขา</small><h1>รายงานถังประจำวัน</h1></header>
+<main>
+  <article>
+    <div id="viewer">กำลังตรวจบัญชี</div>
+    <p role="status" id="status">กำลังตรวจสิทธิ์</p>
+    <button hidden id="login">เข้าสู่ระบบจำลอง</button>
+    <section id="report" hidden><output id="reading"></output><div id="photo"></div><a id="full" hidden>เปิดภาพเต็ม</a></section>
+  </article>
+  <footer>ข้อมูลและภาพสมมติสำหรับทดสอบในเครื่อง</footer>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const statusLine=byId('status');
+async function displayReport(){
+  await liff.init({liffId:'0000000000-branch'});
+  if (!liff.isLoggedIn()) {
+    byId('viewer').textContent='ยังไม่ได้เข้าสู่ระบบ';
+    statusLine.textContent='กรุณาเข้าสู่ระบบ';
+    const login=byId('login');
+    login.hidden=false;
+    login.onclick=()=>{
+      if(liff.login({redirectUri:location.href})===false) statusLine.textContent='ยกเลิกการเข้าสู่ระบบแล้ว';
+    };
+    return;
+  }
+  const profile=await liff.getProfile();
+  byId('viewer').textContent=profile.displayName+' · สาขา '+profile.branch;
+  const params=new URLSearchParams(location.search);
+  const branch=params.get('branch');
+  if (!['A','B'].includes(branch)) throw Error('ไม่พบสาขาที่ระบุ');
+  const response=await fetch('/api/report?branch='+branch);
+  if (response.status===403) {
+    statusLine.dataset.denied='';
+    statusLine.textContent='ไม่มีสิทธิ์ดูรายงานนี้';
+    return;
+  }
+  if (!response.ok) throw Error('ไม่พบรายงาน');
+  const report=await response.json();
+  if (report.branch!==branch || ![42,68].includes(report.percent)) throw Error('ตรวจคำตอบจำลอง');
+  const photo=await fetch('/api/photos/'+branch);
+  if (!photo.ok) throw Error('ไม่พบภาพ');
+  const {label}=await photo.json();
+  if (label!=='TANK '+branch) throw Error('ภาพไม่ตรงสาขา');
+  const height=report.percent;
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 176">'+
+    '<rect width="320" height="176" fill="#E1F1EF"/><rect x="35" y="30" width="90" height="100" rx="8" fill="white" stroke="#467D80" stroke-width="4"/>'+
+    '<rect x="38" y="'+(128-height)+'" width="84" height="'+height+'" rx="5" fill="#0C8B78"/>'+
+    '<path d="M29 139h100M80 31V15h30" stroke="#467D80" stroke-width="6" fill="none"/>'+
+    '<text x="150" y="81" font-family="sans-serif" font-size="28" fill="#123444">'+label+'</text>'+
+    '<text x="151" y="106" font-family="sans-serif" font-size="13" fill="#315F67">SIMULATED</text></svg>';
+  const img=new Image();
+  img.alt='ภาพจำลองถัง '+branch;
+  img.src='data:image/svg+xml,'+encodeURIComponent(svg);
+  await img.decode();
+  byId('photo').replaceChildren(img);
+  byId('reading').textContent='ถัง '+branch+' · '+height+'%';
+  const full=byId('full');
+  if(location.pathname==='/report'){
+    img.style.width='48%';
+    full.href='/picture'+location.search;
+    full.hidden=false;
+  }
+  byId('report').hidden=false;
+  statusLine.textContent='เปิดรายงานแล้ว';
+}
+displayReport().catch(err=>{statusLine.textContent=err.message;throw err;});
+</script>
+</html>

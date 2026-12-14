@@ -1,12 +1,26 @@
-# OA Lab 0.4.0
+# OA Lab 0.5.0
 
 เครื่องมือโอเพนซอร์สสำหรับลองเปิด LINE OA และ LIFF จากลิงก์จริง หรือจำลองการกด Rich Menu และตรวจเว็บ QA หลายบัญชีในเครื่อง
 
 **[ดาวน์โหลด ZIP](https://github.com/natdanai-pae/oa-lab/archive/refs/heads/main.zip) · [วิธีใช้เว็บของคุณ](connect/README.md) · [ชุดต้นแบบ](starter/) · [MIT License](LICENSE)**
 
-**[ใช้กับ OpenBot](docs/openbot.md)** · [Skill บน GitHub](skills/oa-lab/) ให้ Agent กดตรวจลิงก์ เล่นซ้ำกับเว็บ QA เทียบผล และรายงานขั้นตอนที่ไม่ผ่าน · [ดู PDF ตัวอย่าง](https://github.com/natdanai-pae/oa-lab/releases/download/v0.4.0/OA-Lab-sample-report.pdf)
+**[ใช้กับ OpenBot](docs/openbot.md)** · [Skill บน GitHub](skills/oa-lab/) ให้ Agent กดตรวจลิงก์ เล่นซ้ำกับเว็บ QA เทียบผล และรายงานขั้นตอนที่ไม่ผ่าน · [ดู PDF ตัวอย่าง](https://github.com/natdanai-pae/oa-lab/releases/download/v0.5.0/OA-Lab-sample-report.pdf)
 
 [เริ่มต้น](#เริ่มจากงานที่ต้องการ) · [คู่มือ](GUIDE.md) · [ชุดทดสอบ](runner/README.md) · [OpenBot](docs/openbot.md)
+
+## ใหม่ใน 0.5.0
+
+ลองได้โดยไม่ต้องใช้บัญชี LINE หรือไฟล์เว็บของคุณ ติดตั้ง Node.js 22 ขึ้นไปและ Chrome เปิดโฟลเดอร์โครงการแล้วรัน `npm ci` และ `npm start` เลือก **ลอง 3 ชุดทดสอบพร้อมรายงาน** เลือกบทบาท สาขา และโปรไฟล์ แล้วกด **รันชุดทดสอบ**
+
+| ชุดตัวอย่าง | ตรวจอะไร | กรณีต่อโปรไฟล์ |
+|---|---|---:|
+| สาขาและล็อกอิน | กลับลิงก์เดิมหลังล็อกอิน ยกเลิก หมดเวลา สลับบัญชี ย้อนกลับแล้วไม่เห็นยอดหรือภาพของอีกสาขา | 11 |
+| ความยินยอม | ถอนเฉพาะกิจกรรม ผู้แทนต่างบทบาท เอกสารขาด และลำดับการยืนยัน | 7 |
+| แจ้งเตือน | นับข้อความและจำนวนครั้งที่เรียกส่ง ลองซ้ำแล้วไม่เพิ่ม คนต่างสาขาได้ศูนย์ | 2 |
+
+[วิธีใช้กับเว็บของคุณและตัวอย่างคำสั่ง](docs/flows.md) · [ทดสอบการแตะบน Chrome กับ WebKit และเปิดสองหน้าจอ](docs/diagnostics.md)
+
+ชุดทดสอบใช้ข้อมูลสมมติทั้งหมด การตรวจเว็บของคุณต้องมีเว็บ QA และคำตอบ API จำลอง ลิงก์อย่างเดียวใช้เปิดปลายทางและจดผลได้
 
 ## เริ่มจากงานที่ต้องการ
 
@@ -81,13 +95,13 @@ node runner/run.cjs local-library/suite.json
 | ปุ่ม ผู้ใช้ เส้นทางที่คาด และขั้นตอนคลิก | [starter/suite.json](starter/suite.json) |
 | ทดสอบโค้ดตอบแชตของคุณด้วยข้อความและ postback จากไฟล์ที่บันทึก | [ตัวแปลงเหตุการณ์และตัวอย่างฟังก์ชันตอบกลับ](starter/chat.cjs) · [วิธีใช้](starter/README.md) |
 | เว็บ LIFF พร้อมตัวอย่างข้อมูล API ในเครื่อง | [เว็บต้นแบบ](starter/web/index.html) และ [catalog.js](starter/web/catalog.js) |
-| เว็บที่ใช้ `import liff from '@line/liff'` | [วิธีตั้งค่า Vite สำหรับชุด QA](starter/README.md) และ [ตัวเชื่อม](starter/web/oa-liff.js) |
+| เว็บที่ใช้ `import liff from '@line/liff'` | [วิธีตั้งค่า Vite สำหรับชุด QA](connect/VITE.md) และ [ตัวเชื่อม](starter/web/oa-liff.js) |
 | เพิ่มคำสั่ง SDK หรือวิธีตรวจผล | [ตัวจำลองกลาง](runner/offline.cjs) และ [ตัวรัน](runner/run.cjs) |
 | สร้างรายงานรูปแบบอื่น | [report.cjs](runner/report.cjs) หรืออ่าน `report.json` |
 
 ## ตัวรันทำงานอย่างไร
 
-1. ตัวรันสร้างปุ่มจาก `menu.uri` ในไฟล์ทดสอบและแยกพื้นที่เก็บข้อมูลใน Chrome สำหรับแต่ละกรณี
+1. ตัวรันสร้างปุ่มจาก `menu.uri` ในไฟล์ทดสอบและแยกพื้นที่เก็บข้อมูลเบราว์เซอร์สำหรับแต่ละกรณี
 2. คลิกปุ่มแล้วเปิดไฟล์เว็บที่ build ไว้ในเครื่องผ่านที่อยู่จำลอง `https://app.invalid` ใส่ `window.liff` ให้หน้าเว็บเรียกข้อมูลผู้ใช้สมมติ
 3. Playwright กดตาม `steps` และตรวจเฉพาะสิ่งที่กำหนดไว้ ใช้ `expectURL` คู่กับการตรวจข้อความหรือสถานะของหน้าปลายทาง เพื่อจับกรณีที่ลิงก์ผิดแต่ยังเปิดเว็บได้
 4. เก็บภาพเมื่อเปิด หลังแต่ละขั้น และเมื่อจบ พร้อมบันทึกคำสั่ง เช่น `sendMessages` และ `closeWindow` ในรายงาน ตัวรันปิดการเชื่อมต่อภายนอก ผู้พัฒนาต้องเตรียมคำตอบจำลองของ API เอง
@@ -114,6 +128,7 @@ node tests/recorder.cjs
 node tests/projects.cjs
 node tests/reports.cjs
 npm run test:bot
+npm run test:flows
 node runner/run.cjs starter/suite.json
 ```
 
