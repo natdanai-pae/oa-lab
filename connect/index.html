@@ -10,13 +10,14 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{font:15px/1.5 -apple-system,BlinkMacSystemFont,"Thonburi","Noto Sans Thai",sans-serif;background:#f5f7f9;color:var(--ink);margin:0}
-header{background:white;border-bottom:1px solid #dde4e9}
-header>div,main{max-width:1080px;margin:auto;padding:0 28px}
+header{background:white;border-bottom:1px solid #dde4e9;position:sticky;top:0;z-index:2}
+html{scroll-padding-top:72px}
+header>div,main{max-width:1176px;margin:auto;padding:0 28px}
 header>div,.row,.brand,.picker,button{display:flex;align-items:center;gap:10px}
-header>div{justify-content:space-between;min-height:62px}
+header>div{min-height:62px;gap:18px}
 .brand{font-size:21px;font-weight:750;letter-spacing:-.6px}
 .icon{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(325px,37%);gap:clamp(32px,6vw,86px);align-items:start;padding-block:28px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(338px,min(45%,460px));gap:clamp(28px,4vw,58px);align-items:start;padding-block:28px}
 h1,h2,p{margin:0}
 h1{font-size:27px;line-height:1.3;margin-bottom:6px}
 h2{font-size:17px}
@@ -54,21 +55,78 @@ details p{margin:8px 0}
 #areas button[aria-pressed=true]{background:var(--mint);color:var(--green);border-color:var(--green)}
 #run{font-size:16px;background:var(--green);color:white;width:100%;padding:12px;margin:18px 0 8px;border:none}
 #run:hover{background:#065a41}
-aside{position:sticky;top:18px;display:grid;justify-items:center;gap:14px}
-.result{background:#fff;border-left:4px solid var(--line);padding:13px 16px;width:100%;border-radius:3px 11px 11px 3px;overflow-wrap:anywhere}
+aside{position:sticky;top:75px;margin-top:-16px;height:calc(100dvh - 75px);min-height:495px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.previewBar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header .previewBar{margin-left:auto;width:460px;max-width:62%;gap:6px}
+.previewBar button{padding-inline:10px}
+.previewBar strong{font-size:15px}
+#previewMode{margin-left:7px;font-size:12px;font-weight:600;color:var(--green)}
+.previewBar small{display:block;font-variant-numeric:tabular-nums}
+#zoom{background:#fff;font-size:13px;border-radius:9px}
+#showPhone{background:var(--mint);color:var(--green);font-size:13px;border-color:#9acfbf}
+#showPhone:hover,#zoom:hover{background:var(--mint)}
+#fullPreview{width:max-content;max-width:calc(100vw - 24px);max-height:calc(100dvh - 32px);padding:0;border:0;border-radius:16px;color:var(--ink);overflow:auto;background:#f5f7f9}
+#fullPreview::backdrop{background:rgba(9,27,39,.68)}
+#fullPreview .row{position:sticky;top:0;left:0;z-index:1;padding:10px 12px;justify-content:space-between;background:white;border-bottom:1px solid var(--line);font-size:14px}
+#fullPreview button{padding:5px 10px;font-size:14px}
+#displayControls{margin-top:17px;border-block:1px solid var(--line);padding:14px 0;display:grid;gap:10px;min-width:0}
+.pair.deviceRow{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+#sizeFields{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+#sizeFields label{flex:1 1 84px}
+#sizeFields button{min-height:41px;padding-inline:13px}
+#displayHint{font-size:13px}
+#insetSettings{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:center}
+#displayControls input{font-variant-numeric:tabular-nums}
+#displayControls input:invalid{border-color:#b33a26}
+#sizeNote{color:var(--green);font-size:14px;font-variant-numeric:tabular-nums}
+#sizeNote.error{color:#a22e1c}
+#applyDisplay{background:var(--green);color:white;margin-left:auto}
+@media(max-width:480px),(min-width:801px) and (max-width:880px){
+  .pair.deviceRow{grid-template-columns:minmax(0,1fr)}
+  #insetSettings{grid-template-columns:110px minmax(0,1fr);gap:10px}
+}
+.result{background:#fff;border-left:4px solid var(--line);padding:5px 14px;width:100%;border-radius:3px 11px 11px 3px;overflow-wrap:anywhere}
+.result h2{font-size:15px}
 .result[data-tone=ok]{border-color:var(--green)}
+.result[data-stale]{border-color:#b87b1c}
+.result[data-stale] h2::before{content:"รอบก่อน · ";color:#955e0b}
 .result[data-tone=error]{border-color:#b33a26}
 .result[data-tone=error] h2,.error{color:#a22e1c}
-#status{margin-top:3px;font-size:14px;white-space:pre-wrap}
+#status{font-size:13px;white-space:pre-wrap}
 #missing{padding-left:18px;font:13px/1.7 Menlo,monospace;max-height:118px;overflow:auto;margin:10px 0}
 #missing:empty{display:none}
 #addMissing{background:var(--mint);color:var(--green);margin-top:8px}
-.phone{width:min(100%,clamp(220px,30vh,320px));border:7px solid #1a2631;border-radius:32px;overflow:hidden;box-shadow:0 0 0 2px #84919b,0 15px 30px -16px #32445473;background:white}
-#standby{background:var(--blue);aspect-ratio:390/810;display:flex;flex-direction:column;padding:15px}
+/* The bezel sits outside the measured display. Only the middle row is the browser viewport. */
+.stage{container-type:size;width:100%;min-height:340px;flex:1;display:grid;justify-items:center;align-items:start;padding:12px 12px 18px}
+.phone{container-type:inline-size;aspect-ratio:var(--screen-ratio);display:grid;grid-template-rows:minmax(0,1.4fr) var(--web-share) minmax(0,1fr);border-radius:13% / 6%;overflow:hidden;box-shadow:0 0 0 6px #131c23,0 0 0 8px #839099,0 14px 28px -8px #32445455;background:#fff;color:#111b22}
+#phone{width:min(100cqw,var(--native-width),calc(100cqh * var(--screen-ratio)))}
+#zoomScreen{margin:18px;width:var(--native-width)}
+.phone[data-platform=android]{border-radius:8% / 3.6%;grid-template-rows:minmax(0,1fr) var(--web-share) minmax(0,1fr)}
+.chromeTop,.chromeBottom{display:grid;align-items:center;justify-items:center;font-size:3.8cqw;font-weight:600;line-height:1.2}
+.chromeTop{border-bottom:1px solid #dce2e6}
+.systemBar{display:flex;align-items:center;justify-content:space-between;width:79%;position:relative}
+.systemBar::before{content:"";position:absolute;left:50%;transform:translateX(-50%);width:29cqw;height:8cqw;background:#101419;border-radius:9cqw}
+.systemBar svg{width:16cqw;fill:currentColor}
+.chromeBottom{border-top:1px solid #dce2e6;font-size:3.4cqw;color:var(--muted);font-weight:500}
+.chromeBottom::after{content:"";width:34cqw;height:1.2cqw;border-radius:2cqw;background:#162029}
+.phone[data-platform=android] .systemBar::before{width:4cqw;height:4cqw}
+.phone[data-platform=android] .iosOnly{display:none}
+.phone[data-mode=liff]{grid-template-rows:minmax(0,1fr) var(--web-share)}
+.phone[data-mode=liff] .chromeBottom,.phone[data-flat] .chromeBottom,.phone[data-flat] .chromeTop{display:none}
+.phone[data-mode=liff] .chromeTop{min-height:0;overflow:hidden}
+.phone[data-mode=liff] .chromeTop span{display:block}
+.phone[data-compact] .systemBar{display:none}
+.phone[data-flat]{grid-template-rows:minmax(0,1fr);border-radius:5px}
+#zoomScreen[data-mode=liff]{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.phone[data-mode=responsive]{box-shadow:0 0 0 2px #718698,0 14px 28px -8px #32445440}
+.phone img,#standby{min-width:0;min-height:0}
+#previewModel,#previewSize{white-space:nowrap}
+@media(min-width:801px){header .previewBar{width:max(460px,42%)}.previewBar small{font-size:12px}}
+#standby{background:var(--blue);display:flex;flex-direction:column;padding:5cqw;overflow:auto}
 #standby strong{font-size:16px;text-align:center;overflow-wrap:anywhere}
 #standby p{color:var(--ink);background:white;padding:10px 12px;border-radius:16px;border-top-left-radius:3px;margin-top:16px;align-self:flex-start}
 #standby p:last-child{background:#94ed7b;align-self:flex-end;border-radius:16px;border-top-right-radius:3px}
-#screenshot{display:block;width:100%;height:auto}
+.phone img{display:block;width:100%;height:100%;object-fit:contain}
 #caption{text-align:center}
 #recorder{border:1px solid var(--line);background:white;border-radius:12px;padding:14px;min-width:0}
 #recorder h2{color:var(--green)}
@@ -79,7 +137,14 @@ aside{position:sticky;top:18px;display:grid;justify-items:center;gap:14px}
 #stop{color:#992821;border-color:currentColor}
 #replay:enabled{background:var(--mint);color:var(--green);border-color:var(--green)}
 #presetStatus{white-space:pre-line}
-@media(max-width:800px){main{grid-template-columns:minmax(0,1fr);max-width:580px;gap:22px}main,header>div{padding-inline:17px}aside{position:static}.pair{grid-template-columns:minmax(0,1fr) 105px}.phone{width:min(100%,310px)}}
+@media(max-width:800px){
+  header,aside{position:static}header>div{justify-content:space-between}
+  main{grid-template-columns:minmax(0,1fr);max-width:580px;gap:22px}main,header>div{padding-inline:17px}
+  aside{height:auto;min-height:0;margin-top:0;gap:12px}
+  .previewBar{width:100%}.stage{container-type:inline-size;flex:auto;min-height:0}
+  #phone{width:min(100cqw,var(--native-width),calc(max(400px,100dvh - 144px) * var(--screen-ratio)))}
+  .pair{grid-template-columns:minmax(0,1fr) 105px}
+}
 #flows{margin:0 0 22px;border:1px solid #b4d9cb;border-radius:14px;background:#fff;overflow:hidden}
 #flows summary{padding:14px 16px;background:#eaf7f1;margin:0;font-size:15px}
 #flows summary small{display:block;margin-left:17px;font-weight:400}
@@ -102,7 +167,7 @@ aside{position:sticky;top:18px;display:grid;justify-items:center;gap:14px}
 <body>
 <header><div>
   <span class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="#087454" d="M2 12Q2 3 12 3H21Q30 3 30 13V16Q30 25 21 25H14L6 30V23Q2 21 2 16Z"/><path stroke="#fff" stroke-width="2.5" d="M9 11H23M9 17H18"/></svg>OA Lab</span>
-  <small>v0.5.0 · จำลองบนเครื่องนี้</small>
+  <small>จำลองบนเครื่องนี้ · รุ่นพัฒนา</small>
 </div></header>
 <main>
 <form id="desk" autocomplete="off" novalidate>
@@ -161,6 +226,31 @@ aside{position:sticky;top:18px;display:grid;justify-items:center;gap:14px}
       <p>ใช้เฉพาะข้อมูลสมมติ ไม่มีรหัสผ่าน โทเคน หรือข้อมูลจริง ระบบกรองได้บางรูปแบบ ลิงก์ใช้พารามิเตอร์สาขาได้เฉพาะรูปแบบ ?branch=A และห้ามมี # หากต้องการเล่นซ้ำให้กรอกข้อความที่คาดไว้</p>
       <p role="status" id="projectStatus"></p>
     </details>
+    <fieldset id="displayControls" aria-label="ขนาดหน้าจอจำลอง">
+      <div class="pair deviceRow">
+        <label>อุปกรณ์<select id="platform"></select></label>
+        <label>พื้นที่แสดงเว็บ<select id="viewportMode">
+          <option value="liff">LINE LIFF</option>
+          <option value="full">เต็มจอ</option>
+          <option value="responsive">Responsive</option>
+          <option value="browser">เบราว์เซอร์เดิม</option>
+        </select></label>
+      </div>
+      <div id="insetSettings">
+        <label>แถบบน (px)<input id="liffInset" type="number" min="0" max="300" step="1" value="106" required></label>
+        <p>ประมาณจากภาพ LINE บนจอ 440 × 956 ปรับได้ตามเครื่องที่ทดสอบ</p>
+      </div>
+      <div id="sizeFields" hidden>
+        <label>กว้าง (px)<input id="customWidth" type="number" min="200" max="2048" value="390" required></label>
+        <label>สูง (px)<input id="customHeight" type="number" min="200" max="2048" value="844" required></label>
+        <button type="button" id="swapSize" title="สลับความกว้างและความสูง">⇄ สลับด้าน</button>
+      </div>
+      <p id="displayHint" hidden></p>
+      <div class="row">
+        <strong id="sizeNote" role="status"></strong>
+        <button type="button" id="applyDisplay" hidden>เปิดเว็บด้วยขนาดนี้</button>
+      </div>
+    </fieldset>
     <section>
       <h2>เว็บสำหรับทดสอบ</h2>
       <label class="picker large">
@@ -191,10 +281,7 @@ aside{position:sticky;top:18px;display:grid;justify-items:center;gap:14px}
       </details>
     </section>
     <section>
-      <div class="pair">
-        <label>ชื่อบัญชีจำลอง<input id="displayName" value="มะลิ" maxlength="80"></label>
-        <label>อุปกรณ์<select id="platform"><option value="ios">iOS</option><option value="android">Android</option></select></label>
-      </div>
+      <label>ชื่อบัญชีจำลอง<input id="displayName" value="มะลิ" maxlength="80"></label>
       <label class="check"><input id="loggedIn" type="checkbox" checked>เริ่มด้วยสถานะเข้าสู่ระบบแล้ว</label>
       <p>ใช้โปรไฟล์จำลอง ไม่ต้องกรอกโทเคนจริง เปลี่ยนบัญชีหรือสถานะแล้วกดเปิดอีกครั้ง</p>
       <label>ข้อความที่คาดว่าจะเห็น (ถ้ามี)<input id="expectedText" placeholder="เว้นว่างเพื่อดูหน้าเว็บอย่างเดียว"></label>
@@ -246,15 +333,39 @@ aside{position:sticky;top:18px;display:grid;justify-items:center;gap:14px}
     <ul id="missing"></ul>
     <button type="button" id="addMissing" hidden>เพิ่ม API ที่ขาดเพื่อแก้คำตอบ</button>
   </div>
-  <div class="phone">
-    <div id="standby">
-      <strong>OA Lab</strong>
-      <p>เมื่อเปิดเว็บแล้ว ภาพหน้าจอจะแสดงตรงนี้</p>
-      <p id="identity"></p>
+  <div class="previewBar">
+    <div><strong id="previewModel"></strong><span id="previewMode"></span><small id="previewSize"></small></div>
+    <div class="row">
+      <button type="button" id="zoom" hidden>ดูขนาด 100%</button>
+      <button type="button" id="showPhone" hidden>ไปแท็บมือถือ ↗</button>
     </div>
-    <img id="screenshot" alt="ภาพเว็บจากการจำลองล่าสุด" hidden>
   </div>
-  <p id="caption">กดใช้งานเว็บได้ในแท็บมือถือจำลอง</p>
+  <template id="screenTrim">
+    <div class="chromeTop" aria-hidden="true">
+      <div class="systemBar">9:41
+        <svg viewBox="0 0 65 13"><path d="M0 12V9h3v3zm5 0V6h3v6zm5 0V3h3v9zm5 0V0h3v12zm6-8a13 13 0 0 1 19 0l-2 2a10 10 0 0 0-15 0zm4 4a8 8 0 0 1 11 0l-2 2a5 5 0 0 0-7 0zm3 3a4 4 0 0 1 5 0l-2.5 2z"/><rect x="44" y="1" width="18" height="11" rx="3" fill="none" stroke="currentColor"/><rect x="46" y="3" width="14" height="7" rx="1.5"/><path d="M63 4q4 2 0 5z"/></svg>
+      </div>
+      <span class="iosOnly">LIFF จำลอง</span>
+    </div>
+    <div class="chromeBottom" aria-hidden="true"><span class="iosOnly"></span></div>
+  </template>
+  <div class="stage">
+    <div class="phone" id="phone">
+      <div id="standby">
+        <strong>OA Lab</strong>
+        <p>เมื่อเปิดเว็บแล้ว ภาพหน้าจอจะแสดงตรงนี้</p>
+        <p id="identity"></p>
+      </div>
+      <img id="screenshot" alt="ภาพเว็บจากการจำลองล่าสุด" hidden>
+    </div>
+  </div>
+  <p id="caption">ภาพตัวอย่างจะแสดงหลังเปิดเว็บ</p>
+  <dialog id="fullPreview" aria-labelledby="zoomTitle">
+    <div class="row"><strong id="zoomTitle"></strong><button type="button" id="closeZoom">ปิด</button></div>
+    <div class="phone" id="zoomScreen">
+      <img id="zoomPhoto" alt="ภาพเว็บจำลองล่าสุดที่ขนาด 100%">
+    </div>
+  </dialog>
 </aside>
 </main>
 <script>
@@ -348,7 +459,141 @@ const message = (title, text, tone = '') => {
   el('status').textContent = text
   el('result').dataset.tone = tone
 }
+const devices=/*DEVICE_CATALOG*/[]
+for(const platform of ['ios','android']){
+  const group=document.createElement('optgroup')
+  group.label=platform==='ios'?'iOS':'Android'
+  for(const model of devices.filter(d=>d.platform===platform)) group.append(new Option(model.name,model.value))
+  el('platform').append(group)
+}
+el('platform').value='iPhone 16 Pro Max'
+const selectedModel=()=>devices.find(d=>d.value===el('platform').value)
+const modeName=mode=>el('viewportMode').querySelector('option[value="'+mode+'"]').textContent
+let shownModel=null, pendingDisplay=null
+function displayValues(){
+  const {platform,name,value}=selectedModel()
+  const viewportMode=el('viewportMode').value
+  const values={platform,...(value===platform?{}:{[platform+'Device']:name})}
+  if(viewportMode!=='browser') values.viewportMode=viewportMode
+  if(viewportMode==='responsive'){
+    if(!el('customWidth').validity.valid || !el('customHeight').validity.valid)
+      throw Error('ใส่ความกว้างและความสูงเป็นจำนวนเต็ม 200 ถึง 2048 px')
+    values.customViewport={width:el('customWidth').valueAsNumber,height:el('customHeight').valueAsNumber}
+  }
+  if(viewportMode==='liff'){
+    if(!el('liffInset').validity.valid) throw Error('ใส่ความสูงแถบบนเป็นจำนวนเต็ม 0 ถึง 300 px')
+    values.liffInset=el('liffInset').valueAsNumber
+  }
+  return values
+}
+// Draft dimensions update while the user types. A running tab always uses its own server-confirmed profile.
+function draftDisplay(){
+  const {name,platform,screen,viewport}=selectedModel()
+  const {viewportMode:mode='browser',customViewport,liffInset}=displayValues()
+  const size=customViewport || screen
+  const web=mode==='browser'?viewport:mode==='liff'?{width:size.width,height:size.height-liffInset}:size
+  return {name,platform,mode,screen:size,viewport:web,inset:size.height-web.height}
+}
+el('swapSize').onclick=()=>{
+  const w=el('customWidth'),h=el('customHeight')
+  const old=w.value
+  w.value=h.value
+  h.value=old
+  sizePreview()
+}
+el('applyDisplay').onclick=()=>launch('open')
+const previewBar=document.querySelector('.previewBar')
+const narrow=matchMedia('(max-width:800px)')
+function positionBar(){
+  if(narrow.matches) el('result').after(previewBar)
+  else document.querySelector('header>div').append(previewBar)
+}
+positionBar()
+narrow.addEventListener('change',positionBar)
+const screens=[el('phone'),el('zoomScreen')]
+for(const screen of screens){
+  const trim=el('screenTrim').content.cloneNode(true)
+  screen.prepend(trim.querySelector('.chromeTop'))
+  screen.append(trim)
+}
+const dimensions=({width,height})=>width+' × '+height
+const displayKey=d=>[d.name,d.mode,dimensions(d.screen),dimensions(d.viewport)].join('/')
+function sizePreview(){
+  const mode=el('viewportMode').value
+  el('insetSettings').hidden=mode!=='liff'
+  el('sizeFields').hidden=mode!=='responsive'
+  el('displayHint').hidden=mode==='liff'
+  el('displayHint').textContent=({full:'ใช้พื้นที่จอทั้งหมดเหมือนโหมดอุปกรณ์ใน Inspect',responsive:'กำหนดแต่ละด้านได้ตั้งแต่ 200 ถึง 2048 px โดยใช้ระบบของอุปกรณ์ที่เลือก',browser:'ใช้ขนาดพื้นที่เว็บเดิมของ Playwright เพื่อเทียบผลกับรอบก่อน'})[mode] || ''
+  try{
+    pendingDisplay=draftDisplay()
+    el('sizeNote').classList.remove('error')
+    el('sizeNote').textContent='จอ '+dimensions(pendingDisplay.screen)+' · เว็บ '+dimensions(pendingDisplay.viewport)+' px'
+  }catch(err){
+    el('sizeNote').classList.add('error')
+    el('sizeNote').textContent=err.message
+    el('applyDisplay').hidden=true
+    return
+  }
+  const model=shownModel || pendingDisplay
+  const changed=shownModel && displayKey(shownModel)!==displayKey(pendingDisplay)
+  el('applyDisplay').hidden=!changed
+  const {width,height}=model.screen
+  for(const screen of screens){
+    const key=displayKey(model)
+    if(screen.dataset.model===key) continue
+    screen.dataset.model=key
+    screen.dataset.platform=model.platform
+    screen.dataset.mode=model.mode
+    screen.toggleAttribute('data-flat',model.inset===0)
+    screen.toggleAttribute('data-compact',model.inset<65)
+    screen.querySelector('.chromeTop span').textContent=model.mode==='liff'?'LIFF จำลอง':'เบราว์เซอร์จำลอง'
+    screen.querySelector('.chromeTop').style.visibility=model.inset<24?'hidden':'visible'
+    screen.style.setProperty('--native-width',width+'px')
+    screen.style.setProperty('--screen-ratio',width+' / '+height)
+    const webHeight=screen===el('zoomScreen') ? model.viewport.height+'px' : (100*model.viewport.height/height)+'%'
+    screen.style.setProperty('--web-share',webHeight)
+    screen.querySelector('.chromeBottom span').textContent='พื้นที่เว็บ '+dimensions(model.viewport)
+  }
+  el('previewModel').textContent=model.name
+  el('previewMode').textContent=modeName(model.mode)
+  el('zoom').hidden=el('showPhone').hidden=!shownModel
+  el('caption').hidden=Boolean(shownModel && !changed)
+  el('caption').textContent=shownModel?'ภาพจากรอบก่อน · กดเปิดเว็บด้วยขนาดนี้เพื่อใช้ค่าที่เลือก':'ภาพตัวอย่างจะแสดงหลังเปิดเว็บ'
+  el('result').toggleAttribute('data-stale',Boolean(changed))
+  updateScale()
+}
+function updateScale(){
+  const model=shownModel || pendingDisplay
+  if(!model) return
+  const scale=Math.round(100*el('phone').getBoundingClientRect().width/model.screen.width)
+  el('previewSize').textContent='จอ '+dimensions(model.screen)+' · เว็บ '+dimensions(model.viewport)+' · '+scale+'%'
+}
+function clearPreview(){
+  el('fullPreview').close()
+  el('screenshot').hidden=true
+  el('screenshot').removeAttribute('src')
+  el('standby').hidden=false
+  shownModel=null
+  sizePreview()
+}
+new ResizeObserver(updateScale).observe(el('phone'))
+el('zoom').onclick=()=>{
+  if(!shownModel) return
+  el('zoomTitle').textContent=shownModel.name+' · '+dimensions(shownModel.screen)+' · 100%'
+  el('zoomPhoto').src=el('screenshot').src
+  el('fullPreview').showModal()
+  el('fullPreview').scrollTo(0,0)
+}
+el('closeZoom').onclick=()=>el('fullPreview').close()
+el('fullPreview').onclose=()=>el('zoomPhoto').removeAttribute('src')
+el('showPhone').onclick=async ()=>{
+  if(!await window.oaShowPhone().catch(()=>false)) {
+    el('caption').hidden=false
+    el('caption').textContent='แท็บมือถือปิดแล้ว กรุณาเปิดเว็บอีกครั้ง'
+  }
+}
 function identity() {
+  sizePreview()
   el('identity').textContent = (el('loggedIn').checked ? el('displayName').value.trim() || 'ผู้ใช้จำลอง' : 'ยังไม่เข้าสู่ระบบ') +
     ' · ' + el('platform').selectedOptions[0].textContent
 }
@@ -540,13 +785,17 @@ window.oaStatus = result => {
     checking ? 'พบข้อความที่คาดไว้' : 'เปิดเว็บแล้ว'
   message(title, result.message || (checking ? '' : 'ยังไม่ได้ตรวจข้อความ'), ok ? 'ok' : 'error')
   if (typeof result.screenshot === 'string' && result.screenshot.startsWith('data:image/png;base64,')) {
+    shownModel=result.display
     el('screenshot').src = result.screenshot
+    if(el('fullPreview').open) el('zoomPhoto').src=result.screenshot
+    sizePreview()
     el('screenshot').hidden = false
     el('standby').hidden = true
   }
 }
 let steps = [], recording = false, skipped = 0
 function renderSteps() {
+  el('displayControls').disabled=recording
   el('record').hidden = recording
   el('stop').hidden = !recording
   el('record').disabled = steps.length > 0
@@ -585,7 +834,8 @@ function settings() {
   return {
     uri:el('uri').value.trim(), endpointPath:el('endpointPath').value.trim() || '/',
     displayName:el('displayName').value.trim(), loggedIn:el('loggedIn').checked,
-    platform:el('platform').value, fixtures:getFixtures(), expectedText:el('expectedText').value.trim(), steps
+    ...displayValues(),
+    fixtures:getFixtures(), expectedText:el('expectedText').value.trim(), steps
   }
 }
 el('export').onclick = async () => {
@@ -599,10 +849,19 @@ async function applySettings(s) {
   const fields = ['uri','endpointPath','displayName','platform','expectedText']
   if (!fields.every(k => typeof s[k] === 'string') || !['ios','android'].includes(s.platform) ||
       typeof s.loggedIn !== 'boolean' || !Array.isArray(s.fixtures)) throw Error()
+  const display=await window.oaCheckDisplay({platform:s.platform,iosDevice:s.iosDevice,androidDevice:s.androidDevice,
+    viewportMode:s.viewportMode,liffInset:s.liffInset,customViewport:s.customViewport})
+  const chosen=devices.find(d=>d.name===display.name)
+  if(!chosen) throw Error('รุ่นมือถือไม่รองรับ')
   steps = await window.oaCheckSteps(s.steps === undefined ? [] : s.steps)
   skipped = 0
   renderSteps()
   fields.forEach(k => el(k).value = s[k])
+  el('platform').value=chosen.value
+  el('viewportMode').value=display.mode
+  el('liffInset').value=s.liffInset??106
+  el('customWidth').value=s.customViewport?.width??390
+  el('customHeight').value=s.customViewport?.height??844
   el('loggedIn').checked = s.loggedIn
   el('fixtures').value = JSON.stringify(s.fixtures,null,2)
   markChoice()
@@ -639,9 +898,7 @@ el('loadProject').onclick = async () => {
     menu = artwork = undefined
     renderMenu()
     setMissing([])
-    el('screenshot').hidden = true
-    el('screenshot').removeAttribute('src')
-    el('standby').hidden = false
+    clearPreview()
     el('presetStatus').textContent = el('fixtureHint').textContent = ''
     message('โหลดโครงการแล้ว', 'เลือกโฟลเดอร์เว็บก่อนเปิดรอบใหม่')
     el('projectStatus').textContent = 'โหลดแล้ว เลือกโฟลเดอร์เว็บใหม่ · --preset local/' + found.version
@@ -682,9 +939,7 @@ async function launch(mode) {
     if (mode === 'replay' && !values.expectedText) throw Error('กรอกข้อความที่คาดไว้ก่อนเล่นซ้ำ')
     checking = mode !== 'record' && Boolean(values.expectedText)
     el('run').disabled = el('settings').disabled = el('addMissing').disabled = true
-    el('screenshot').hidden = true
-    el('screenshot').removeAttribute('src')
-    el('standby').hidden = false
+    clearPreview()
     setMissing([])
     message('กำลังเปิดเว็บ', 'กำลังอ่านไฟล์ QA บนเครื่องนี้')
     const files = []

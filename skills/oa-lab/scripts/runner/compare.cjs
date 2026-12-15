@@ -12,6 +12,26 @@ function participant({id,role,branch}) {
     'ตรวจรหัสผู้ใช้ บทบาท และสาขา');
   return {id,role,branch};
 }
+function displayIdentity(item) {
+  let display=item.display;
+  // Reports predating display controls used the selected Playwright preset.
+  // Their innerWidth can reflect the page's own layout rather than the preset.
+  if(display===undefined) {
+    const {devices}=require('playwright');
+    if(!Object.hasOwn(devices,item.device)) return;
+    const {screen,viewport}=devices[item.device];
+    display={mode:'browser',screen:screen??viewport,viewport};
+  }
+  const size=({width,height}={})=>{
+    assert([width,height].every(n=>Number.isSafeInteger(n) && n>0 && n<=2048),'ตรวจขนาดหน้าจอในรายงาน');
+    return {width,height};
+  };
+  assert(['browser','full','liff','responsive'].includes(display?.mode),'ตรวจโหมดแสดงผลในรายงาน');
+  const screen=size(display.screen),viewport=size(display.viewport);
+  const inset=screen.height-viewport.height;
+  assert(display.inset===undefined || display.inset===inset,'ตรวจความสูงแถบในรายงาน');
+  return {mode:display.mode,screen,viewport,inset};
+}
 function identity(item) {
   const {project,user,platform,role,branch,actors=[]}=item;
   assert(Array.isArray(actors) && actors.every(a=>a && typeof a==='object'),
@@ -20,7 +40,8 @@ function identity(item) {
   const group=actors.map(participant).filter(x=>JSON.stringify(x)!==JSON.stringify(primary));
   group.sort((a,b)=>a.id<b.id ? -1 : a.id>b.id ? 1 : 0);
   assert(new Set([user,...group.map(x=>x.id)]).size===group.length+1,'รหัสผู้ร่วมทดสอบซ้ำ');
-  return {project,user,platform,role,branch,...(group.length ? {actors:group} : {})};
+  assert(item.device===undefined || (typeof item.device==='string' && item.device.trim()),'ตรวจรุ่นอุปกรณ์');
+  return {project,user,platform,device:item.device,display:displayIdentity(item),role,branch,...(group.length ? {actors:group} : {})};
 }
 const key = item => JSON.stringify(identity(item));
 

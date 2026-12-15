@@ -4,7 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const {sdkProbe,APP,args,profiles,assets,identity,launchTarget,intercept} = require('./offline.cjs');
+const {resolveDisplay,sdkProbe,APP,args,profiles,assets,identity,launchTarget,intercept} = require('./offline.cjs');
 const {chromium, webkit, devices} = require('playwright');
 const render = require('./report.cjs');
 const {MODE,WEBKIT_MODE,readBaseline,compare} = require('./compare.cjs');
@@ -25,9 +25,9 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
   const {id, liffId, menu, steps} = project;
   const {profile} = identity(project.identityId ?? id,user,platform);
   const loggedIn = project.loggedIn ?? user.loggedIn ?? true;
-  const device = profiles[platform];
-  const {defaultBrowserType, ...options} = devices[device];
-  const result = {project:id, user:user.id, platform, device, profile, menu, passed:false, steps:[], events:[], errors:[]};
+  const {name:device,device:options,mode,screen,viewport,inset}=resolveDisplay(devices,platform,project);
+  const result = {project:id, user:user.id, platform, device, display:{mode,screen,viewport,inset},
+    profile, menu, passed:false, steps:[], events:[], errors:[]};
   const context = await browser.newContext({...options, locale:'th-TH',
     timezoneId:'Asia/Bangkok', serviceWorkers:'block', offline:true,
     acceptDownloads:false, reducedMotion:'reduce'});
@@ -111,6 +111,7 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
     result.current = 'ตรวจโปรไฟล์และบันทึกภาพเมื่อเปิด LIFF';
     result.emulation = await page.evaluate(() => ({
       os:window.liff?.getOS(), userAgent:navigator.userAgent, touchPoints:navigator.maxTouchPoints,
+      screen:{width:window.screen.width,height:window.screen.height},
       viewport:{width:innerWidth,height:innerHeight}, scale:devicePixelRatio
     }));
     await saveImage('openingScreenshot','-open');
@@ -230,7 +231,10 @@ async function runSuite({projects,users,platforms=['ios']}, sourceDir, output, {
     assert(new Set(people.map(x=>x.id)).size===people.length, 'id บัญชีซ้ำ');
     assert(Array.isArray(screens) && screens.length && new Set(screens).size===screens.length &&
       screens.every(p=>typeof p==='string' && Object.hasOwn(profiles,p)), 'ระบุ platforms เป็น ios หรือ android และห้ามซ้ำ');
-    for(const screen of screens) allPlatforms.add(screen);
+    for(const screen of screens) {
+      resolveDisplay(devices,screen,project);
+      allPlatforms.add(screen);
+    }
     total+=people.length*screens.length;
   }
   assert(['chrome','webkit'].includes(engine),'ระบุ engine เป็น chrome หรือ webkit');

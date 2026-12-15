@@ -1,0 +1,103 @@
+'use strict';
+// The desk is a separate page. Check the dimensions in the loaded app and both previews.
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {openDesk}=require('../connect/open.cjs');
+const coffee=require('../examples/coffee-settings.json');
+const destination=process.argv[2] && path.resolve(process.argv[2]);
+async function test(tmp){
+  const errors=[];
+  let saved;
+  const {browser,desk,live}=await openDesk({headless:true,projectDir:tmp,savePreset:json=>{saved=JSON.parse(json);return 'saved.json';}});
+  desk.setDefaultTimeout(14000);
+  desk.on('pageerror',e=>errors.push(e.message));
+  const select=(id,value)=>desk.selectOption('#'+id,value);
+  const load=async data=>{
+    await desk.evaluate(()=>document.querySelector('#presetStatus').textContent='');
+    await desk.setInputFiles('#import',{name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+    await desk.waitForFunction(()=>document.querySelector('#presetStatus').textContent);
+    return desk.innerText('#presetStatus');
+  };
+  const run=async (mode,w,h,top=0,button='applyDisplay')=>{
+    await desk.click('#'+button);
+    await desk.waitForSelector('#run:enabled');
+    await desk.waitForFunction(m=>document.querySelector('#phone').dataset.mode===m && document.querySelector('#screenshot').naturalWidth,mode);
+    assert.equal(await desk.innerText('#headline'),'พบข้อความที่คาดไว้');
+    assert.equal(await desk.getAttribute('#phone','data-mode'),mode);
+    assert.deepEqual(await live().evaluate(()=>[screen.width,screen.height,innerWidth,innerHeight,visualViewport.width,visualViewport.height]),[w,h+top,w,h,w,h]);
+    await desk.locator('#screenshot').evaluate(el=>el.decode());
+    await desk.evaluate(()=>window.scrollTo(0,0));
+    const phone=await desk.locator('#phone').boundingBox(), web=await desk.locator('#screenshot').boundingBox();
+    assert(Math.abs(phone.width*(h+top)/w-phone.height)<1);
+    assert(Math.abs(web.height-phone.width*h/w)<1);
+    assert(Math.abs(web.y-phone.y-phone.width*top/w)<1);
+    if(destination)await desk.screenshot({path:path.join(destination,mode+'-'+w+'x'+h+'.png')});
+    await desk.click('#zoom');
+    await desk.locator('#zoomPhoto').evaluate(el=>el.decode());
+    const screen=await desk.locator('#zoomScreen').boundingBox(),img=await desk.locator('#zoomPhoto').boundingBox();
+    assert.deepEqual([screen.width,screen.height,img.width,img.height,img.y-screen.y],[w,h+top,w,h,top]);
+    await desk.keyboard.press('Escape');
+    console.log('PASS',mode,w,h,'inset',top);
+  };
+  try{
+    if(destination)fs.mkdirSync(destination);
+    await desk.setViewportSize({width:1192,height:815});
+    assert.equal(await desk.inputValue('#platform'),'iPhone 16 Pro Max');
+    assert.equal(await desk.inputValue('#viewportMode'),'liff');
+    assert.equal(await desk.locator('#platform option').count(),12);
+    await desk.setInputFiles('#files',path.join(__dirname,'../examples/coffee'));
+    await desk.fill('#uri',coffee.uri);
+    await desk.fill('#endpointPath',coffee.endpointPath);
+    await desk.fill('#expectedText',coffee.expectedText);
+    await desk.click('#advanced summary');
+    await desk.fill('#fixtures',JSON.stringify(coffee.fixtures));
+    await desk.click('#advanced summary');
+    await run('liff',440,850,106,'run');
+    await select('viewportMode','full');
+    assert(await desk.locator('#result[data-stale]').count());
+    assert.match(await desk.innerText('#previewSize'),/440 × 850/);
+    assert.match(await desk.innerText('#sizeNote'),/440 × 956/);
+    await run('full',440,956);
+    await select('viewportMode','liff');
+    await desk.fill('#liffInset','88');
+    await run('liff',440,868,88);
+    await select('viewportMode','responsive');
+    await desk.fill('#customWidth','199');
+    assert(await desk.isHidden('#applyDisplay'));
+    assert.match(await desk.innerText('#sizeNote'),/200/);
+    await desk.fill('#customWidth','390');
+    await desk.fill('#customHeight','844');
+    await desk.click('#swapSize');
+    await run('responsive',844,390);
+    await select('platform','Pixel 9');
+    await desk.click('#presets summary');
+    await desk.click('#export');
+    await desk.waitForFunction(()=>document.querySelector('#presetStatus').textContent.includes('saved.json'));
+    assert.deepEqual(saved.customViewport,{width:844,height:390});
+    assert.equal(saved.androidDevice,'Pixel 9');
+    assert.equal(saved.liffInset,undefined);
+    await select('viewportMode','full');
+    await select('platform','ios');
+    assert.match(await load(saved),/โหลดแล้ว/);
+    assert.equal(await desk.inputValue('#platform'),'Pixel 9');
+    assert.equal(await desk.inputValue('#viewportMode'),'responsive');
+    assert.equal(await desk.inputValue('#customWidth'),'844');
+    await run('responsive',844,390);
+    assert.equal(await live().evaluate(()=>liff.getOS()),'android');
+    assert.doesNotMatch(await load({...saved,customViewport:{width:1,height:844}}),/โหลดแล้ว/);
+    assert.equal(await desk.inputValue('#customWidth'),'844');
+    assert.equal(await desk.inputValue('#platform'),'Pixel 9');
+    await select('viewportMode','full');
+    await run('full',360,808);
+    await select('platform','iPhone SE (3rd gen)');
+    await run('full',375,667);
+    for(const width of [320,390,801,820,1192]){
+      await desk.setViewportSize({width,height:815});
+      await desk.evaluate(()=>window.scrollTo(0,0));
+      assert(await desk.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow '+width);
+    }
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+}
+const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'oa-mode-'));
+test(tmp).catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>fs.rmSync(tmp,{recursive:true,force:true}));

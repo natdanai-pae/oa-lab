@@ -190,7 +190,7 @@ body.onLinks .brand em{display:none}
   <h1 id="liveTitle">ทดสอบจากลิงก์ LINE OA และ LIFF</h1>
   <p class="leadText">วางลิงก์หรือใส่ @ID อย่างใดอย่างหนึ่งก็ได้ ไม่ต้องเตรียมไฟล์เว็บ</p>
   <section id="catalog" aria-labelledby="libTitle">
- <div class="kitHead"><h2 id="libTitle">คลังตัวอย่าง <span id="libCount">0</span></h2><span class="kitVersion">v0.5.0 · ผู้ทดสอบจดผลเอง</span></div>
+ <div class="kitHead"><h2 id="libTitle">คลังตัวอย่าง <span id="libCount">0</span></h2><span class="kitVersion">v0.6.0 · ผู้ทดสอบจดผลเอง</span></div>
  <div class="kitBar">
   <button id="capture" type="button" class="primary">＋ เก็บตัวอย่างจากลิงก์</button>
   <button id="demoCases" type="button">ลอง 2 ตัวอย่าง</button>
@@ -2064,7 +2064,7 @@ globalThis.drawLinkQr = function drawLinkQr(canvas, text) {
     item.input.setAttribute('aria-invalid',String(!!input&&!href));
     item.hint.classList.toggle('err',!!input&&!href);
     item.hint.textContent=!input ? item.empty : !href ? warning : kind==='liff' ?
-      'ลองจอแคบเพื่อดูการจัดหน้าในเบราว์เซอร์ขนาด 390 × 844' :
+      'ลองจอแคบเพื่อดูการจัดหน้าในเบราว์เซอร์ขนาด 402 × 874' :
       'บนคอมอาจเห็นโปรไฟล์หรือ QR ของ OA ตามการตั้งค่าบัญชี';
     byId('outcome').textContent='';
     preview(kind);
@@ -2083,8 +2083,8 @@ globalThis.drawLinkQr = function drawLinkQr(canvas, text) {
     let href;
     try { href=parse('liff',slots.liff.input.value); } catch {}
     if (!href || href!==slots.liff.open.getAttribute('href')) {refresh('liff');return;}
-    window.open(href,'_blank','popup,width=390,height=844,noopener,noreferrer');
-    byId('outcome').textContent='ขอเปิดหน้าต่าง 390 × 844 แล้ว ขนาดจริงขึ้นกับเบราว์เซอร์ หากป๊อปอัปถูกบล็อก ให้กดเปิด LIFF จริง';
+    window.open(href,'_blank','popup,width=402,height=874,noopener,noreferrer');
+    byId('outcome').textContent='ขอเปิดหน้าต่าง 402 × 874 แล้ว ขนาดจริงขึ้นกับเบราว์เซอร์ หากป๊อปอัปถูกบล็อก ให้กดเปิด LIFF จริง';
   };
   byId('sampleLink').onclick=()=>{
     slots.liff.input.value='https://liff.line.me/1656508316-k7jNojXm';

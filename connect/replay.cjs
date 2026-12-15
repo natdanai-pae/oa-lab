@@ -3,11 +3,11 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {launchTarget, identity, profiles, fixtures} = require('../runner/offline.cjs');
+const {launchTarget, identity, profiles, displayFields, resolveDisplay, fixtures} = require('../runner/offline.cjs');
 
 const {validateSteps} = require('./record.cjs');
 const {createHash} = require('node:crypto');
-const fields = ['steps', 'uri', 'endpointPath', 'displayName', 'loggedIn', 'platform', 'fixtures', 'expectedText'];
+const fields = ['steps', 'uri', 'endpointPath', 'displayName', 'loggedIn', 'platform', ...displayFields, 'fixtures', 'expectedText'];
 
 function readPreset(file, number, dir) {
   const info = fs.statSync(file);
@@ -24,6 +24,10 @@ function readPreset(file, number, dir) {
   const {loggedIn, platform} = saved;
   assert(typeof loggedIn === 'boolean' && typeof platform === 'string' && Object.hasOwn(profiles, platform),
     'ตรวจสถานะเข้าระบบและเลือก ios หรือ android');
+  assert(platform==='ios'||saved.iosDevice===undefined,'ตั้งรุ่น iPhone ได้เฉพาะ iOS');
+  assert(platform==='android'||saved.androidDevice===undefined,'ตั้งรุ่น Android ได้เฉพาะ Android');
+  resolveDisplay(require('playwright').devices,platform,saved);
+  const display=Object.fromEntries(displayFields.filter(k=>Object.hasOwn(saved,k)).map(k=>[k,saved[k]]));
   const uri = saved.uri.trim(), endpointPath = saved.endpointPath.trim() || '/';
   const {liffId} = launchTarget(uri, endpointPath);
   const displayName = saved.displayName.trim();
@@ -43,7 +47,7 @@ function readPreset(file, number, dir) {
   return {
     id:'preset-' + createHash('sha256').update(key).digest('hex').slice(0,16), dir, liffId, identityId:liffId, endpointPath,
     menu:{type:'uri', label:path.basename(file), uri},
-    users:[user], platforms:[platform], loggedIn, fixtures:saved.fixtures,
+    users:[user], platforms:[platform], ...display, loggedIn, fixtures:saved.fixtures,
     recorded:Boolean(recorded.length), steps:[...recorded,{action:'expectContainsText', value}]
   };
 }

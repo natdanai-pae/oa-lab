@@ -1,14 +1,20 @@
-# OA Lab 0.5.0
+# OA Lab 0.6.0
 
 เครื่องมือโอเพนซอร์สสำหรับลองเปิด LINE OA และ LIFF จากลิงก์จริง หรือจำลองการกด Rich Menu และตรวจเว็บ QA หลายบัญชีในเครื่อง
 
 **[ดาวน์โหลด ZIP](https://github.com/natdanai-pae/oa-lab/archive/refs/heads/main.zip) · [วิธีใช้เว็บของคุณ](connect/README.md) · [ชุดต้นแบบ](starter/) · [MIT License](LICENSE)**
 
-**[ใช้กับ OpenBot](docs/openbot.md)** · [Skill บน GitHub](skills/oa-lab/) ให้ Agent กดตรวจลิงก์ เล่นซ้ำกับเว็บ QA เทียบผล และรายงานขั้นตอนที่ไม่ผ่าน · [ดู PDF ตัวอย่าง](https://github.com/natdanai-pae/oa-lab/releases/download/v0.5.0/OA-Lab-sample-report.pdf)
+**[ใช้กับ OpenBot](docs/openbot.md)** · [Skill บน GitHub](skills/oa-lab/) ให้ Agent กดตรวจลิงก์ เล่นซ้ำกับเว็บ QA เทียบผล และรายงานขั้นตอนที่ไม่ผ่าน · [ดู PDF ตัวอย่าง](https://github.com/natdanai-pae/oa-lab/releases/download/v0.6.0/OA-Lab-sample-report.pdf)
 
 [เริ่มต้น](#เริ่มจากงานที่ต้องการ) · [คู่มือ](GUIDE.md) · [ชุดทดสอบ](runner/README.md) · [OpenBot](docs/openbot.md)
 
-## ใหม่ใน 0.5.0
+## ใหม่ใน 0.6.0 · เลือกรุ่นมือถือและพื้นที่เว็บ
+
+รัน `npm start` แล้วไปที่ **จำลองด้วยเว็บของคุณ** เลือกมือถือได้ 12 รุ่นบน iOS และ Android แล้วเลือกพื้นที่แสดงเว็บได้ทั้ง **เต็มจอ**, **LINE LIFF** และ **Responsive** ปรับความสูงแถบ LINE จำลองหรือกรอกขนาดเองได้ [ดูวิธีตั้งค่าและเล่นซ้ำ](connect/README.md#ขนาดมือถือและภาพตัวอย่าง)
+
+หน้าใหม่เริ่มที่ iPhone 16 Pro Max ขนาดจอ 440 × 956 px โหมด LINE LIFF เว้นแถบบน 106 px จึงเหลือพื้นที่เว็บจำลอง 440 × 850 px ค่านี้ประมาณจากภาพตัวอย่าง ปรับให้ตรงกับเครื่องที่ใช้ได้ เมื่อเปลี่ยนค่าระหว่างทดสอบให้กด **เปิดเว็บด้วยขนาดนี้** เพื่อเริ่มรอบใหม่ บันทึกการตั้งค่าไว้เล่นซ้ำและแยกรายงานตามรุ่น โหมด และขนาดได้
+
+## ลองชุดทดสอบหลายบัญชีและสาขา
 
 ลองได้โดยไม่ต้องใช้บัญชี LINE หรือไฟล์เว็บของคุณ ติดตั้ง Node.js 22 ขึ้นไปและ Chrome เปิดโฟลเดอร์โครงการแล้วรัน `npm ci` และ `npm start` เลือก **ลอง 3 ชุดทดสอบพร้อมรายงาน** เลือกบทบาท สาขา และโปรไฟล์ แล้วกด **รันชุดทดสอบ**
 
@@ -38,7 +44,7 @@ npm run bot -- --demo --project appointment --users 2 --platform ios --out oa-ru
 
 **[ดาวน์โหลด OA-Links.html ไฟล์เดียว](https://github.com/natdanai-pae/oa-lab/releases/latest/download/OA-Links.html)** แล้วเปิดด้วย Chrome บนคอม ไม่ต้องใช้ไฟล์เว็บของโครงการ ไม่ต้องติดตั้ง Node.js หรือเขียนตัวเชื่อม
 
-1. วาง `https://liff.line.me/…` แล้วกด **เปิด LIFF จริง** เพื่อเปิดแท็บใหม่ หรือกด **ลองจอแคบ** เพื่อขอหน้าต่าง 390 × 844 สำหรับดูการจัดหน้า ถ้าป๊อปอัปถูกบล็อกให้ใช้ปุ่มเปิดแท็บ
+1. วาง `https://liff.line.me/…` แล้วกด **เปิด LIFF จริง** เพื่อเปิดแท็บใหม่ หรือกด **ลองจอแคบ** เพื่อขอหน้าต่าง 402 × 874 สำหรับดูการจัดหน้า ถ้าป๊อปอัปถูกบล็อกให้ใช้ปุ่มเปิดแท็บ
 2. ใส่ `@ID` ของ OA หรือลิงก์เพิ่มเพื่อน `https://lin.ee/…` แล้วกด **เปิด LINE OA** บนคอมอาจเห็นโปรไฟล์หรือ QR ตาม [วิธีเปิดบัญชีของ LINE](https://developers.line.biz/en/docs/messaging-api/using-line-url-scheme/) ใช้ช่องใดช่องหนึ่งได้
 3. ทดสอบบนมือถือโดยเลือก **LIFF** หรือ **LINE OA** ที่แผง QR แล้วสแกนด้วย LINE หากจะตรวจว่า Rich Menu พาไปถูกหน้าจริง ให้เปิดห้องแชต OA บนมือถือแล้วกดเมนูนั้นด้วย
 
@@ -122,6 +128,7 @@ node tests/smoke.cjs
 node tests/hit-test.cjs
 node tests/routes.cjs
 node tests/connect.cjs
+npm run test:display
 npm run test:links
 node tests/library.cjs
 node tests/recorder.cjs

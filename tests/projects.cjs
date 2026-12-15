@@ -44,7 +44,10 @@ const html=`<!doctype html><meta charset="utf-8">
     const [first]=store.list();
     assert.equal(first.name,'กาแฟ-qa');
     const data=store.load(first.version);
-    assert.deepEqual(Object.keys(data).sort(),['displayName','endpointPath','expectedText','fixtures','loggedIn','platform','steps','uri']);
+    assert.deepEqual(Object.keys(data).sort(),['displayName','endpointPath','expectedText','fixtures','iosDevice','liffInset','loggedIn','platform','steps','uri','viewportMode']);
+    assert.equal(data.viewportMode,'liff');
+    assert.equal(data.liffInset,106);
+    assert.equal(data.iosDevice,'iPhone 16 Pro Max');
     assert(!JSON.stringify(data).includes(tmp));
     assert(!JSON.stringify(data).includes('<script>'));
     await restart();
@@ -52,6 +55,8 @@ const html=`<!doctype html><meta charset="utf-8">
     await desk.click('#loadProject');
     await desk.waitForSelector('#run:enabled');
     assert.equal(await desk.inputValue('#uri'),data.uri);
+    assert.equal(await desk.inputValue('#platform'),data.iosDevice);
+    assert.equal(await desk.inputValue('#viewportMode'),data.viewportMode);
     assert.equal(await desk.inputValue('#files'),'');
     assert(!await desk.isChecked('#autosave'));
     await desk.setInputFiles('#files',web);

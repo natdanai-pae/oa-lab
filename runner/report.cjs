@@ -25,6 +25,19 @@ function simulated(item) {
   if(item.failureKind==='liff-startup') return 'เริ่ม LIFF ไม่สำเร็จ';
   return item.passed ? 'จำลองผ่าน' : 'จำลองไม่ผ่าน';
 }
+const modes={browser:'เบราว์เซอร์',full:'เต็มจอ',liff:'LINE LIFF จำลอง',responsive:'Responsive'};
+function size(value) {
+  return [value?.width,value?.height].every(n=>Number.isSafeInteger(n) && n>0 && n<=2048)
+    ? value.width+' × '+value.height : '';
+}
+function displayInfo({display}) {
+  if(!display || !Object.hasOwn(modes,display.mode)) return [];
+  return [modes[display.mode],size(display.screen),size(display.viewport)];
+}
+function displayLabel(item) {
+  const [mode,screen,viewport]=displayInfo(item);
+  return mode && screen && viewport ? mode+' · จอ '+screen+' · เว็บ '+viewport+' px' : '';
+}
 function participants(item) {
   const first={id:item.user,role:item.role,branch:item.branch};
   return [first,...(item.actors||[]).filter(a=>a.id!==item.user)];
@@ -111,7 +124,7 @@ function overview(report,shareable) {
     ${comparison ? `<h2>เทียบกับรอบ ${time(comparison.baselineStarted)} น.</h2>
     <div class="diff">${cards(Object.entries(labels).map(([key,label])=>[label,comparison[key],
       key==='missing'||key==='regression' ? 'fail' : key==='fixed' ? 'pass' : '']))}</div>
-    <p>เทียบโครงการ ผู้ร่วมทดสอบ บทบาท สาขา และระบบปฏิบัติการ กรณีที่ขาดไม่นับในอัตราผ่านรอบนี้</p>` : ''}
+    <p>เทียบโครงการ ผู้ร่วมทดสอบ บทบาท สาขา ระบบปฏิบัติการ รุ่นอุปกรณ์ โหมด และขนาดที่กำหนด กรณีที่ขาดไม่นับในอัตราผ่านรอบนี้</p>` : ''}
     ${shareable ? '' : `<nav><a href="report.pdf">สรุป PDF</a><a href="report.csv">ตาราง CSV</a><a href="report.json">ข้อมูล JSON</a></nav>`}`;
 }
 function image(file,title) {
@@ -134,7 +147,7 @@ function render(report) {
       &nbsp; <strong>${escape(menu.label)}</strong> · ${escape(profile.displayName)} · ${escape(device)}
       ${item.role?' · '+escape(item.role):''}${item.branch?' · สาขา '+escape(item.branch):''}
       ${change?' · '+labels[change.status]:''}
-      <small>${manual} · รอตรวจรับ</small></summary><section>
+      <small>${[displayLabel(item),manual,'รอตรวจรับ'].filter(Boolean).map(escape).join(' · ')}</small></summary><section>
       <p>${[item.project,item.platform,roster(item)].map(escape).join(' · ')}</p>
       ${manual==='รอตรวจบนมือถือ'?'':`<p>ผู้ทดสอบบันทึกผลมือถือ · ${time(verification.checkedAt)} น. · อ้างอิง ${escape(verification.reference)}</p>`}
       ${issue?`<div class="problem"><b class="fail">ขั้นที่ ${failedStep} · ${stepTitle(steps[failedStep-1])}</b>
@@ -149,7 +162,7 @@ function render(report) {
   if(report.comparison?.missing) {
     html+='<h2>กรณีที่ขาดจากรอบนี้</h2>';
     for(const item of report.comparison.changes.filter(c=>c.status==='missing')) {
-      html+='<p>'+[item.project,roster(item),item.platform].map(escape).join(' · ')+' · รอบก่อน '+verdict(item.before)+'</p>';
+      html+='<p>'+[item.project,roster(item),item.platform,item.device,displayLabel(item)].filter(Boolean).map(escape).join(' · ')+' · รอบก่อน '+verdict(item.before)+'</p>';
     }
   }
   return html+'</body></html>';
@@ -163,16 +176,17 @@ function cell(value) {
 render.csv = report => {
   const rows=[['กรณี','โครงการ','รหัสผู้ใช้จำลอง','ระบบ','ผลรอบนี้','ขั้นที่ผิดพลาด','การทดสอบ','ผลรอบก่อน','การเปลี่ยนแปลง',
     'บทบาท','สาขา','ผู้ร่วมทดสอบ','ผลจำลอง','ผลมือถือที่ผู้ทดสอบบันทึก','อ้างอิงมือถือ','เวลาตรวจมือถือ','ตรวจรับ',
-    'ผลที่คาด','ผลที่พบ','ลำดับเหตุการณ์ เวลากรุงเทพฯ']];
+    'ผลที่คาด','ผลที่พบ','ลำดับเหตุการณ์ เวลากรุงเทพฯ','รุ่นอุปกรณ์','โหมด','จอ (CSS px)','เว็บ (CSS px)']];
   const result=v=>v==null?'':v?'ผ่าน':'ไม่ผ่าน';
   (report.comparison?.changes ?? report.results).forEach((record,index)=>{
     const item=report.results[index];
     const issue=item && failure(item);
     const verified=item && mobile(item)!=='รอตรวจบนมือถือ' ? item.verification : null;
+    const [mode,screen,viewport]=displayInfo(record);
     rows.push([item ? number(index) : '',record.project,record.user,record.platform,result(item?.passed),item?.failedStep,
       item?.failedStep ? stepTitle(item.steps[item.failedStep-1]) : '',result(record.before),labels[record.status],
       record.role,record.branch,roster(record),item && simulated(item),item && mobile(item),verified?.reference,
-      verified?.checkedAt,item && 'รอตรวจรับ',issue?.expected,issue?.actual,item?.steps.map(summaryStep).join(' | ')]);
+      verified?.checkedAt,item && 'รอตรวจรับ',issue?.expected,issue?.actual,item?.steps.map(summaryStep).join(' | '),record.device,mode,screen,viewport]);
   });
   return '\uFEFF'+rows.map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
 };
@@ -190,14 +204,15 @@ render.shareable = report => {
     const identities=participants(record).map(a=>[
       'U'+code(users,a.id),a.role && 'R'+code(roles,a.role),a.branch && 'B'+code(branches,a.branch)
     ].filter(Boolean).join(' / '));
+    const [mode,,viewport]=displayInfo(record);
     return `<tr><td>${item ? number(i) : '—'}</td><td>P${code(projects,record.project)} / ${identities.join('<br>')}</td>
-      <td>${record.platform==='ios' ? 'iOS' : 'Android'}</td><td>${verdict(item?.passed??null)}</td>
+      <td>${record.platform==='ios' ? 'iOS' : 'Android'}${mode && viewport ? '<br>'+mode+'<br>'+viewport+' px':''}</td><td>${verdict(item?.passed??null)}</td>
       <td>${issue}</td><td>${item ? mobile(item) : '—'}</td>
       ${report.comparison ? `<td>${labels[record.status]}</td>` : ''}</tr>`;
   });
   return overview(report,true)+`<h2>ผลรายกรณี</h2>
     <p>P โครงการ · U ผู้ใช้ · R บทบาท · B สาขา ใช้รหัสเฉพาะในรายงานนี้</p>
-    <table><thead><tr><th>กรณี</th><th>รหัสโครงการและผู้ใช้</th><th>ระบบ</th><th>จำลอง</th><th>ขั้นที่ผิดพลาด</th><th>ผลมือถือ</th>
+    <table><thead><tr><th>กรณี</th><th>รหัสโครงการและผู้ใช้</th><th>ระบบและพื้นที่เว็บ</th><th>จำลอง</th><th>ขั้นที่ผิดพลาด</th><th>ผลมือถือ</th>
     ${report.comparison ? '<th>เทียบรอบก่อน</th>' : ''}</tr></thead><tbody>${rows.join('')}</tbody></table></body></html>`;
 };
 render.pdf = async (browser,report,destination) => {

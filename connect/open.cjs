@@ -8,7 +8,7 @@ const {randomUUID}=require('node:crypto');
 const {promisify} = require('node:util');
 const assert = require('node:assert/strict');
 const {chromium, devices} = require('playwright');
-const {sdkProbe,APP,args,profiles,assets,identity,launchTarget,installMock,fixtures,intercept} = require('../runner/offline.cjs');
+const {iosModels,androidModels,displayFields,resolveDisplay,sdkProbe,APP,args,profiles,assets,identity,launchTarget,installMock,fixtures,intercept} = require('../runner/offline.cjs');
 const {record,validateSteps,playStep}=require('./record.cjs');
 const DESK = 'https://desk.invalid/';
 const mime = {
@@ -42,9 +42,15 @@ function openInBrowser(url) {
     process.platform==='win32' ? ['rundll32.exe','url.dll,FileProtocolHandler'] : ['xdg-open'];
   return promisify(execFile)(tool,[...args,url],{windowsHide:true,timeout:15000});
 }
+function connectDisplay(values) {
+  assert(values.platform==='ios'||values.iosDevice===undefined,'ตั้งรุ่น iPhone ได้เฉพาะ iOS');
+  assert(values.platform==='android'||values.androidDevice===undefined,'ตั้งรุ่น Android ได้เฉพาะ Android');
+  return resolveDisplay(devices,values.platform,values);
+}
 function presetJSON(values) {
   validateSteps(values.steps);
-  const allowed=['steps','uri','endpointPath','displayName','loggedIn','platform','fixtures','expectedText'];
+  connectDisplay(values);
+  const allowed=[...displayFields,'steps','uri','endpointPath','displayName','loggedIn','platform','fixtures','expectedText'];
   const json=JSON.stringify(Object.fromEntries(allowed.map(k=>[k,values[k]])),null,2);
   assert(Buffer.byteLength(json)<=5*1024*1024,'การตั้งค่าต้องไม่เกิน 5 MB');
   return json;
@@ -149,7 +155,14 @@ async function openDesk({headless=false, openLinkPage=openInBrowser,savePreset,p
   const offline = {offline:true,serviceWorkers:'block',acceptDownloads:false,locale:'th-TH',timezoneId:'Asia/Bangkok'};
   const context=await browser.newContext({...offline,viewport:headless?{width:1366,height:875}:null});
   const desk=await context.newPage();
-  const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+  // Build the selector and the size labels from the exact profiles used by the runner.
+  const catalog=[...iosModels,...androidModels].map(name=>{
+    const platform=androidModels.includes(name)?'android':'ios';
+    const {screen,viewport}=resolveDisplay(devices,platform,{[platform+'Device']:name});
+    return {name,platform,value:name===profiles[platform]?platform:name,screen,viewport};
+  });
+  const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8')
+    .replace('/*DEVICE_CATALOG*/[]',JSON.stringify(catalog));
   await context.route('**/*',r=>r.request().url()===DESK && r.request().isNavigationRequest()
     ? r.fulfill({body:html,contentType:'text/html; charset=utf-8'}) : r.abort());
   let active, stopRecording, busy=false;
@@ -157,6 +170,8 @@ async function openDesk({headless=false, openLinkPage=openInBrowser,savePreset,p
     const {files,uri,endpointPath,platform,loggedIn=true,displayName,expectedText=''}=input;
     assert(Object.hasOwn(profiles,platform) && typeof loggedIn==='boolean','ตรวจโปรไฟล์และสถานะเข้าระบบ');
     assert(typeof displayName==='string' && displayName.trim(),'ระบุชื่อบัญชีทดสอบ');
+    const {device,...display}=connectDisplay(input);
+    const model=display.name;
     const {liffId,target}=launchTarget(uri,endpointPath||'/');
     const {profile,expand}=identity(liffId,{id:displayName.trim(),displayName:displayName.trim()},platform);
     const lookupFile=readFolder(files), probe=sdkProbe();
@@ -172,7 +187,6 @@ async function openDesk({headless=false, openLinkPage=openInBrowser,savePreset,p
     if (replay) assert(steps.length && expected,'ต้องมีขั้นตอนและข้อความที่คาดไว้ก่อนเล่นซ้ำ');
     stopRecording=undefined;
     if (active) await active.close().catch(()=>{});
-    const {defaultBrowserType,...device}=devices[profiles[platform]];
     const ctx=await browser.newContext({...device,...offline,reducedMotion:'reduce'});
     active=ctx;
     const page=await ctx.newPage();
@@ -188,7 +202,7 @@ async function openDesk({headless=false, openLinkPage=openInBrowser,savePreset,p
       if (expected && !matched) lines.push('ยังไม่พบข้อความที่คาดบนหน้าเว็บ');
       if (errors.size) lines.push(...[...errors].slice(0,3));
       if (ok) lines.push(expected?'พบข้อความที่คาดและเริ่ม LIFF จำลองสำเร็จ':'เปิด LIFF จำลองแล้ว ยังไม่ได้กำหนดข้อความเพื่อตรวจผล');
-      return {ok,missing,message:lines.join('\n'),screenshot,recording:Boolean(stopRecording && active===ctx)};
+      return {ok,missing,model,display,message:lines.join('\n'),screenshot,recording:Boolean(stopRecording && active===ctx)};
     };
     // Continue reporting unknown requests after the operator interacts with the mobile tab.
     function update() {
@@ -197,7 +211,7 @@ async function openDesk({headless=false, openLinkPage=openInBrowser,savePreset,p
       timer=setTimeout(async()=>{
         if (active!==ctx || page.isClosed()) return;
         try {
-          screenshot='data:image/png;base64,'+(await page.screenshot({scale:'css',mask:[page.locator('input[type="password"],[autocomplete="one-time-code"],[data-oa-private],[data-oa-lab-private]')],timeout:1800})).toString('base64');
+          screenshot='data:image/png;base64,'+(await page.screenshot({scale:'device',mask:[page.locator('input[type="password"],[autocomplete="one-time-code"],[data-oa-private],[data-oa-lab-private]')],timeout:1800})).toString('base64');
           if (active===ctx && desk.url()===DESK) await desk.evaluate(result=>window.oaStatus?.(result),summary());
         } catch { /* the operator may have closed a tab */ }
       },240);
@@ -243,7 +257,7 @@ async function openDesk({headless=false, openLinkPage=openInBrowser,savePreset,p
       } while (Date.now()<until && !page.isClosed());
       await page.waitForLoadState('networkidle',{timeout:1300}).catch(()=>{});
       if (expected) matched=await page.getByText(expected,{exact:false}).first().isVisible();
-      screenshot='data:image/png;base64,'+(await page.screenshot({scale:'css',mask:[page.locator('input[type="password"],[autocomplete="one-time-code"],[data-oa-private],[data-oa-lab-private]')]})).toString('base64');
+      screenshot='data:image/png;base64,'+(await page.screenshot({scale:'device',mask:[page.locator('input[type="password"],[autocomplete="one-time-code"],[data-oa-private],[data-oa-lab-private]')]})).toString('base64');
     } catch(e) { blocked(e.message); }
     if (replay || !summary().ok) await desk.bringToFront().catch(()=>{});
     complete=true;
@@ -251,6 +265,13 @@ async function openDesk({headless=false, openLinkPage=openInBrowser,savePreset,p
   }
   let latestOutput, runningFlow;
   const fromDesk=frame=>assert(frame===desk.mainFrame() && frame.url()===DESK,'เปิดจากหน้าตั้งค่าเท่านั้น');
+  await desk.exposeBinding('oaShowPhone',async ({frame})=>{
+    fromDesk(frame);
+    const tab=active?.pages()[0];
+    if(!tab || tab.isClosed()) return false;
+    await tab.bringToFront();
+    return true;
+  });
   await desk.exposeBinding('oaFlowCases',({frame},name)=>{
     fromDesk(frame);
     return builtInSuite(name).cases;
@@ -311,6 +332,11 @@ async function openDesk({headless=false, openLinkPage=openInBrowser,savePreset,p
     const snapshot=await stopRecording();
     stopRecording=undefined;
     return snapshot;
+  });
+  await desk.exposeBinding('oaCheckDisplay',({frame},values)=>{
+    fromDesk(frame);
+    const {device,...display}=connectDisplay(values);
+    return display;
   });
   await desk.exposeBinding('oaCheckSteps',({frame},steps)=>{
     assert(frame===desk.mainFrame() && frame.url()===DESK,'เปิดจากหน้าตั้งค่าเท่านั้น');

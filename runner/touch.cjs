@@ -4,6 +4,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const {chromium,webkit,devices}=require('playwright');
+const {profiles}=require('./offline.cjs');
 const URL_LOCAL='https://touch.invalid/';
 const actions=['radio','label','hold'];
 const engines={chrome:chromium,webkit};
@@ -107,7 +108,7 @@ async function runCase(browser,engine,mode,folder,html,simulateLostForm){
   const result={engine,mode,passed:false,synthetic,
     source:synthetic?'DOM touch simulation':mode==='hold'?'Chromium CDP':'Playwright touchscreen',
     screenshots:{},snapshots:[],timeline:[]};
-  const {defaultBrowserType,...device}=devices['iPhone 13'];
+  const {defaultBrowserType,...device}=devices[profiles.ios];
   const ctx=await browser.newContext({...device,hasTouch:true,isMobile:true,offline:true,acceptDownloads:false,
     reducedMotion:'reduce',serviceWorkers:'block',locale:'th-TH'});
   let stage='load',errors=0,blocked=0,page;
@@ -248,7 +249,7 @@ async function runTouch(folder,engine='both',{simulateLostForm=false}={}){
   const html=fs.readFileSync(path.join(__dirname,'touch/index.html'),'utf8');
   fs.mkdirSync(folder,{mode:0o700});
   const selected=engine==='both'?Object.keys(engines):[engine];
-  const report={mode:'Offline synthetic browser touch diagnostic',started:new Date().toISOString(),
+  const report={device:profiles.ios,mode:'Offline synthetic browser touch diagnostic',started:new Date().toISOString(),
     syntheticResume:true,syntheticWebKitHold:true,simulatedFailure:simulateLostForm,versions:{},
     total:selected.length*actions.length,passed:0,failed:0,blocked:0,results:[]};
   for(const name of selected){

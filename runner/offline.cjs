@@ -5,7 +5,50 @@ const APP = 'https://app.invalid';
 const args = ['--disable-background-networking', '--host-resolver-rules=MAP * ~NOTFOUND',
   '--proxy-server=http://127.0.0.1:1','--proxy-bypass-list=<-loopback>',
   '--force-webrtc-ip-handling-policy=disable_non_proxied_udp'];
-const profiles = {ios:'iPhone 13', android:'Pixel 7'};
+const profiles = {ios:'iPhone 17 Pro', android:'Pixel 7'};
+const iosModels = [profiles.ios, 'iPhone 17 Pro Max', 'iPhone 17e', 'iPhone 16', 'iPhone 16 Pro', 'iPhone 16 Pro Max', 'iPhone SE (3rd gen)'];
+const androidModels = [profiles.android, 'Pixel 9', 'Pixel 9 Pro', 'Pixel 10', 'Galaxy A55'];
+const displayFields = ['iosDevice','androidDevice','viewportMode','liffInset','customViewport'];
+function deviceName(platform,iosDevice,androidDevice) {
+  assert(typeof platform==='string' && Object.hasOwn(profiles,platform),'เลือกระบบที่รองรับ');
+  assert(iosDevice===undefined || iosModels.includes(iosDevice),'เลือกรุ่น iPhone ที่รองรับ');
+  assert(androidDevice===undefined || androidModels.includes(androidDevice),'เลือกรุ่น Android ที่รองรับ');
+  return (platform==='ios' ? iosDevice : androidDevice) ?? profiles[platform];
+}
+
+// Settings only control the display. Never pass user options through to Playwright.
+function resolveDisplay(devices,platform,settings={}) {
+  const {iosDevice,androidDevice,viewportMode:mode='browser',liffInset,customViewport}=settings;
+  const name=deviceName(platform,iosDevice,androidDevice);
+  const preset=devices[name];
+  assert(preset,'ไม่พบโปรไฟล์อุปกรณ์นี้ใน Playwright');
+  assert(['browser','full','liff','responsive'].includes(mode),'เลือกโหมดแสดงผลที่รองรับ');
+  assert(mode==='liff' || liffInset===undefined,'ตั้งความสูงแถบ LINE ได้เฉพาะโหมด LINE LIFF');
+  assert(mode==='responsive' || customViewport===undefined,'กำหนดขนาดเองได้เฉพาะโหมด Responsive');
+  const {defaultBrowserType,...device}=preset;
+  // Some presets (SE and Galaxy A55) only provide one set of dimensions.
+  let screen={...(preset.screen ?? preset.viewport)};
+  let viewport={...preset.viewport};
+  if(mode==='full') viewport={...screen};
+  if(mode==='liff') {
+    // Adjustable estimate from a 440 x 956 reference capture, not an iOS API value.
+    const height=liffInset===undefined ? 106 : liffInset;
+    assert(Number.isInteger(height) && height>=0 && height<=300,'กำหนดความสูงแถบ LINE เป็นจำนวนเต็ม 0 ถึง 300 px');
+    viewport={width:screen.width,height:screen.height-height};
+  }
+  if(mode==='responsive') {
+    assert(customViewport && typeof customViewport==='object' && !Array.isArray(customViewport) &&
+      Object.keys(customViewport).length===2 && ['width','height'].every(k=>Object.hasOwn(customViewport,k) &&
+        Number.isInteger(customViewport[k]) && customViewport[k]>=200 && customViewport[k]<=2048),
+      'กำหนดความกว้างและความสูง Responsive เป็นจำนวนเต็ม 200 ถึง 2048 px');
+    screen={...customViewport};
+    viewport={...screen};
+    device.deviceScaleFactor=1;
+  }
+  device.screen=screen;
+  device.viewport=viewport;
+  return {name,platform,screen,viewport,mode,inset:screen.height-viewport.height,device};
+}
 const assets = /\.(html?|m?js|css|png|jpe?g|ico|webp|avif|gif|svg|woff2?|ttf|otf|json|wasm|mp3|mp4|ogg|webm|webmanifest)$/i;
 function identity(id, user, platform) {
   const userId = 'U' + createHash('sha256').update(JSON.stringify([id,user.id])).digest('hex').slice(0,32);
@@ -214,4 +257,4 @@ function sdkProbe(){
     }
   };
 }
-module.exports = {sdkProbe,APP,args,profiles,assets,identity,launchTarget,installMock,fixtures,intercept};
+module.exports = {deviceName,iosModels,androidModels,displayFields,resolveDisplay,sdkProbe,APP,args,profiles,assets,identity,launchTarget,installMock,fixtures,intercept};

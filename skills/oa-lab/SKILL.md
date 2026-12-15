@@ -3,7 +3,7 @@ name: oa-lab
 description: Runs offline LINE OA and LIFF tests by project, role and branch. Checks mock login, consent, duplicate sends, saved steps and exported link plans. Compares reports and prepares launchers and QR codes from public links. ใช้เมื่อขอให้ทดสอบ OA Lab หลายบัญชีหรือสาขา ถอนความยินยอม ตรวจการส่งซ้ำ เล่นซ้ำ หรือสรุปผลทดสอบ
 ---
 
-# OA Lab 0.5.0
+# OA Lab 0.6.0
 
 Use the directory containing this file as SKILL_ROOT. Run from the user's trusted QA workspace with permission to run local tools and create new output files. No LINE account, channel secret, MCP server or access token is required.
 
@@ -41,7 +41,7 @@ node "$SKILL_ROOT/scripts/test.cjs" --web qa/web --preset qa/recording.json --ou
 node "$SKILL_ROOT/scripts/test.cjs" --links oa-examples.json --out oa-run-links
 ```
 
-- Use [runner](scripts/runner/run.cjs) via test.cjs for suites with assertions. [Offline browser](scripts/runner/offline.cjs), [comparison](scripts/runner/compare.cjs) and [reports](scripts/runner/report.cjs) are bundled. With a baseline, use the same engine and match project, synthetic user, platform, role, branch and participants. Missing cases cause exit 1 even if all current cases pass. Exit 2 indicates incomplete execution or invalid input.
+- Use [runner](scripts/runner/run.cjs) via test.cjs for suites with assertions. [Offline browser](scripts/runner/offline.cjs), [comparison](scripts/runner/compare.cjs) and [reports](scripts/runner/report.cjs) are bundled. With a baseline, use the same engine and match project, synthetic user, platform, device model, role, branch and participants. Older iOS baselines with a different device will show missing cases. Missing cases cause exit 1 even if all current cases pass. Exit 2 indicates incomplete execution or invalid input.
 - Use [saved settings](scripts/connect/replay.cjs) and [recorded steps](scripts/connect/record.cjs) through --web with one or more --preset files. Keep filenames stable for comparison. Review each recording before reuse. Business tests generate HTML, CSV, JSON, PDF and step screenshots.
 - Use [link checker](scripts/check-links.cjs) through --links with an exported oa-lab.link-examples/1 plan. Report the count of offline button destinations checked and any skipped QR codes from report.json. Only JSON is produced. Requests are intercepted. The expected business text and real pages are not tested.
 
@@ -57,7 +57,8 @@ node "$SKILL_ROOT/scripts/test.cjs" --flow duplicate --out oa-run-negative
 ```
 
 - Choose [branches](scripts/runner/branches.json) for login, canceled login, expiration, account switch and denied data. Choose [consent](scripts/runner/consent.json) for withdrawal, mock proof and joint signing. Choose [notifications](scripts/runner/notifications.json) for retry counts. Only use [duplicate](scripts/runner/duplicate.json) as a requested negative control. It should exit 1 with step 4, expected 1, actual 2.
-- Check [selection](scripts/runner/select.cjs) for --role and --branch on --flow or --suite. Filters apply to the starting user. Other actors stay available. Choose --engine webkit only for iOS checks when installed. Never substitute a different engine silently. Default ios and android are Chrome profiles.
+- Check [selection](scripts/runner/select.cjs) for --role and --branch on --flow or --suite. Filters apply to the starting user. Other actors stay available. Choose --engine webkit only for iOS checks when installed. Never substitute a different engine silently. Default ios and android are Chrome profiles. Legacy presets and suites without display settings use the browser profile (iPhone 17 Pro or Pixel 7).
+- Preserve saved display settings. For a requested device or size check [display options](scripts/runner/offline.cjs). For example, a suite project with `"iosDevice":"iPhone 16 Pro Max","viewportMode":"liff","liffInset":106` simulates a 440 × 850 web area. The inset is an estimate. Use `full` for the entire screen or `responsive` with `customViewport` for a supplied size. Report the profile and simulated dimensions separately from measurements on a real phone.
 - See [scenario actions](scripts/runner/scenario.cjs) when interpreting event counts. A checkpoint separates event windows. An attempt labels retries inside that window. Calls to the mock and messages inside them differ. The recipient filter matches a simulated account. No message reaches LINE.
 - Return per-case anonymous codes from cases. Report startup failures separately when the mock did not initialize. Keep pending device and acceptance states explicit. Running this CLI alone cannot verify a chat agent, delivery, actual authorization, signing or a device.
 
