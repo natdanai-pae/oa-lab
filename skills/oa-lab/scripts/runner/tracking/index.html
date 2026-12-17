@@ -21,6 +21,7 @@ h2{font-size:18px;margin-bottom:4px}
 ol{padding-left:24px;margin:0}
 li{padding:6px 0}
 li::marker{color:#0c705e}
+[role=alert]:not(:empty){padding:12px 14px;background:white;border-left:4px solid #b88019;border-radius:4px;font-weight:600}
 </style>
 <header><small>OA Lab · ข้อมูลจำลอง</small><h1>รายงานของฉัน</h1></header>
 <main><div id="rows"></div><section hidden><h2>ประวัติรายงาน</h2><ol></ol></section><p role="alert"></p></main>
@@ -40,7 +41,17 @@ function node(tag,text){
 let observing=false;
 async function update(suffix=''){
   const response=await fetch(api+suffix,{method:suffix?'POST':'GET',cache:'no-store'});
-  if(!response.ok) throw Error('เรียกข้อมูลจำลองไม่สำเร็จ');
+  if(!response.ok){
+    // A different recipient gets no rows, actions or previously rendered history.
+    document.querySelector('#rows').replaceChildren();
+    document.querySelector('ol').replaceChildren();
+    if(!observing && !suffix && response.status===403 && (await response.json()).error==='denied'){
+      document.querySelector('[role=alert]').textContent='บัญชีนี้ไม่มีสิทธิ์ดูรายงาน';
+      return;
+    }
+    throw Error('เรียกข้อมูลจำลองไม่สำเร็จ');
+  }
+  document.querySelector('[role=alert]').textContent='';
   const {reports,timeline}=await response.json();
   const rows=reports.map(r=>{
     const row=document.createElement('article');

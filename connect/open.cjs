@@ -131,7 +131,7 @@ function projectStore(dir) {
   return {list,load,save};
 }
 // The browser can select a suite and filters, never a manifest or output path.
-const builtins=['branches','consent','notifications','tracking','dialogue'];
+const builtins=['branches','consent','notifications','tracking','dialogue','duplicate'];
 function builtInSuite(name) {
   assert(builtins.includes(name),'เลือกชุดทดสอบที่รองรับ');
   const dir=path.dirname(require.resolve('../runner/run.cjs'));
@@ -325,7 +325,8 @@ async function openDesk({headless=false, openLinkPage=openInBrowser,savePreset,p
       assert(saved.total===total && saved.passed===passed && saved.results.length===total &&
         saved.results.filter(row=>row.passed===true).length===passed);
       latestOutput=output;
-      return {folder,passed,failed:total-passed,total};
+      const controls=require('../runner/control.cjs').summary(saved);
+      return {folder,passed,failed:total-passed-controls.detected,total,controls};
     } catch {
       return {error:controller.signal.aborted?'หมดเวลาทดสอบ ลองลดจำนวนกรณีแล้วรันใหม่':error};
     } finally {

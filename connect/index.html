@@ -179,7 +179,7 @@ header .previewBar{margin-left:auto;width:460px;max-width:62%;gap:6px}
 <body>
 <header><div>
   <span class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="#087454" d="M2 12Q2 3 12 3H21Q30 3 30 13V16Q30 25 21 25H14L6 30V23Q2 21 2 16Z"/><path stroke="#fff" stroke-width="2.5" d="M9 11H23M9 17H18"/></svg>OA Lab</span>
-  <small>จำลองบนเครื่องนี้ · รุ่นพัฒนา</small>
+  <small>จำลองบนเครื่องนี้ · v0.8.0-dev.1</small>
 </div></header>
 <main>
 <form id="desk" autocomplete="off" novalidate>
@@ -187,7 +187,7 @@ header .previewBar{margin-left:auto;width:460px;max-width:62%;gap:6px}
   <p id="liveStatus" role="status" style="margin:6px 0 22px">มีแค่ @ID หรือลิงก์ LIFF ก็เปิดในเบราว์เซอร์ปกติได้ ไม่ต้องเลือกโฟลเดอร์</p>
   <details id="flows">
     <summary>ลอง 5 ชุดทดสอบพร้อมรายงาน
-      <small>เลือกตัวอย่างและกดรันได้เลย ไม่ต้องเตรียมไฟล์เว็บ</small>
+      <small>มีกรณีจงใจส่งซ้ำให้ลองตรวจด้วย ใช้ข้อมูลตัวอย่างได้ทันที</small>
     </summary>
     <div id="flowBody">
       <p>ใช้ข้อมูลสมมติบน Chrome ในเครื่อง ไม่มีการเข้าบัญชีหรือส่งข้อความ LINE จริง</p>
@@ -199,6 +199,7 @@ header .previewBar{margin-left:auto;width:460px;max-width:62%;gap:6px}
             <option value="notifications">การแจ้งเตือนซ้ำ</option>
             <option value="tracking">การเปิดรายงานข้ามบทบาท</option>
             <option value="dialogue">ผูกบัญชี ตอบการ์ดและตรวจการส่ง</option>
+            <optgroup label="ทดสอบตัวตรวจ"><option value="duplicate">จงใจส่งซ้ำ · ควรตรวจพบ</option></optgroup>
           </select></label>
           <label>โปรไฟล์มือถือ<select id="flowPlatform">
             <option value="ios">iOS</option><option value="android">Android</option><option value="both">iOS และ Android</option>
@@ -465,9 +466,11 @@ el('flowRun').onclick=async event=>{
   try {
     const result=await window.oaRunFlow(input)
     if (result.error) {flowStatus(result.error,'error');return}
-    flowStatus('จำลองครบ '+result.total+' กรณี · ผ่าน '+result.passed+' · ไม่ผ่าน '+result.failed,result.failed?'error':'ok')
+    const c=result.controls
+    const label=c.total?'ตรวจพบตามคาด '+c.detected+'/'+c.total:'ผ่าน '+result.passed+'/'+result.total
+    flowStatus(c.total?label+' · ต้องตรวจแก้ '+result.failed:'จำลองครบ '+result.total+' กรณี · ผ่าน '+result.passed+' · ไม่ผ่าน '+result.failed,result.failed?'error':'ok')
     el('flowLevels').toggleAttribute('data-fail',result.failed>0)
-    el('flowScore').textContent='ผ่าน '+result.passed+'/'+result.total
+    el('flowScore').textContent=label
     el('flowFolder').textContent=result.folder
     el('flowReports').hidden=false
   } catch {

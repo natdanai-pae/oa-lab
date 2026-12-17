@@ -2,8 +2,9 @@
   "platforms":["ios"],
   "projects":[{
     "id":"intentional-duplicate", "dir":"notifications", "liffId":"0000000000-notify",
-    "menu":{"label":"กรณีจงใจให้ตก","uri":"https://liff.line.me/0000000000-notify/duplicate"},
+    "menu":{"label":"จงใจส่งข้อความซ้ำ","uri":"https://liff.line.me/0000000000-notify/duplicate"},
     "users":[{"id":"staff-a","displayName":"เจ้าหน้าที่ A","role":"employee","branch":"A"}],
+    "expectFailure":{"step":4,"action":"expectSent","code":"extra_send"},
     "steps":[
       {"action":"click","selector":"#send"},
       {"action":"expectText","selector":"#count","value":"2"},

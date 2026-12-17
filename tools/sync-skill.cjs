@@ -14,7 +14,7 @@ function put(file,data) {
   }
 }
 for (const name of [
- 'runner/levels.cjs','runner/review.cjs','runner/device.cjs','connect/guard.cjs',
+ 'runner/control.cjs','runner/menu.cjs','runner/levels.cjs','runner/review.cjs','runner/device.cjs','connect/guard.cjs',
  'runner/tracking.cjs','runner/tracking/index.html','runner/tracking.json',
  'runner/dialogue.cjs','runner/dialogue/index.html','runner/dialogue.json',
  'runner/run.cjs','runner/report.cjs','runner/compare.cjs','runner/offline.cjs',

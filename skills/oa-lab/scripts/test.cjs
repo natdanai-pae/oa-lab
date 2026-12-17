@@ -127,11 +127,13 @@ async function main() {
       const names=new Set([row.screenshot,...row.steps.map(s=>s.screenshot),...row.steps.map(s=>s.observerScreenshot).filter(Boolean)]);
       for(const name of names) verifyFile(output,name,Buffer.from('89504e470d0a1a0a','hex'));
       screenshots+=names.size;
-      cases.push({case:i+1,platform:row.platform,passed:row.passed,role:code('role',row.role),
+      cases.push({case:i+1,platform:row.platform,passed:row.passed,
+        ...(row.control?{control:row.control.status}:{}),role:code('role',row.role),
         branch:code('branch',row.branch),device:'pending',acceptance:'pending'});
     }
     if(!row.passed) failures.push(o.links ? {case:i+1,kind:row.kind,example:row.example} :
-      {case:i+1,platform:row.platform,step:row.failedStep,reason:reason(row),image:row.screenshot});
+      {case:i+1,platform:row.platform,step:row.failedStep,reason:reason(row),image:row.screenshot,
+        ...(row.control?{control:row.control.status}:{})});
   }
   for(const failure of failures) {
     if(o.links) break;
@@ -145,7 +147,7 @@ async function main() {
   const {changes,...summary}=comparison||{};
   const ok=!failed && !comparison?.missing;
   process.stdout.write(JSON.stringify({status:ok?'passed':'failed',mode,total,passed,failed,
-    comparison:comparison ? summary : null,failures,...(o.links?{}:{cases,levels:report.levels}),screenshots,folder:o.out,files})+'\n');
+    comparison:comparison ? summary : null,failures,...(o.links?{}:{cases,levels:report.levels,controls:report.controls,unexpectedFailures:report.unexpectedFailures}),screenshots,folder:o.out,files})+'\n');
   if(!ok) process.exitCode=1;
 }
 main().catch(e=>{

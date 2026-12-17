@@ -1,4 +1,5 @@
 'use strict';
+const control=require('./control.cjs');
 // Only human observations may populate non-simulation rows. Never infer a later
 // LINE stage (or acceptance) from an HTTP response or from the mock event log.
 const stages = {
@@ -36,12 +37,12 @@ function template(report,reportSha256) {
 function status(item) {
   const values=Object.keys(stages).map(k=>observation(item,k).status);
   const line=values.includes('failed')?'failed':values.every(v=>v==='verified')?'verified':'pending';
-  return {simulation:item.passed===true?'verified':'failed',qaApi:observation(item,'qaApi').status,line,
+  return {simulation:control.detected(item)?'detected':item.passed===true?'verified':'failed',qaApi:observation(item,'qaApi').status,line,
     device:observation(item,'device').status};
 }
 function summary(report) {
   const rows=Object.fromEntries(Object.keys(names).map(key=>[key,{verified:0,failed:0,pending:0}]));
-  for(const item of report.results) for(const [key,value] of Object.entries(status(item))) rows[key][value]++;
+  for(const item of report.results) for(const [key,value] of Object.entries(status(item))) rows[key][value]=(rows[key][value]||0)+1;
   return rows;
 }
 module.exports={stages,fields,names,labels,keys,schema,validTime,valid,observation,template,status,summary};

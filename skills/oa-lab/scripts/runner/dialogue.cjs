@@ -1,20 +1,26 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {APP}=require('./offline.cjs');
+const {richMenu}=require('./menu.cjs');
 
 const stages=['pressed','accepted','visible','read'];
 const labels={none:'ไม่มีรายการ',pressed:'กดส่ง',accepted:'รับคำขอ',visible:'ปรากฏในแชต',read:'เปิดอ่าน'};
 function validId(id) {
   assert(typeof id==='string' && /^[a-zA-Z0-9_-]{1,64}$/.test(id),'ใช้รหัสข้อความสมมติ 1–64 ตัว');
 }
+function mismatch(code,reason){
+  throw Object.assign(Error(reason),{oaFailureCode:code});
+}
 function dialogue(page) {
+  const menu=richMenu(page);
   let serial=0,pending;
   // A QA page must acknowledge this custom event and render a fresh, correlated reply.
   // No network calls or claims about Messaging API receipts are made by the bridge.
   return async function handle(step,record,account,doc) {
     const {action,selector,value,quotedMessageId,messageId}=step;
-    if(!['quoteMessage','expectReply','expectDelivery'].includes(action)) return false;
+    if(!['quoteMessage','expectReply','expectDelivery','expectRichMenu','tapRichMenu'].includes(action)) return false;
     assert(new URL(page.url()).origin===APP,'ใช้ได้เฉพาะเว็บ QA ในเครื่อง');
+    if(action==='expectRichMenu'||action==='tapRichMenu') return menu(step,record,account,doc);
     const userId=account.config.profile.userId;
     if(action==='quoteMessage'){
       validId(quotedMessageId);
@@ -26,7 +32,7 @@ function dialogue(page) {
         if(window.liff?.getContext()?.userId!==input.source.userId) return false;
         return !window.dispatchEvent(new CustomEvent('oa-lab:message',{detail:input,cancelable:true}));
       },detail);
-      assert(received,'หน้า QA ยังไม่รับเหตุการณ์ oa-lab:message ของบัญชีนี้');
+      if(!received) mismatch('quote_unhandled','หน้า QA ยังไม่รับเหตุการณ์ oa-lab:message ของบัญชีนี้');
       pending={id,quotedMessageId,account,doc};
       Object.assign(record,{quotedMessageId,messageId:id});
       return true;
@@ -51,7 +57,9 @@ function dialogue(page) {
       }
       record.actual=answer.id!==pending.id?'ผิดรอบคำถาม':answer.source!==quotedMessageId?'อ้างการ์ดผิด':
         answer.text!==expected?'ข้อความไม่ตรง':'ตรงการ์ดและคำตอบ';
-      assert.equal(record.actual,record.expected,'การอ้างข้อความหรือคำตอบไม่ตรง');
+      if(record.actual!==record.expected) mismatch(
+        answer.id!==pending.id?'reply_stale':answer.source!==quotedMessageId?'reply_wrong_card':'reply_wrong_text',
+        'การอ้างข้อความหรือคำตอบไม่ตรง');
       pending=undefined;
     } else {
       validId(messageId);
@@ -66,7 +74,13 @@ function dialogue(page) {
       const match=ledger.chain.length===expected.length && ledger.chain.every((stage,i)=>stage===expected[i]);
       record.actual=ledger.user!==userId?'ผิดบัญชี':match?labels[value]:ledger.chain.length?
         ledger.chain.slice(0,8).map(k=>stages.includes(k)?labels[k]:'ไม่ทราบขั้น').join(' → '):labels.none;
-      assert(ledger.user===userId && match,'บัญชีหรือลำดับขั้นส่งจำลองไม่ตรง อาจมีรายการขาดหรือซ้ำ');
+      if(ledger.user!==userId) mismatch('delivery_owner','บัญชีที่ส่งไม่ตรง');
+      if(!match){
+        const duplicates=new Set(ledger.chain).size!==ledger.chain.length;
+        const early=ledger.chain.length<expected.length && ledger.chain.every((v,i)=>v===expected[i]);
+        mismatch(duplicates?'delivery_duplicate':early?'delivery_incomplete':'delivery_order',
+          'ลำดับขั้นส่งจำลองไม่ตรง อาจมีรายการขาดหรือซ้ำ');
+      }
     }
     return true;
   };

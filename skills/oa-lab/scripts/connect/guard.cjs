@@ -24,6 +24,7 @@ function validateGuard(config) {
 const reasons={
   waiting:'กรอกค่าจำลองในแท็บมือถือแล้วแตะตัวเลือกที่กำหนด',
   checking:'กำลังตรวจค่าหลังแตะและรอ 1 วินาที',
+  returned:'เปลี่ยนตัวเลือกแล้ว ฟอร์มและค่าเดิมอยู่ครบ รอแตะตัวเลือกที่ตั้งไว้',
   passed:'ตัวเลือก ฟอร์ม คำแนะนำที่กำหนด และค่าเดิมอยู่ครบ',
   form:'กรอบฟอร์มหาย เปลี่ยนหน้า หรือพบมากกว่าหนึ่งจุด',
   field:'ไม่พบช่องกรอกเดิมในฟอร์ม หรือพบมากกว่าหนึ่งช่อง',
@@ -53,6 +54,21 @@ function observe({origin,guard,nonce}) {
     }
     return true;
   };
+  const radios='input[type=radio],[role=radio]';
+  function sameGroup(choice,peer,box){
+    if(!choice?.matches(radios)||!peer?.matches(radios)||choice===peer||
+       !box.contains(choice)||!box.contains(peer))return false;
+    if(choice.matches('input[type=radio]')&&peer.matches('input[type=radio]')){
+      if(choice.form!==peer.form)return false;
+      if(choice.name||peer.name)return choice.name===peer.name;
+    }
+    // For custom controls require an explicit group, or an unambiguous pair.
+    const scope='[role=radiogroup],fieldset', group=choice.closest(scope);
+    return group && group===peer.closest(scope) &&
+      (group.matches('[role=radiogroup]')||group.querySelectorAll(radios).length===2);
+  }
+  const checked=node=>node.matches('input[type=radio],input[type=checkbox]')?node.checked:
+    node.matches('[role=radio][aria-checked=true],[role=checkbox][aria-checked=true]');
   let current, failed=false;
   function fail(code,phase){
     failed=true;
@@ -65,13 +81,19 @@ function observe({origin,guard,nonce}) {
     if(!visible(box)||box!==run.box||location.href!==run.url)return fail('form',phase);
     if(!visible(field)||!box.contains(field))return fail('field',phase);
     if((guard.maskedDemo && field.type!=='password') || field.value!==run.value)return fail('changed',phase);
-    if(!visible(choice)||!box.contains(choice)||
-       !(choice.matches('input[type=radio],input[type=checkbox]')?choice.checked:
-          choice.matches('[role=radio][aria-checked=true],[role=checkbox][aria-checked=true]')))return fail('choice',phase);
+    if(!visible(choice)||!box.contains(choice))return fail('choice',phase);
+    if(run.peer){
+      if(!sameGroup(choice,run.peer,box)||!visible(run.peer)||!checked(run.peer)||checked(choice))
+        return fail('choice',phase);
+      // The configured hint belongs only to the original choice.
+      if(phase!=='now')send('returned',phase);
+      return;
+    }
+    if(!checked(choice))return fail('choice',phase);
     if(guard.hint && !box.innerText.includes(guard.hint))return fail('hint',phase);
     if(phase!=='now')send('passed',phase);
   }
-  function begin(){
+  function begin(peer=null){
     const box=find(guard.form),field=find(guard.field);
     if(!visible(box))return fail('form','before');
     if(!visible(field)||!box.contains(field)||!field.matches('textarea,input')||
@@ -81,36 +103,45 @@ function observe({origin,guard,nonce}) {
       if(!guard.maskedDemo || field.type!=='password' || field.value!=='OA-LAB-DEMO')return fail('masked','before');
     }else if(!['text','search','url','textarea'].includes(field.type))return fail('field','before');
     if(!field.value.trim())return fail('empty','before');
-    current={box,url:location.href,value:guard.maskedDemo?'OA-LAB-DEMO':field.value,clicked:false};
+    if(current && (box!==current.box||location.href!==current.url))return fail('form','before');
+    if(current && current.value!==field.value)return fail('changed','before');
+    current={box,url:location.href,value:guard.maskedDemo?'OA-LAB-DEMO':field.value,peer,clicked:false};
     send('checking','before');
     const run=current;
     setTimeout(()=>{if(current===run && !run.clicked)fail('click','now');},2000);
   }
-  function targets(event){
-    if(failed||!event.isTrusted)return false;
-    const node=event.target;
-    return Boolean(node.closest?.(guard.choice) || node.closest?.('label')?.control?.matches(guard.choice));
-  }
-  // Capture before blur as some web apps close the form on change of focus.
-  addEventListener('pointerdown',event=>{if(targets(event))begin();},true);
-  addEventListener('click',event=>{
-    if(!targets(event))return;
-    // A native label will dispatch a second click to its control.
-    if(!event.target.closest(guard.choice))return;
-    if(!current||current.clicked)begin();
-    const run=current;
-    if(!run)return;
-    run.clicked=true;
+  function schedule(phase){
+    // Superseded click/resume timers cannot publish a stale verdict.
+    const run=current={...current,clicked:true};
     setTimeout(()=>inspect(run,'now'),0);
-    setTimeout(()=>inspect(run,'later'),1000);
+    setTimeout(()=>inspect(run,phase),1000);
+  }
+  // Capture before blur. A return to another radio must start with a trusted
+  // gesture in the same group. Scripted resets must still fail inspection.
+  addEventListener('pointerdown',event=>{
+    if(failed||!event.isTrusted)return;
+    const node=event.target, control=node.closest?.('label')?.control;
+    const target=node.closest?.(guard.choice)||control?.matches(guard.choice);
+    const peer=target?null:node.closest?.(radios)||control;
+    if(!target && (!current||!sameGroup(find(guard.choice),peer,current.box)))return;
+    if(current && !current.clicked)return fail('click','now');
+    if(current)inspect(current,'now');
+    if(!failed)begin(peer);
+  },true);
+  addEventListener('click',event=>{
+    if(failed||!event.isTrusted)return;
+    // A native label dispatches a second click to its control.
+    if(event.target.closest?.(guard.choice)){
+      if(!current||current.clicked)begin();
+      else if(current.peer)return fail('choice','now');
+    }else if(!current?.peer?.contains(event.target)||current.clicked)return;
+    if(!failed)schedule('later');
   },true);
   addEventListener('pagehide',()=>{if(current)fail('navigation','later');},true);
   function resume(event){
     if(!current?.clicked || (event.type==='visibilitychange' && document.hidden))return;
-    const run=current;
     send('checking','resume');
-    setTimeout(()=>inspect(run,'now'),0);
-    setTimeout(()=>inspect(run,'resume'),1000);
+    schedule('resume');
   }
   addEventListener('resume',resume,true);
   document.addEventListener('visibilitychange',resume,true);
@@ -123,7 +154,8 @@ async function watchGuard(page,config,onUpdate=()=>{},beforeNavigation=true){
     if(state.code==='failed')return;
     const where={before:'ก่อนแตะ',now:'หลังแตะทันที',later:'หลัง 1 วินาที',resume:'หลังกลับสู่หน้าเว็บ'}[phase];
     if(typeof code!=='string' || !['before','now','later','resume'].includes(phase) || !Object.hasOwn(reasons,code))return;
-    state={code:['checking','passed'].includes(code)?code:'failed',phase,message:where+' · '+reasons[code]};
+    const status=code==='returned'?'waiting':['checking','passed'].includes(code)?code:'failed';
+    state={code:status,phase,message:where+' · '+reasons[code]};
     onUpdate();
   }
   await page.exposeBinding('oaGuardEvent',({frame},key,code,phase)=>{
@@ -132,13 +164,14 @@ async function watchGuard(page,config,onUpdate=()=>{},beforeNavigation=true){
   const data={guard,nonce,origin:APP};
   if(beforeNavigation)await page.addInitScript(observe,data);
   else await page.evaluate(observe,data);
-  page.on('close',()=>{if(state.code!=='waiting')change('navigation','later');});
+  page.on('close',()=>{if(state.code!=='waiting'||state.phase)change('navigation','later');});
   return ()=>state;
 }
 async function checkRetention(page,config,watch){
   const guard=validateGuard(config);
   const state=watch || await watchGuard(page,guard,undefined,false);
   const field=page.locator(guard.field),choice=page.locator(guard.choice);
+  let beforeTap;
   try{
     await field.waitFor({state:'visible'});
     await choice.waitFor({state:'visible'});
@@ -150,20 +183,24 @@ async function checkRetention(page,config,watch){
     assert(await choice.evaluate(el=>el.matches('input[type=radio],input[type=checkbox],[role=radio],[role=checkbox]') &&
       !el.closest('a,[type=submit],button:not([type=button]),[data-oa-private],[data-oa-lab-private],[inert],:disabled,[aria-disabled=true]')));
     await field.fill('OA-LAB-DEMO');
+    beforeTap=state();
     await choice.tap();
   }catch{throw Error('ตรวจฟอร์มไม่ได้ ตรวจชนิดและตำแหน่งของตัวเลือกและช่องกรอก');}
-  async function wait(phase){
+  async function wait(previous,phase){
     const end=Date.now()+3500;
     while(Date.now()<end){
       const s=state();
       if(s.code==='failed')throw Error(s.message);
-      if(s.code==='passed'&&s.phase===phase)return;
+      if(s!==previous && s.code==='passed' && (!phase||s.phase===phase))return;
       await new Promise(r=>setTimeout(r,40));
     }
     throw Error('รอผลตรวจฟอร์มไม่สำเร็จ');
   }
-  await wait('later');
+  // The app itself may trigger a resume while the first check is pending.
+  // Each action needs a fresh verdict, even when both finish in the same phase.
+  await wait(beforeTap);
+  const beforeResume=state();
   await page.evaluate(()=>document.dispatchEvent(new Event('resume',{bubbles:true})));
-  await wait('resume');
+  await wait(beforeResume,'resume');
 }
 module.exports={validateGuard,watchGuard,checkRetention};

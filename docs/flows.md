@@ -1,4 +1,4 @@
-# ทดสอบหลายบัญชีด้วย OA Lab 0.7.0
+# ทดสอบหลายบัญชีด้วย OA Lab 0.8.0-dev.1
 
 ## เริ่มในเครื่อง
 
@@ -24,7 +24,7 @@ npm run bot -- --flow duplicate --out oa-run-negative
 | [notifications](../runner/notifications.json) | 2/2 | ส่งครั้งแรก ลองซ้ำ โหลดซ้ำ เริ่มรายการใหม่ และบัญชีที่ไม่ควรส่ง |
 | [tracking](tracking.md) | 1/1 | เทียบเวลาเปิดทีละฉบับระหว่างผู้รับกับเจ้าหน้าที่ |
 | [dialogue](dialogue.md) | 4/4 | ผูกบัญชี เปลี่ยนเมนูและสาขา ตอบการ์ดอ้างอิง และตรวจการส่งซ้ำ |
-| [duplicate](../runner/duplicate.json) | **0/1 และรหัสออก 1** | จงใจส่งซ้ำ ขั้น 4 ควรระบุว่าคาด 1 พบ 2 |
+| [duplicate](../runner/duplicate.json) | **0/1 และรหัสออก 1** | จงใจส่งซ้ำ ขั้น 4 ควรระบุว่าคาด 1 พบ 2 และขึ้น [ตรวจพบตามคาด](evidence.md) 1/1 บน Dashboard เมื่อใช้โปรไฟล์เดียว |
 
 ชุดหลักใช้โปรไฟล์ iOS ใน Chrome เมื่อไม่ได้เลือกโปรไฟล์อื่น เลือก `--platform both` เพื่อเพิ่ม Android หรือดู [การรันด้วย WebKit](diagnostics.md) ใช้ `--role` และ `--branch` กับ `--flow` หรือ `--suite` เพื่อเลือกผู้เริ่มงาน ผู้ร่วมทดสอบในรายการเดียวกันยังอยู่ครบ ตัวอย่างใช้ employee, owner, guardian, custodian และ reviewer
 

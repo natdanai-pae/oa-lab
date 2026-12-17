@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const control=require('./control.cjs');
 const MODE = 'Offline LIFF mock / desktop Chromium mobile profiles only';
 
 const WEBKIT_MODE = 'Offline LIFF mock / desktop WebKit iOS profile only';
@@ -41,7 +42,9 @@ function identity(item) {
   group.sort((a,b)=>a.id<b.id ? -1 : a.id>b.id ? 1 : 0);
   assert(new Set([user,...group.map(x=>x.id)]).size===group.length+1,'รหัสผู้ร่วมทดสอบซ้ำ');
   assert(item.device===undefined || (typeof item.device==='string' && item.device.trim()),'ตรวจรุ่นอุปกรณ์');
-  return {project,user,platform,device:item.device,display:displayIdentity(item),role,branch,...(group.length ? {actors:group} : {})};
+  const c=item.control;
+  const target=c?{control:{step:c.step,action:c.action,code:c.code}}:{};
+  return {project,user,platform,...target,device:item.device,display:displayIdentity(item),role,branch,...(group.length ? {actors:group} : {})};
 }
 const key = item => JSON.stringify(identity(item));
 
@@ -60,7 +63,8 @@ function readBaseline(filename) {
     const id=identity(item);
     const signature=JSON.stringify(id);
     assert(!records.has(signature), 'baseline มีกรณีซ้ำ');
-    records.set(signature,{...id,passed:item.passed});
+    if(item.control?.status==='detected')assert(control.detected(item),'หลักฐานกรณีควบคุมไม่ตรงกับผล');
+    records.set(signature,{...id,passed:item.passed||control.detected(item)});
   }
   return {mode:data.mode,started:new Date(data.started).toISOString(),records};
 }
@@ -76,7 +80,7 @@ function compare(baseline, results) {
   for (const item of results) {
     const signature=key(item);
     const before = previous.get(signature)?.passed ?? null;
-    const after = item.passed;
+    const after = item.passed||control.detected(item);
     add(item, before===null ? 'new' : before===after ? 'unchanged' : before ? 'regression' : 'fixed',before,after);
     previous.delete(signature);
   }

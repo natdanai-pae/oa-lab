@@ -29,6 +29,9 @@ try {
   check(2,'unknown','--flow','../../no');
   check(2,'bad','--flow','notifications','--platform','desktop');
   const {info:negative}=check(1,'negative','--flow','duplicate');
+  assert.equal(negative.unexpectedFailures,0);
+  assert.equal(negative.controls.detected,1);
+  assert.equal(negative.failures[0].control,'detected');
   assert.equal(negative.failures[0].expected,1);
   assert.equal(negative.failures[0].actual,2);
   assert.equal(negative.failures[0].step,4);

@@ -3,7 +3,7 @@ name: oa-lab
 description: Runs offline LINE OA and LIFF tests for login, consent, form retention, report tracking, role menus, quoted replies and duplicate delivery. Compares reports and prepares launchers and QR codes from public links. ใช้เมื่อขอทดสอบ OA Lab หลายบัญชีหรือสาขา ตรวจฟอร์มหลังแตะ อ้างการ์ด ติดตามรายงาน เล่นซ้ำ หรือสรุปผลแยกตามหลักฐาน
 ---
 
-# OA Lab 0.7.0
+# OA Lab 0.8.0-dev.1
 
 Use the directory containing this file as SKILL_ROOT. Run from the user's trusted QA workspace with permission to run local tools and create new output files. No LINE account, channel secret, MCP server or access token is required.
 
@@ -60,6 +60,8 @@ node "$SKILL_ROOT/scripts/test.cjs" --flow duplicate --out oa-run-negative
 
 - Choose [branches](scripts/runner/branches.json) for login, canceled login, expiration, account switch and denied data. Choose [consent](scripts/runner/consent.json) for withdrawal, mock proof and joint signing. Choose [notifications](scripts/runner/notifications.json) for retry counts. Only use [duplicate](scripts/runner/duplicate.json) as a requested negative control. It should exit 1 with step 4, expected 1, actual 2.
 - Choose [tracking](scripts/runner/tracking.json) for report opens across roles. Read [observer checks](scripts/runner/tracking.cjs) for per-item changes. Choose [dialogue](scripts/runner/dialogue.json) for linked accounts, branch access and quoted replies. Check [dialogue actions](scripts/runner/dialogue.cjs) for simulated send stages.
+- For a before/after menu check in one session read [menu actions](scripts/runner/menu.cjs). Verify the active actor and displayed menu before and after the tap. For tracking, a scoped 403 must match the expected step and clear prior report data.
+- For negative controls read [matching rules](scripts/runner/control.cjs). Preserve the raw exit code and pass count. In the duplicate example `--flow duplicate --platform ios --out oa-negative`, expect exit 1, 0/1 raw passes, `controls.detected` 1 and `unexpectedFailures` 0. Report missed and mismatched controls as problems. Never convert an unrelated 403 or startup failure to an expected result.
 - When replaying a form guard, see [retention checks](scripts/connect/guard.cjs). Use only synthetic values. Never enter a real credential or signing URL.
 - Read [evidence levels](scripts/runner/levels.cjs) for pending results. For manual observations point the tester to [the local form](scripts/runner/review.cjs) in review.html. Only when requested, apply a supplied observation file with [device.cjs](scripts/runner/device.cjs) using `record RUN observations.json NEW`. Never promote mock events into human observations.
 - Check [selection](scripts/runner/select.cjs) for --role and --branch on --flow or --suite. Filters apply to the starting user. Other actors stay available. Choose --engine webkit only for iOS checks when installed. Never substitute a different engine silently. Default ios and android are Chrome profiles. Legacy presets and suites without display settings use the browser profile (iPhone 17 Pro or Pixel 7).

@@ -65,6 +65,14 @@ async function test(){
       assert(fs.existsSync(path.join(run,'review.html')));
       assert(fs.existsSync(path.join(run,'report.pdf')));
     };
+    await desk.selectOption('#flowSuite','duplicate');
+    await desk.waitForFunction(()=>document.querySelector('#flowCount').textContent==='1 กรณี' &&
+      !document.querySelector('#flowOptions').disabled && document.querySelector('#flowReports').hidden);
+    await desk.click('#flowRun');
+    await desk.waitForSelector('#flowReports:visible',{timeout:30000});
+    assert.equal(await text('#flowScore'),'ตรวจพบตามคาด 1/1');
+    assert.match(await text('#flowStatus'),/ต้องตรวจแก้ 0/);
+    assert.equal(await desk.locator('#flowLevels').getAttribute('data-fail'),null);
     await choose('tracking',1);
     await runExample(1);
     await desk.selectOption('#flowRole','recipient');
@@ -80,7 +88,7 @@ async function test(){
       const result=await desk.evaluate(row=>window.oaRunFlow(row),{...valid,...blocked});
       assert(result.error && !result.folder);
     }
-    assert.equal(fs.readdirSync(dir).length,3);
+    assert.equal(fs.readdirSync(dir).length,4);
     assert.deepEqual(errors,[]);
     await app.browser.close();
 

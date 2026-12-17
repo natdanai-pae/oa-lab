@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const {resolveDisplay,sdkProbe,APP,args,profiles,assets,identity,launchTarget,intercept} = require('./offline.cjs');
 const {chromium, webkit, devices} = require('playwright');
 const render = require('./report.cjs');
+const control=require('./control.cjs');
 const {MODE,WEBKIT_MODE,readBaseline,compare} = require('./compare.cjs');
 const {scenario,validateActors}=require('./scenario.cjs');
 const MENU = 'https://menu.invalid';
@@ -35,7 +36,10 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
   page.setDefaultTimeout(4000);
   page.on('pageerror', e => result.errors.push(e.message));
   context.on('page', popup => { result.errors.push('เปิดหน้าต่างใหม่'); void popup.close().catch(()=>{}); });
-  const failed = reason => result.errors.push(reason);
+  const failed = (reason,code) => {
+    if(code && !result.errors.length) activeStep.failureCode=code;
+    result.errors.push(reason);
+  };
   let activeStep = {action:'open',passed:false,actor:user.id,role:user.role,branch:user.branch,at:new Date().toISOString()};
   result.steps.push(activeStep);
   const saveImage = async (key, suffix, destination=result) => {
@@ -190,7 +194,7 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
       throw Error('ตรวจ liff.init() ไม่ผ่าน');
     }
     delete result.current;
-  } catch (e) { failed(e.message); }
+  } catch (e) { failed(e.message,e.oaFailureCode); }
   finally {
     await saveImage('screenshot','').catch(e=>failed(e.message));
     await tracking?.close();
@@ -201,7 +205,7 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
       if (late) {
         activeStep=late.record;
         result.current='ตรวจยอดซ้ำหลังจบเคส';
-        failed(late.error.message);
+        failed(late.error.message,late.error.oaFailureCode);
       }
     }
   }
@@ -219,6 +223,7 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
     activeStep.error = result.errors[0];
     activeStep.screenshot ??= result.screenshot;
   }
+  control.classify(result,project.expectFailure);
   return result;
 }
 
@@ -236,6 +241,7 @@ async function runSuite({projects,users,platforms=['ios']}, sourceDir, output, {
     assert(Array.isArray(people) && people.length && people.every(x=>typeof x.id==='string' && x.id.trim() &&
       typeof x.displayName==='string' && x.displayName.trim()),'ระบุผู้ใช้พร้อม id และ displayName');
     assert(project.actors===undefined||Array.isArray(project.actors),'ตรวจรายชื่อผู้ร่วมทดสอบ');
+    control.validate(project);
     for(const person of people) validateActors(project,person);
     assert(new Set(people.map(x=>x.id)).size===people.length, 'id บัญชีซ้ำ');
     assert(Array.isArray(screens) && screens.length && new Set(screens).size===screens.length &&
@@ -265,8 +271,10 @@ async function runSuite({projects,users,platforms=['ios']}, sourceDir, output, {
       signal?.throwIfAborted();
       report.results.push(item);
       if (item.passed) report.passed++;
-      console.log(item.passed?'PASS':'FAIL','case',report.results.length,platform,item.failedStep ? 'step '+item.failedStep : '');
+      console.log(control.detected(item)?'DETECTED':item.passed?'PASS':'FAIL','case',report.results.length,platform,item.failedStep ? 'step '+item.failedStep : '');
     }
+    report.controls=control.summary(report);
+    report.unexpectedFailures=total-report.passed-report.controls.detected;
     report.comparison = compare(previous,report.results);
     report.levels=require('./levels.cjs').summary(report);
     const json=JSON.stringify(report,null,2);
@@ -279,7 +287,9 @@ async function runSuite({projects,users,platforms=['ios']}, sourceDir, output, {
     finally { if(web) await printer.close(); }
     signal?.throwIfAborted();
   } finally { signal?.removeEventListener('abort',cancel); await browser.close(); }
-  console.log('LIFF mock', report.passed + '/' + report.total, output);
+  console.log('LIFF mock',report.controls.total
+    ? 'passed '+report.passed+' · detected '+report.controls.detected+'/'+report.controls.total+' · unexpected '+report.unexpectedFailures
+    : report.passed + '/' + report.total, output);
   return report;
 }
 async function main() {

@@ -190,7 +190,7 @@ body.onLinks .brand em{display:none}
   <h1 id="liveTitle">ทดสอบจากลิงก์ LINE OA และ LIFF</h1>
   <p class="leadText">วางลิงก์หรือใส่ @ID อย่างใดอย่างหนึ่งก็ได้ ไม่ต้องเตรียมไฟล์เว็บ</p>
   <section id="catalog" aria-labelledby="libTitle">
- <div class="kitHead"><h2 id="libTitle">คลังตัวอย่าง <span id="libCount">0</span></h2><span class="kitVersion">v0.7.0 · ผู้ทดสอบจดผลเอง</span></div>
+ <div class="kitHead"><h2 id="libTitle">คลังตัวอย่าง <span id="libCount">0</span></h2><span class="kitVersion">v0.8.0-dev.1 · ผู้ทดสอบจดผลเอง</span></div>
  <div class="kitBar">
   <button id="capture" type="button" class="primary">＋ เก็บตัวอย่างจากลิงก์</button>
   <button id="demoCases" type="button">ลอง 2 ตัวอย่าง</button>
@@ -2360,8 +2360,19 @@ globalThis.drawLinkQr = function drawLinkQr(canvas, text) {
   window.addEventListener('beforeprint',renderPaper);
   window.addEventListener('afterprint',()=>byId('paper').replaceChildren());
   byId('printBank').onclick=()=>{renderPaper();window.print();};
+  // This standalone page also works offline, without the Node.js runner.
+  // Keep the matching criteria in sync with runner/control.cjs.
+  function detectedControl(row){
+    const c=row.control;
+    if(!c || c.status!=='detected' || row.passed!==false || row.errors?.length!==1 ||
+       c.step!==row.failedStep || !Number.isSafeInteger(c.step) || c.step<1 || typeof c.code!=='string' || !c.code)return false;
+    const step=row.steps?.[c.step-1];
+    if(!step || step.passed!==false || step.action!==c.action || step.failureCode!==c.code)return false;
+    if(row.failureKind==='configuration')return c.step===1 && c.action==='open' && c.code.startsWith('config_');
+    return c.step>1 && !row.failureKind && row.liffStartup?.state==='ready';
+  }
   function convert(obj){
-    const runner=obj.mode==='Offline LIFF mock / desktop Chromium mobile profiles only',chat=obj.mode==='offline mock only';
+    const runner=['Offline LIFF mock / desktop Chromium mobile profiles only','Offline LIFF mock / desktop WebKit iOS profile only'].includes(obj.mode),chat=obj.mode==='offline mock only';
     guard(runner||chat,'ใช้ไฟล์ report.json ของตัวรัน หรือ JSON จากปุ่มบันทึกผลในโหมดจำลอง');
     const rows=runner?obj.results:obj.cases;
     guard(Array.isArray(rows)&&rows.length>0 && (!runner || rows.length===obj.total),'จำนวนกรณีไม่ครบ โปรดตรวจรายงาน');
@@ -2370,7 +2381,7 @@ globalThis.drawLinkQr = function drawLinkQr(canvas, text) {
     const out=rows.map(r=>{
       guard(r && (runner ? typeof r.passed==='boolean' && ['android','ios'].includes(r.platform):['pending','pass','fail','running'].includes(r.state)),'พบสถานะไม่ถูกต้อง');
       const state=runner?(r.passed?'pass':'fail'):(r.state==='running'?'pending':r.state);
-      return [runner?'จำลองในเครื่อง':'แชตจำลอง',plain(r.project,150),plain(runner?r.user:r.account,150),plain(runner?r.menu.label:r.menu,150),runner?r.platform:'','',labels[state],'',new Date(at).toISOString()];
+      return [runner?'จำลองในเครื่อง':'แชตจำลอง',plain(r.project,150),plain(runner?r.user:r.account,150),plain(runner?r.menu.label:r.menu,150),runner?r.platform:'','',runner&&detectedControl(r)?'ตรวจพบตามคาด':labels[state],'',new Date(at).toISOString()];
     });
     if(runner) guard(obj.passed===rows.filter(r=>r.passed).length,'ผลรวมไม่ตรงกับข้อมูลรายกรณี');
     csv('oa-mock.csv',out);

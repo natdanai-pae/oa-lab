@@ -6,6 +6,7 @@ const path=require('node:path');
 const {createHash}=require('node:crypto');
 const {readBaseline}=require('./compare.cjs');
 const levels=require('./levels.cjs');
+const control=require('./control.cjs');
 const {validTime}=levels;
 const render=require('./report.cjs');
 const schema='oa-lab.device/1';
@@ -52,7 +53,7 @@ function validateComparison(report) {
       if(!fields.includes(r.status)) return false;
       const item=report.results[i];
       return item ? r.status!=='missing' && r.project===item.project && r.user===item.user &&
-        r.platform===item.platform && r.after===item.passed : r.status==='missing';
+        r.platform===item.platform && r.after===(item.passed||control.detected(item)) : r.status==='missing';
     });
   check(valid,'ข้อมูลเปรียบเทียบไม่ตรงกับกรณีที่รัน');
 }
@@ -138,6 +139,8 @@ async function main([command,dir,form,out,...extra]) {
     return {status:'template',total:cases.length,reportSha256};
   }
   const devices=apply(run,form);
+  report.controls=control.summary(report);
+  report.unexpectedFailures=report.total-report.passed-report.controls.detected;
   report.levels=levels.summary(report);
   const loadImage=name=>{
     const bytes=readFile(path.join(run.root,name));

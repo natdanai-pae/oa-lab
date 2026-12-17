@@ -1,6 +1,6 @@
 {
   "name": "oa-lab",
-  "version": "0.7.0",
+  "version": "0.8.0-dev.1",
   "private": true,
   "description": "Local mobile-browser testing for LINE Official Account menus and mock LIFF web apps",
   "engines": {
@@ -21,7 +21,7 @@
     "test:webkit": "node tests/engines.cjs && node tests/touch.cjs",
     "touch": "node runner/touch.cjs",
     "handoff": "node runner/handoff.cjs",
-    "test:release": "node tests/levels.cjs && node tests/dialogue.cjs && node tests/tracking.cjs && node tests/guard.cjs"
+    "test:release": "node tests/levels.cjs && node tests/dialogue.cjs && node tests/tracking.cjs && node tests/guard.cjs && node tests/controls.cjs && node tests/menu.cjs"
   },
   "dependencies": {
     "playwright": "1.66.0"

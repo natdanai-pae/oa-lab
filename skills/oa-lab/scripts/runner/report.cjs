@@ -4,8 +4,9 @@
 const escape = value => String(value ?? '').replace(/[&<>"']/g,
   c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const levels=require('./levels.cjs');
+const control=require('./control.cjs');
 const labels = {regression:'จากผ่านเป็นไม่ผ่าน',fixed:'แก้แล้วผ่าน',new:'เพิ่มใหม่',missing:'ขาดจากรอบนี้',unchanged:'ผลเดิม'};
-const actions = {observeReports:'เปิดหน้าติดตาม',expectReportChange:'ตรวจการเปลี่ยนแปลงรายฉบับ',
+const actions = {expectRichMenu:'ตรวจเมนูตามบัญชี',tapRichMenu:'แตะพื้นที่ Rich Menu',observeReports:'เปิดหน้าติดตาม',expectReportChange:'ตรวจการเปลี่ยนแปลงรายฉบับ',
   expectRetained:'ตรวจฟอร์มหลังแตะ',quoteMessage:'จำลองการอ้างข้อความ',expectReply:'ตรวจคำตอบตามการ์ด',
   expectDelivery:'ตรวจขั้นส่งข้อความจำลอง',checkLiffInit:'ตรวจการเริ่มต้น LIFF',open:'เปิด LIFF',click:'กดปุ่ม',fill:'กรอกข้อมูล',expectURL:'ตรวจเส้นทาง',
   expectVisible:'ตรวจการแสดงผล',expectText:'ตรวจข้อความ',expectContainsText:'ค้นหาข้อความ',
@@ -25,6 +26,9 @@ function mobile(item) {
   return 'รอตรวจบนมือถือ';
 }
 function simulated(item) {
+  if(control.detected(item))return 'ตรวจพบตามคาด';
+  if(item.control?.status==='missed')return 'ตรวจไม่พบปัญหาที่ตั้งไว้';
+  if(item.control)return 'ผิดขั้นหรือผิดสาเหตุ';
   if(item.failureKind==='configuration') return 'การตั้งค่าไม่ถูกต้อง';
   if(item.failureKind==='liff-startup') return 'เริ่ม LIFF ไม่สำเร็จ';
   return item.passed ? 'จำลองผ่าน' : 'จำลองไม่ผ่าน';
@@ -52,9 +56,17 @@ function who(id,role,branch) {
 function roster(item) {
   return participants(item).map(a=>who(a.id,a.role,a.branch)).join(' / ');
 }
-function summaryStep(step,i) {
+function isDenial(step) {
+  return step.passed && step.action==='expectAPI' && /^4[0-9]{2}$/.test(step.expected) &&
+    String(step.actual).split(', ').every(status=>status===step.expected);
+}
+function summaryStep(step,i,matched=false) {
   const actor=who(step.actor,step.role,step.branch);
-  return [i+1,stepTitle(step),step.at && time(step.at)+' น.',actor,step.passed?'ผ่าน':'ไม่ผ่าน'].filter(Boolean).join(' · ');
+  const info=step.richMenu;
+  const detail=info?.selected?info.id+' → '+info.selected:
+    info?.areas?info.id+' · '+info.areas.length+' ปุ่ม':info?.area?info.id+' · '+info.area:
+    isDenial(step)?'ปฏิเสธตามคาด · HTTP '+step.expected:'';
+  return [i+1,stepTitle(step),detail,step.at && time(step.at)+' น.',actor,matched?'ตรวจพบตามคาด':step.passed?'ผ่าน':'ไม่ผ่าน'].filter(Boolean).join(' · ');
 }
 function failure(item) {
   const step=item.steps[item.failedStep-1];
@@ -108,10 +120,20 @@ dt{font-weight:600}dd{margin:0;white-space:pre-wrap}
   .dashboard .bar{width:47%}
   .bar div{height:10px;border-radius:4px;background:#e5edf0;display:flex;overflow:hidden}
   .bar i{background:#087659}.bar i+i{background:#b32d27}
+  .detected{color:#205c98}
+  .bar i.controlBar{background:#3776b8;order:1}.bar i:nth-child(2){order:2}
+  .timeline li.detected,.problem.detected{border-color:#8cb8de;background:#f0f7fc}
+  .controlNote{display:flex;gap:4px 20px;align-items:baseline;flex-wrap:wrap;background:#ebf4fc;padding:10px 14px;margin:0;color:#254f74}
+  .controlNote strong{font-size:17px}
   .checks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:4px 18px}
   .checks li{display:grid;grid-template-columns:1fr auto;gap:2px 6px;padding:6px 0;border-bottom:1px solid #e0ebef}
   .checks small{grid-column:1/-1;color:#526876}
   :focus-visible{outline:3px solid #137fa5;outline-offset:2px}
+  @media screen and (max-width:440px){
+    .dashboard .wide{display:none}
+    .dashboard tr>:not(:first-child){white-space:nowrap}
+    .dashboard tr>th:first-child{min-width:72px}
+  }
   @media screen and (max-width:650px){
     body{padding:12px;font-size:14px}header{padding:14px}h1{font-size:21px}
     .dashboard .bar{display:none}
@@ -130,15 +152,20 @@ dt{font-weight:600}dd{margin:0;white-space:pre-wrap}
 
 function dashboard(report) {
   const counts=levels.summary(report);
+  const c=control.summary(report);
+  const column=c.total?'<th><span class="wide">ตรวจพบ</span>ตามคาด</th>':'';
+  const denials=report.results.flatMap(row=>row.steps||[]).filter(isDenial).length;
+  const access=denials?`<p class="controlNote">API จำลองปฏิเสธตามคาด ${denials} ขั้นตอน</p>`:'';
+  const note=c.total?`<p class="controlNote"><strong>ตรวจพบตามคาด ${c.detected}/${c.total}</strong><span>ตรวจไม่พบ ${c.missed} · ผิดขั้นหรือผิดสาเหตุ ${c.mismatch}</span></p>`:'';
   const rows=Object.entries(counts).map(([key,row])=>{
     const bar=value=>Math.round(10000*value/report.total)/100;
     return `<tr data-level="${key}"><th scope="row">${levels.names[key]}</th>
-      <td class="bar" aria-hidden="true"><div><i style="width:${bar(row.verified)}%"></i><i style="width:${bar(row.failed)}%"></i></div></td>
-      <td class="${row.verified?'pass':''}">${row.verified}</td><td class="${row.failed?'fail':''}">${row.failed}</td><td>${row.pending}</td></tr>`;
+      <td class="bar" aria-hidden="true"><div><i style="width:${bar(row.verified)}%"></i><i style="width:${bar(row.failed)}%"></i><i class="controlBar" style="width:${bar(row.detected||0)}%"></i></div></td>
+      <td class="${row.verified?'pass':''}">${row.verified}</td>${c.total?`<td class="detected">${key==='simulation'?c.detected:'—'}</td>`:''}<td class="${row.failed?'fail':''}">${row.failed}</td><td>${row.pending}</td></tr>`;
   }).join('');
   return `<div class="dashboard"><table><caption>ผลตามแหล่งหลักฐาน</caption><thead>
-    <tr><th>แหล่งข้อมูล</th><th class="bar" aria-hidden="true"></th><th>ผ่าน</th><th>ไม่ผ่าน</th><th>รอตรวจ</th></tr>
-    </thead><tbody>${rows}</tbody></table></div>`;
+    <tr><th>แหล่งข้อมูล</th><th class="bar" aria-hidden="true"></th><th>ผ่าน</th>${column}<th>ไม่ผ่าน</th><th>รอตรวจ</th></tr>
+    </thead><tbody>${rows}</tbody></table>${note}${access}</div>`;
 }
 function evidence(item) {
   const values=levels.keys.filter(k=>k!=='device').map(k=>{
@@ -154,6 +181,10 @@ function overview(report,shareable) {
   const {started,total,passed,comparison}=report;
   const projects=new Set(report.results.map(item=>item.project)).size;
   const accounts=new Set(report.results.flatMap(item=>participants(item).map(a=>a.id))).size;
+  const controls=control.summary(report);
+  const count=controls.total
+    ? [total>controls.total?'ผ่านกรณีปกติ '+passed+'/'+(total-controls.total):'', 'ตรวจพบตามคาด '+controls.detected+'/'+controls.total, 'ต้องตรวจแก้ '+(total-passed-controls.detected)].filter(Boolean).join(' · ')
+    : null;
   const rate=passed===total ? 100 : Math.min(99.9,Math.round(1000*passed/total)/10);
   const cards=entries=>entries.map(([label,value,cls])=>`<div><strong class="${cls}">${value}</strong>${label}</div>`).join('');
   return `<!doctype html><html lang="th"><head><meta charset="utf-8">
@@ -163,7 +194,7 @@ function overview(report,shareable) {
     <header><div class="brand">OA Lab &nbsp; / &nbsp; รายงานผลทดสอบ</div>
     <h1>ผลทดสอบเส้นทางจาก Rich Menu ไปยัง LIFF</h1>
     <p>${time(started)} น. กรุงเทพฯ &nbsp; · &nbsp; ${projects} โครงการ &nbsp; · &nbsp; ${accounts} รหัสผู้ใช้จำลอง</p>
-    <p>ผ่านในตัวจำลอง ${passed} จาก ${total} กรณี · ${rate}%</p></header>
+    <p>${count||'ผ่านในตัวจำลอง '+passed+' จาก '+total+' กรณี · '+rate+'%'}</p></header>
     ${dashboard(report)}
     <p>ทดสอบด้วย ${report.engine==='webkit'?'WebKit':'Chrome'} บนคอมพิวเตอร์ โดยจำลอง LIFF และโปรไฟล์มือถือ
     ตัวรันไม่ส่งข้อความผ่าน LINE จริง อีกสามแถวใช้หลักฐานที่ผู้ทดสอบบันทึกแยก</p>
@@ -185,15 +216,18 @@ function render(report) {
   report.results.forEach((item,index)=>{
     const change=report.comparison?.changes[index];
     const {menu,profile,device,passed,steps,events,errors,failedStep,verification}=item;
+    const detected=control.detected(item);
+    const matched=i=>detected && i+1===failedStep;
+    const tone=passed?'pass':detected?'detected':'fail';
     const issue=failure(item);
     const shots=steps.flatMap((step,i)=>[
-      image(step.screenshot,`${i+1} · ${stepTitle(step)} · ${verdict(step.passed)}`),
+      image(step.screenshot,`${i+1} · ${stepTitle(step)} · ${matched(i)?'<b class="detected">ตรวจพบตามคาด</b>':verdict(step.passed)}`),
       step.observerScreenshot?image(step.observerScreenshot,`${i+1} · หน้าผู้ติดตาม`):''
     ]);
     if (item.screenshot!==steps.at(-1)?.screenshot) shots.push(image(item.screenshot,'เมื่อจบกรณี'));
-    const timeline=steps.map((step,i)=>`<li class="${step.passed?'':'fail'}">${escape(summaryStep(step,i))}</li>`).join('');
+    const timeline=steps.map((step,i)=>`<li class="${step.passed?'':tone}">${escape(summaryStep(step,i,matched(i)))}</li>`).join('');
     const manual=mobile(item);
-    html+=`<details${passed?'':' open'}><summary>${number(index)} &nbsp; <b class="${passed?'pass':'fail'}">${simulated(item)}</b>
+    html+=`<details${passed||detected?'':' open'}><summary>${number(index)} &nbsp; <b class="${tone}">${simulated(item)}</b>
       &nbsp; <strong>${escape(menu.label)}</strong> · ${escape(profile.displayName)} · ${escape(device)}
       ${item.role?' · '+escape(item.role):''}${item.branch?' · สาขา '+escape(item.branch):''}
       ${change?' · '+labels[change.status]:''}
@@ -201,10 +235,11 @@ function render(report) {
       <p>${[item.project,item.platform,roster(item)].map(escape).join(' · ')}</p>
       ${manual==='รอตรวจบนมือถือ'?'':`<p>ผู้ทดสอบบันทึกผลมือถือ · ${time(verification.checkedAt)} น. · อ้างอิง ${escape(verification.reference)}</p>`}
       ${evidence(item)}
-      ${issue?`<div class="problem"><b class="fail">ขั้นที่ ${failedStep} · ${stepTitle(steps[failedStep-1])}</b>
+      ${issue?`<div class="problem ${tone}"><b class="${tone}">ขั้นที่ ${failedStep} · ${stepTitle(steps[failedStep-1])}</b>
+        ${item.control?`<p>กำหนดให้ตรวจพบที่ขั้น ${escape(item.control.step)} · ${escape(item.control.code)}<br>พบจริง · ${escape(steps[failedStep-1].failureCode||'ไม่มีรหัสที่ตรงเกณฑ์')}</p>`:''}
         <dl><dt>ผลที่คาด</dt><dd>${escape(issue.expected)}</dd>
         <dt>ผลที่พบ</dt><dd>${escape(issue.actual)}</dd></dl></div>
-        <pre class="fail">${escape(item.current)}\n${escape(errors.join('\n'))}</pre>`:''}
+        <pre class="${tone}">${escape(item.current)}\n${escape(errors.join('\n'))}</pre>`:''}
       <h3>ลำดับเหตุการณ์ · เวลากรุงเทพฯ</h3><ol class="timeline">${timeline}</ol>
       <div class="shots">${shots.join('')}</div>
       <details><summary>ขั้นตอนและคำสั่ง LIFF</summary><pre>${escape(JSON.stringify({steps,events},null,2))}</pre></details>
@@ -235,10 +270,10 @@ render.csv = report => {
     const issue=item && failure(item);
     const verified=item && mobile(item)!=='รอตรวจบนมือถือ' ? item.verification : null;
     const [mode,screen,viewport]=displayInfo(record);
-    rows.push([item ? number(index) : '',record.project,record.user,record.platform,result(item?.passed),item?.failedStep,
+    rows.push([item ? number(index) : '',record.project,record.user,record.platform,item?.control?simulated(item):result(item?.passed),item?.failedStep,
       item?.failedStep ? stepTitle(item.steps[item.failedStep-1]) : '',result(record.before),labels[record.status],
       record.role,record.branch,roster(record),item && simulated(item),item && mobile(item),verified?.reference,
-      verified?.checkedAt,item && 'รอตรวจรับ',issue?.expected,issue?.actual,item?.steps.map(summaryStep).join(' | '),record.device,mode,screen,viewport,
+      verified?.checkedAt,item && 'รอตรวจรับ',issue?.expected,issue?.actual,item?.steps.map((s,i)=>summaryStep(s,i,control.detected(item)&&i+1===item.failedStep)).join(' | '),record.device,mode,screen,viewport,
       item && levels.labels[levels.status(item).line],
       ...levels.keys.filter(k=>k!=='device').flatMap(k=>{
         if(!item) return ['','',''];
@@ -264,14 +299,14 @@ render.shareable = report => {
     ].filter(Boolean).join(' / '));
     const [mode,,viewport]=displayInfo(record);
     return `<tr><td>${item ? number(i) : '—'}</td><td>P${code(projects,record.project)} / ${identities.join('<br>')}</td>
-      <td>${record.platform==='ios' ? 'iOS' : 'Android'}${mode && viewport ? '<br>'+mode+'<br>'+viewport+' px':''}</td><td>${verdict(item?.passed??null)}</td>
+      <td>${record.platform==='ios' ? 'iOS' : 'Android'}${mode && viewport ? '<br>'+mode+'<br>'+viewport+' px':''}</td><td>${item?.control?`<b class="${control.detected(item)?'detected':'fail'}">${simulated(item)}</b>`:verdict(item?.passed??null)}</td>
       <td>${issue}</td><td>${item ? levels.labels[levels.status(item).qaApi] : '—'}</td>
       <td>${item ? levels.labels[levels.status(item).line] : '—'}</td><td>${item ? mobile(item) : '—'}</td>
       ${report.comparison ? `<td>${labels[record.status]}</td>` : ''}</tr>`;
   });
   return overview(report,true)+`<h2>ผลรายกรณี</h2>
     <p>P โครงการ · U ผู้ใช้ · R บทบาท · B สาขา ใช้รหัสเฉพาะในรายงานนี้</p>
-    <table><thead><tr><th>กรณี</th><th>รหัสโครงการและผู้ใช้</th><th>ระบบและพื้นที่เว็บ</th><th>จำลอง</th><th>ขั้นที่ผิดพลาด</th><th>API QA</th><th>LINE</th><th>ผลมือถือ</th>
+    <table><thead><tr><th>กรณี</th><th>รหัสโครงการและผู้ใช้</th><th>ระบบและพื้นที่เว็บ</th><th>จำลอง</th><th>ขั้นที่ตรวจพบ</th><th>API QA</th><th>LINE</th><th>ผลมือถือ</th>
     ${report.comparison ? '<th>เทียบรอบก่อน</th>' : ''}</tr></thead><tbody>${rows.join('')}</tbody></table></body></html>`;
 };
 render.pdf = async (browser,report,destination) => {

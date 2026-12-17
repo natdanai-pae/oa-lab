@@ -71,7 +71,13 @@ function scenario(page,project,user,platform,result) {
     const check=()=>{
       const actual=read();
       record.actual=String(actual);
-      if(actual!==wanted) throw Error(message+' · คาด '+wanted+' พบ '+actual);
+      if(actual!==wanted){
+        const error=Error(message+' · คาด '+wanted+' พบ '+actual);
+        if(['expectSent','expectSentCount'].includes(record.action)) {
+          error.oaFailureCode=actual>wanted?'extra_send':'missing_send';
+        }
+        throw error;
+      }
     };
     check();
     if(sticky) guards.push({record,check});

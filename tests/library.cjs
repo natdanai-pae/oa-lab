@@ -94,6 +94,16 @@ const {chromium} = require('playwright');
       const output=await download(()=>upload(obj,'priorFile'));
       assert(output.includes('ผ่าน')&&output.includes('Cafe')&&output.trim().split('\n').length===2);
     }
+    const negative={...runner.results[0],passed:false,errors:['fault'],failedStep:2,
+      liffStartup:{state:'ready'},control:{status:'detected',action:'expectSent',step:2,code:'extra_send'},
+      steps:[{passed:true,action:'open'},{passed:false,action:'expectSent',failureCode:'extra_send'}]};
+    for(const mode of [runner.mode,'Offline LIFF mock / desktop WebKit iOS profile only']){
+      const data={...runner,mode,passed:0,total:3,results:[negative,
+        {...negative,control:{...negative.control,code:'other'}},{...negative,liffStartup:{state:'failed'}}]};
+      const csv=await download(()=>upload(data,'priorFile'));
+      assert.equal(csv.match(/ตรวจพบตามคาด/g)?.length,1);
+      assert.equal(csv.match(/ไม่ผ่าน/g)?.length,2);
+    }
     await upload({...runner,passed:0},'priorFile');assert(await p.isVisible('#notice.bad'));
     for(const width of [1280,860,390,320]){
       await p.setViewportSize({width,height:900});

@@ -22,7 +22,16 @@ async function test(){
     assert.equal(c.acceptance,'pending');
   }
   const [access,reply,denied,delivery]=good.results;
-  assert.deepEqual(access.events.filter(e=>e.type==='fixture').map(e=>e.value.status),[200,200,200,200,403,200]);
+  assert.deepEqual(access.events.filter(e=>e.type==='fixture').map(e=>e.value.status),[200,200,200,200,200,200,200,403,200,200]);
+  assert.deepEqual(access.steps.filter(s=>s.action==='expectRichMenu').map(s=>[s.actor,s.richMenu.id]),[
+    ['staff-a','guest'],['staff-a','staff'],['lead-a','guest'],['lead-a','manager'],
+    ['staff-b','guest'],['staff-b','staff'],['staff-a','staff']
+  ]);
+  const taps=access.steps.filter(s=>s.action==='tapRichMenu').map(s=>s.richMenu);
+  assert.deepEqual(taps.map(v=>v.area),['link','own','link','approve','link','other','own','own']);
+  assert(taps.every(v=>v.touch && v.click && v.point.x>0 && v.point.y>0));
+  assert.deepEqual(taps.filter(v=>v.area==='link').map(v=>v.selected),['staff','manager','staff']);
+  assert.equal(access.events.filter(e=>e.type==='fixture'&&e.value.path==='/api/pair').length,3);
   assert.deepEqual(reply.steps.filter(e=>e.action==='expectReply').map(e=>e.quotedMessageId),['card-01','card-02','card-01']);
   assert.equal(denied.steps.find(e=>e.action==='expectReply' && e.actor==='staff-a').quotedMessageId,'card-03');
   assert.deepEqual(delivery.steps.filter(e=>e.action==='expectDelivery').map(e=>e.value),
@@ -31,6 +40,12 @@ async function test(){
 
   // Broken QA pages exercise the same observations without modifying the runner or the sample.
   const bad=[];
+  const faults={
+    'wrong-card':[4,'expectReply','reply_wrong_card'],'wrong-value':[4,'expectReply','reply_wrong_text'],
+    stale:[6,'expectReply','reply_stale'],unconnected:[3,'quoteMessage','quote_unhandled'],
+    early:[3,'expectDelivery','delivery_incomplete'],missing:[3,'expectDelivery','delivery_order'],
+    duplicate:[3,'expectDelivery','delivery_duplicate'],'wrong-account':[3,'expectDelivery','delivery_owner']
+  };
   function project(id,js,steps){
     const folder=path.join(dest,id);
     fs.mkdirSync(folder);
@@ -39,7 +54,8 @@ async function test(){
       <script>(async()=>{await liff.init({liffId:"0000000000-dialogue"});
       const el=document.querySelector('#result');${js}
       document.body.dataset.ready='yes'})()</script>`);
-    bad.push({id,dir:id,menu:suite.projects[1].menu,liffId:suite.projects[1].liffId,
+    const [step,action,code]=faults[id];
+    bad.push({id,dir:id,expectFailure:{step,action,code},menu:suite.projects[1].menu,liffId:suite.projects[1].liffId,
       users:suite.projects[1].users,steps:[{action:'expectVisible',selector:'body[data-ready=yes]'},...steps]});
   }
   const quote={action:'quoteMessage',quotedMessageId:'first',value:'How many?'};
@@ -68,6 +84,9 @@ async function test(){
   const report=await runSuite({projects:bad},dest,path.join(dest,'negative'),options);
   assert.equal(report.total,8);
   assert.equal(report.passed,0);
+  assert.equal(report.controls.detected,8);
+  assert.equal(report.unexpectedFailures,0);
+  assert(report.results.every(c=>c.control.status==='detected'));
   assert.deepEqual(report.results.map(c=>c.steps[c.failedStep-1].action),[
     'expectReply','expectReply','expectReply','quoteMessage',
     'expectDelivery','expectDelivery','expectDelivery','expectDelivery'

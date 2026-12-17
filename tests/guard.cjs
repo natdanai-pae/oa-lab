@@ -9,16 +9,24 @@ const guard={form:'#signer',choice:'input[value="joint"]',field:'#invitation',hi
 const fixture=fault=>`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
   <style>body{font:18px system-ui}label,input{display:block;padding:10px}</style>
   <h1>ลงทะเบียน</h1>
-  <form id="signer"><input id="invitation" ${fault==='mask'?'type="password"':''}><label><input type="radio" name="sign" checked>ผู้ปกครอง</label>
+  <form id="signer"><input id="invitation" ${fault==='mask'?'type="password"':''}><input id="parent" type="radio" name="sign" checked><label for="parent"><b>ผู้ปกครอง</b></label>
   <label><input type="radio" name="sign" value="joint"><span>ผู้พิทักษ์</span></label>
-  <output>สูติบัตร</output></form>
+  <output>สูติบัตร</output><input id="other" type="radio" name="other"></form>
   <script>
     liff.init({liffId:'demo-guard'});
     const field=document.querySelector('#invitation'),box=document.querySelector('#signer')
+    document.querySelector('#parent').onclick=()=>{
+      document.querySelector('output').textContent='สูติบัตร'
+      if('${fault}'==='return-reset')setTimeout(()=>field.value='',300)
+      if('${fault}'==='return-missing')document.querySelector('[value=joint]').remove()
+      if('${fault}'==='return-auto')document.querySelector('[value=joint]').checked=true
+      if('${fault}'==='return-resume')window.addEventListener('resume',()=>setTimeout(()=>box.hidden=true,60))
+    }
     document.querySelector('[value=joint]').onclick=()=>{
       document.querySelector('output').textContent='คำสั่งศาล'
       if('${fault}'==='close')box.remove()
       if('${fault}'==='reset')setTimeout(()=>field.value='',450)
+      if('${fault}'==='auto-resume')window.dispatchEvent(new Event('resume'))
       if('${fault}'==='replace')box.replaceWith(box.cloneNode(true))
     }
     if('${fault}'==='resume')document.addEventListener('resume',()=>setTimeout(()=>box.hidden=true,60))
@@ -68,6 +76,25 @@ async function run(){
     await tap(true);
     await headline('ตรวจฟอร์มผ่าน');
     assert.equal(await desk.getAttribute('#result','data-tone'),'ok');
+    // The original role has different instructions. A deliberate return to it
+    // must keep monitoring the value without claiming the configured role passed.
+    const resume=()=>live().evaluate(()=>window.dispatchEvent(new Event('resume')));
+    await live().tap('label[for=parent] b');
+    await headline('รอแตะตัวเลือก');
+    assert.notEqual(await desk.getAttribute('#result','data-tone'),'ok');
+    await resume();
+    await desk.waitForFunction(()=>document.querySelector('#status').textContent.includes('หลังกลับสู่หน้าเว็บ'));
+    await headline('รอแตะตัวเลือก');
+    assert.match(await desk.innerText('#status'),/หลังกลับสู่หน้าเว็บ/);
+    assert.equal(await live().inputValue(guard.field),privateInput);
+    assert.equal(await live().isChecked('#parent'),true);
+    // Rapid alternating taps must cancel older checks, including resume timers.
+    await live().tap(guard.choice);
+    await resume();
+    await live().tap('#parent');
+    await headline('รอแตะตัวเลือก');
+    await live().tap(guard.choice);
+    await headline('ตรวจฟอร์มผ่าน');
     await live().evaluate(()=>document.querySelector('form').remove());
     await live().evaluate(()=>window.dispatchEvent(new Event('resume')));
     await headline('ตรวจฟอร์มไม่ผ่าน');
@@ -81,6 +108,19 @@ async function run(){
       assert.doesNotMatch(result,/DO-NOT-STORE/);
       console.log('Detected',fault,result.split('\n').at(-1));
     }
+    for(const fault of ['return-reset','return-resume','return-missing','return-auto','script','unrelated']){
+      await launch(fault);
+      await tap();
+      if(fault==='script')await live().evaluate(()=>document.querySelector('#parent').click());
+      else if(fault==='unrelated'){
+        await live().tap('#other');
+        await live().evaluate(()=>document.querySelector('#parent').checked=true);
+      }else await live().tap('#parent');
+      await resume();
+      await headline('ตรวจฟอร์มไม่ผ่าน');
+      assert.doesNotMatch(await desk.innerText('#result'),/DO-NOT-STORE/);
+      console.log('Detected',fault,(await desk.innerText('#result')).split('\n').at(-1));
+    }
     await launch('mask');
     await tap();
     await headline('ตรวจฟอร์มไม่ผ่าน');
@@ -89,6 +129,14 @@ async function run(){
     await tap();
     await headline('ตรวจฟอร์มไม่ผ่าน');
     assert.doesNotMatch(await desk.innerText('#result'),/DO-NOT-STORE/);
+    await launch('mask');
+    await live().fill(guard.field,'OA-LAB-DEMO');
+    await live().tap(guard.choice);
+    await live().tap('#parent');
+    await resume();
+    await desk.waitForFunction(()=>document.querySelector('#status').textContent.includes('หลังกลับสู่หน้าเว็บ'));
+    await headline('รอแตะตัวเลือก');
+    assert.doesNotMatch(await desk.innerText('#result'),/OA-LAB-DEMO/);
     await launch('mask','#replay');
     await headline('ตรวจฟอร์มผ่าน');
     await desk.uncheck('#guardMasked');
@@ -110,6 +158,8 @@ async function run(){
     await headline('ตรวจฟอร์มผ่าน');
     assert.equal(await live().inputValue(guard.field),'OA-LAB-DEMO');
     assert.match(await desk.innerText('#status'),/หลังกลับสู่หน้าเว็บ/);
+    await launch('auto-resume','#replay');
+    await headline('ตรวจฟอร์มผ่าน');
     await launch('resume','#replay');
     await headline('ตรวจฟอร์มไม่ผ่าน');
     await desk.fill('#guardHint','แก้เกณฑ์');
@@ -122,7 +172,7 @@ async function run(){
       assert.equal(report.passed,fault==='ok'?1:0);
       assert.doesNotMatch(JSON.stringify(report),/DO-NOT-STORE|OA-LAB-DEMO/);
     }
-    console.log('PASS · guard, saved preset, replay, lost form after tap/blur/resume, delayed reset, private value omitted');
+    console.log('PASS · guard, same-group radio return, rapid changes and resume, saved preset, replay, lost form after tap/blur/resume, delayed reset, private value omitted');
   }finally{
     await browser.close();
     fs.rmSync(tmp,{recursive:true,force:true});

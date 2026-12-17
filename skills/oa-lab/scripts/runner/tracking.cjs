@@ -4,20 +4,27 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const {APP,identity,installMock,intercept,fixtures}=require('./offline.cjs');
 
+// A control matches only a specific assertion. Timeouts, page errors and missing
+// responses must not be mistaken for deliberate denial or stale-data controls.
+function verify(condition,code,message){
+  if(!condition) throw Object.assign(Error(message),{oaFailureCode:code});
+}
+
 function validate(config,project,recipient) {
   const staff=project.actors?.find(a=>a.id===config.observer);
   assert(staff && staff.id!==recipient.id && staff.role && recipient.role && staff.role!==recipient.role &&
-    staff.branch && staff.branch===recipient.branch && staff.loggedIn!==false,
-    'เลือกผู้สังเกตต่างบทบาทในสาขาเดียวกัน');
-  assert(typeof config.path==='string' && /^\/(?!\/)[a-zA-Z0-9_/-]*$/.test(config.path),
-    'ใช้ path หน้าติดตามภายในเว็บ QA');
+    staff.branch && recipient.branch && staff.loggedIn!==false,'เลือกผู้สังเกตต่างบทบาทในสาขาเดียวกัน');
+  verify(staff.branch===recipient.branch,'config_observer','เลือกผู้สังเกตต่างบทบาทในสาขาเดียวกัน');
+  verify(typeof config.path==='string' && /^\/(?!\/)[a-zA-Z0-9_/-]*$/.test(config.path),
+    'config_tracking_path','ใช้ path หน้าติดตามภายในเว็บ QA');
   assert(Array.isArray(config.reports) && config.reports.length>=2 && config.reports.length<=40,
     'เลือกอย่างน้อย 2 รายงานและไม่เกิน 40 รายงาน');
   const ids=new Set(), groups=new Set();
   const reports=config.reports.map(({id,visit,item,channel})=>{
     const group=JSON.stringify([visit,item,channel]);
     assert([id,visit,item].every(v=>typeof v==='string' && /^[a-zA-Z][\w-]{0,31}$/.test(v)) &&
-      ['email','line'].includes(channel) && !ids.has(id) && !groups.has(group),
+      ['email','line'].includes(channel),'ตรวจชื่อสมมติและช่องทางของรายงาน');
+    verify(!ids.has(id) && !groups.has(group),'config_report',
       'ตรวจชื่อสมมติและชุดครั้งเข้ารับบริการ รายงาน ช่องทาง ต้องไม่ซ้ำกัน');
     ids.add(id);
     groups.add(group);
@@ -28,19 +35,22 @@ function validate(config,project,recipient) {
 
 // Compare the visible status and timeline against the ledger. Never copy arbitrary DOM text into results.
 async function checkScreen(observer,reports,timeline) {
-  await observer.waitForFunction(({reports,timeline})=>{
+  const compare=({reports,timeline,diagnose})=>{
+    let wrongStatus=false;
     const visible=node=>node?.getClientRects().length && getComputedStyle(node).visibility==='visible';
     const clockMatches=(node,instant)=>{
       if(!visible(node)) return false;
       const actual=node.innerText.trim();
-      if(!instant) return actual==='ยังไม่เปิด';
-      const bkk=new Date(Date.parse(instant)+7*3600000).toISOString();
-      return actual===instant || actual===bkk.slice(0,10)+' '+bkk.slice(11,23)+' +07';
+      const bkk=instant && new Date(Date.parse(instant)+7*3600000).toISOString();
+      const matches=instant ? actual===instant || actual===bkk.slice(0,10)+' '+bkk.slice(11,23)+' +07' :
+        actual==='ยังไม่เปิด';
+      if(!matches && actual) wrongStatus=true;
+      return matches;
     };
     const rows=[...document.querySelectorAll('[data-oa-report]')];
     const events=[...document.querySelectorAll('[data-oa-event]')];
     if(rows.length!==reports.length || events.length!==timeline.length) return false;
-    return reports.every(({id,visit,item,channel,attempt,openedAt})=>{
+    const matches=reports.every(({id,visit,item,channel,attempt,openedAt})=>{
       const row=rows.find(x=>x.dataset.oaReport===id);
       const status=row?.querySelector('[data-oa-status]');
       return visible(row) && row.dataset.attempt===String(attempt) && row.dataset.visit===visit &&
@@ -51,9 +61,17 @@ async function checkScreen(observer,reports,timeline) {
         row.dataset.action===action && row.dataset.attempt===String(attempt) &&
         clockMatches(clock,at);
     });
-  },{reports,timeline},{timeout:3500,polling:80}).catch(()=>{
-    throw Error('สถานะรายฉบับหรือเวลาในประวัติบนหน้าที่เปิดค้างไม่ตรงกับเหตุการณ์');
-  });
+    return diagnose ? wrongStatus : matches;
+  };
+  try {
+    await observer.waitForFunction(compare,{reports,timeline},{timeout:3500,polling:80});
+  } catch(error) {
+    if(error.name!=='TimeoutError') throw error;
+    const message='สถานะรายฉบับหรือเวลาในประวัติบนหน้าที่เปิดค้างไม่ตรงกับเหตุการณ์';
+    const wrongStatus=await observer.evaluate(compare,{reports,timeline,diagnose:true});
+    verify(!wrongStatus,'wrong_report_status',message);
+    throw Error(message);
+  }
 }
 
 async function tracking({browser,page,project,flow,platform,options,failed,file,output,number,result}) {
@@ -132,25 +150,29 @@ async function tracking({browser,page,project,flow,platform,options,failed,file,
       await same(observer,profile.userId),'บัญชีหรือสถานะเข้าระบบของผู้รับและผู้ติดตามไม่ตรง');
   }
   async function check(step,record) {
-    assert(started,'ต้องเปิดหน้าติดตามด้วย observeReports ก่อนเปลี่ยนสถานะ');
+    verify(started,'missing_observer','ต้องเปิดหน้าติดตามด้วย observeReports ก่อนเปลี่ยนสถานะ');
     const {value,operation}=step;
     const row=reports.find(r=>r.id===value);
     assert(row && ['open','resend'].includes(operation),'ระบุชื่อรายงานและ open หรือ resend');
     record.expected=value+' · '+operation;
-    const verify=()=>{
+    const verifyChange=()=>{
       const event=timeline[observed];
       const one=timeline.length===observed+1 && event?.id===value && event.action===operation;
       record.actual=one?record.expected:'เปลี่ยน '+(timeline.length-observed)+' รายการหรือผิดฉบับ';
-      assert(one,'ต้องเปลี่ยนเฉพาะรายงานที่กำหนดเพียงฉบับเดียว');
+      const message='ต้องเปลี่ยนเฉพาะรายงานที่กำหนดเพียงฉบับเดียว';
+      assert(event,message);
+      verify(timeline.length===observed+1,'extra_report',message);
+      verify(event.id===value,'wrong_report',message);
+      assert(event.action===operation,message);
     };
     const deadline=Date.now()+3000;
     while(timeline.length===observed && Date.now()<deadline) await new Promise(resolve=>setTimeout(resolve,40));
-    verify();
+    verifyChange();
     await checkScreen(observer,reports,timeline);
     await new Promise(resolve=>setTimeout(resolve,1000));
-    verify();
+    verifyChange();
     await checkScreen(observer,reports,timeline);
-    verify();
+    verifyChange();
     const {visit,item,channel,attempt}=row;
     record.tracking={visit,item,channel,attempt,operation,at:timeline[observed].at,
       unaffected:reports.length-1,checkedAfterMs:1000};
@@ -176,7 +198,10 @@ async function tracking({browser,page,project,flow,platform,options,failed,file,
   }
   async function close() {
     await context?.close().catch(()=>failed('ปิดหน้าติดตามไม่สำเร็จ'));
-    if(!result.errors.length && (!observed || observed!==timeline.length)) failed('ยังตรวจการเปลี่ยนรายงานไม่ครบหรือมีเหตุการณ์เกิน');
+    if(!result.errors.length && (!observed || observed!==timeline.length)){
+      failed('ยังตรวจการเปลี่ยนรายงานไม่ครบหรือมีเหตุการณ์เกิน',
+        observed && timeline.length>observed ? 'tracking_extra' : undefined);
+    }
   }
   return {lookup,handle,close};
 }
