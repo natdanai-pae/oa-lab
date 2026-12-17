@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "OA Lab · Rich Menu",
+  "description": "เปิด LIFF จากปุ่มบนภาพ Rich Menu ใน Chrome บันทึกเมนูหลายโครงการในเครื่อง และตรวจชนิดปุ่มก่อนเปิด",
+  "version": "0.9.0",
+  "minimum_chrome_version": "116",
+  "permissions": ["sidePanel", "storage"],
+  "icons": { "128": "icon.png" },
+  "action": { "default_icon": "icon.png", "default_title": "เปิด OA Lab" },
+  "side_panel": { "default_path": "panel.html" },
+  "background": { "service_worker": "worker.js" }
+}

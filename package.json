@@ -7,6 +7,9 @@
     "node": ">=20"
   },
   "scripts": {
+    "chrome:build": "node tools/build-chrome.cjs",
+    "chrome:check": "node tools/test-chrome.cjs",
+    "test:chrome": "node --test tests/chrome.cjs tests/read-oa-menus.cjs",
     "start": "node connect/open.cjs",
     "connect": "node connect/open.cjs",
     "build:qa": "node connect/build-vite.cjs",

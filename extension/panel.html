@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="th"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>OA Lab · เปิด Rich Menu</title>
+<link rel="stylesheet" href="panel.css">
+</head><body>
+<main id="shell">
+<header>
+ <div class="brand"><svg aria-hidden="true" width="31" height="30" viewBox="0 0 36 34"><path fill="#aee8c9" d="M9 1h18a8 8 0 0 1 8 8v10a8 8 0 0 1-8 8H15L5 33v-7c-3-1-4-4-4-7V9a8 8 0 0 1 8-8"/><path d="M9 11h18M9 17h12" stroke="#113c36" stroke-width="3"/></svg>OA Lab</div>
+ <button id="add" class="line">＋ เพิ่มเมนู</button>
+</header>
+<div id="alert" role="alert" hidden></div>
+<section id="welcome" hidden>
+ <h1>เปิด LIFF จาก Chrome</h1><p>วางลิงก์เพื่อสร้างปุ่มลัด หรือใช้ภาพและไฟล์ Rich Menu ของคุณ</p>
+ <button id="start" class="primary">สร้างปุ่มแรก</button>
+ <button id="playground">ลองด้วย LIFF Playground</button>
+ <p class="small">ตัวอย่างของ LINE จะเปิดในแท็บใหม่เมื่อคุณกดปุ่มบนเมนูเท่านั้น</p>
+</section>
+<div id="workspace" hidden>
+ <section class="selectors">
+  <label>โครงการ<select id="project"></select></label>
+  <label>เมนู / บทบาท<select id="role"></select></label>
+ </section>
+ <div id="identity" class="brief"><span id="context"></span><button id="openOA" class="text" hidden>เปิด OA ↗</button></div>
+ <section class="chat">
+  <div class="feedback">
+   <div id="sender">OA Lab</div>
+   <div class="bubble" id="status" aria-live="polite" role="status"></div>
+   <div id="pending" hidden><button id="confirmOpen" class="primary">เปิดเว็บ ↗</button><button id="cancelOpen">ยกเลิก</button></div>
+  </div>
+  <div class="bar"><b>Rich Menu</b><span id="counts"></span></div>
+  <div id="map" aria-label="พื้นที่กด Rich Menu"></div>
+  <div class="brief legend"><span id="legend"></span><button id="edit" class="text">แก้ไข</button></div>
+ </section>
+ <div class="hint" id="hint">การเลือกเมนูในแผงนี้ไม่เปลี่ยนบัญชีที่ล็อกอินกับ LINE</div>
+ <details id="buttons"><summary>เลือกปุ่มจากรายการ</summary><div id="actions"></div></details>
+ <details id="mapping"><summary>ผูกปุ่มกับลิงก์ LIFF สำหรับทดสอบ</summary>
+  <p>ใช้แทนการกดเดิมใน OA Lab เท่านั้น ไม่แก้เมนูบน LINE</p>
+  <label>เลือกปุ่ม<select id="which"></select></label>
+  <label>ลิงก์ทดสอบ<input id="override" placeholder="https://liff.line.me/…" type="url" autocomplete="off"></label>
+  <div class="group"><button id="setOverride" class="primary">ใช้ลิงก์นี้</button><button id="clearOverride">คืนปุ่มเดิม</button></div>
+ </details>
+ <details id="log"><summary>ประวัติในรอบนี้</summary><ol id="entries"></ol><button id="report">บันทึกผล JSON</button></details>
+</div>
+<details id="library"><summary>นำเข้าและจัดการชุดเมนู</summary>
+ <label>ชุดโครงการ OA Lab (.json)<input type="file" id="bundle" accept=".json,application/json"></label>
+ <div id="bundlePreview" hidden><p id="bundleText"></p><button id="acceptBundle" class="primary">นำเข้าชุดนี้</button></div>
+ <button id="export">ส่งออกชุดเมนู</button>
+ <button id="forget" class="danger">ลบเมนูที่เลือก</button>
+ <button id="restore" hidden>คืนชุดตั้งต้น</button>
+ <p class="small">ไฟล์ชุดเมนูมีภาพและลิงก์ ตรวจข้อมูลก่อนแชร์</p>
+</details>
+<footer><span id="edition">เปิดในเครื่อง</span><span>v0.9.0</span></footer>
+</main>
+<dialog id="setup">
+ <div class="dlghead"><h2 id="editTitle">เพิ่มเมนู</h2><button id="close" aria-label="ปิด">×</button></div>
+ <form id="form" autocomplete="off">
+  <div class="selectors"><label>โครงการ<input id="title" required maxlength="64" placeholder="เช่น สาขาเชียงใหม่"></label>
+    <label>ชื่อเมนู / บทบาท<input id="roleName" maxlength="50" placeholder="ทั่วไป"></label></div>
+  <label>LINE OA (ถ้ามี)<input id="oa" placeholder="@example" maxlength="64"></label>
+  <div class="tabs"><button type="button" id="shortcut">ลิงก์ LIFF</button><button type="button" id="importMenu">ภาพ / JSON</button></div>
+  <div id="quick">
+   <label>ลิงก์ LIFF<input id="uri" type="url" spellcheck="false" placeholder="https://liff.line.me/…"></label>
+   <label>ชื่อปุ่ม<input id="label" maxlength="70" placeholder="เปิด LIFF"></label>
+  </div>
+  <div id="custom" hidden>
+   <label>Rich Menu JSON (ถ้ามี)<input id="json" type="file" accept=".json,application/json"></label>
+   <label>ภาพ PNG หรือ JPEG<input id="image" type="file" accept="image/png,image/jpeg"></label>
+   <div id="preview"></div>
+   <p id="imageInfo" class="small">ถ้ามีแต่ภาพ ให้ลากกรอบบนภาพแล้วใส่ลิงก์สำหรับแต่ละปุ่ม</p>
+   <div id="areaEditor" hidden>
+    <label>ชื่อปุ่ม<input id="zoneLabel" maxlength="70"></label>
+    <label>ลิงก์ของปุ่ม<input id="zoneLink" placeholder="https://liff.line.me/…"></label>
+    <div class="group"><button id="saveZone" type="button">เพิ่มกรอบนี้</button><button id="clearZone" type="button">ยกเลิก</button></div>
+   </div>
+   <button type="button" id="undo" hidden>ลบกรอบล่าสุด</button>
+   <label>ชื่อแท็บเมนู (ถ้ามี)<input id="alias" maxlength="100" placeholder="richMenuAliasId"></label>
+  </div>
+  <p class="small">เก็บเมนูและลิงก์บนเครื่องนี้เท่านั้น ใช้ลิงก์สาธารณะที่ไม่มีข้อมูลส่วนตัว รหัสผ่าน หรือโทเคน</p>
+  <p id="error" role="alert" hidden></p>
+  <button id="save" class="primary" type="submit">บันทึกเมนู</button>
+ </form>
+</dialog>
+<script src="menus.js"></script><script src="starter.js"></script><script src="panel.js"></script>
+</body></html>
