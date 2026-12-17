@@ -1,9 +1,9 @@
 ---
 name: oa-lab
-description: Runs offline LINE OA and LIFF tests by project, role and branch. Checks mock login, consent, duplicate sends, saved steps and exported link plans. Compares reports and prepares launchers and QR codes from public links. ใช้เมื่อขอให้ทดสอบ OA Lab หลายบัญชีหรือสาขา ถอนความยินยอม ตรวจการส่งซ้ำ เล่นซ้ำ หรือสรุปผลทดสอบ
+description: Runs offline LINE OA and LIFF tests for login, consent, form retention, report tracking, role menus, quoted replies and duplicate delivery. Compares reports and prepares launchers and QR codes from public links. ใช้เมื่อขอทดสอบ OA Lab หลายบัญชีหรือสาขา ตรวจฟอร์มหลังแตะ อ้างการ์ด ติดตามรายงาน เล่นซ้ำ หรือสรุปผลแยกตามหลักฐาน
 ---
 
-# OA Lab 0.6.0
+# OA Lab 0.7.0
 
 Use the directory containing this file as SKILL_ROOT. Run from the user's trusted QA workspace with permission to run local tools and create new output files. No LINE account, channel secret, MCP server or access token is required.
 
@@ -53,10 +53,15 @@ For a requested example like “ทดสอบตัวอย่างสาข
 node "$SKILL_ROOT/scripts/test.cjs" --flow branches --role employee --branch B --platform both --out oa-run-branch
 node "$SKILL_ROOT/scripts/test.cjs" --flow consent --role custodian --branch A --out oa-run-consent
 node "$SKILL_ROOT/scripts/test.cjs" --flow notifications --out oa-run-notices
+node "$SKILL_ROOT/scripts/test.cjs" --flow tracking --out oa-run-tracking
+node "$SKILL_ROOT/scripts/test.cjs" --flow dialogue --out oa-run-dialogue
 node "$SKILL_ROOT/scripts/test.cjs" --flow duplicate --out oa-run-negative
 ```
 
 - Choose [branches](scripts/runner/branches.json) for login, canceled login, expiration, account switch and denied data. Choose [consent](scripts/runner/consent.json) for withdrawal, mock proof and joint signing. Choose [notifications](scripts/runner/notifications.json) for retry counts. Only use [duplicate](scripts/runner/duplicate.json) as a requested negative control. It should exit 1 with step 4, expected 1, actual 2.
+- Choose [tracking](scripts/runner/tracking.json) for report opens across roles. Read [observer checks](scripts/runner/tracking.cjs) for per-item changes. Choose [dialogue](scripts/runner/dialogue.json) for linked accounts, branch access and quoted replies. Check [dialogue actions](scripts/runner/dialogue.cjs) for simulated send stages.
+- When replaying a form guard, see [retention checks](scripts/connect/guard.cjs). Use only synthetic values. Never enter a real credential or signing URL.
+- Read [evidence levels](scripts/runner/levels.cjs) for pending results. For manual observations point the tester to [the local form](scripts/runner/review.cjs) in review.html. Only when requested, apply a supplied observation file with [device.cjs](scripts/runner/device.cjs) using `record RUN observations.json NEW`. Never promote mock events into human observations.
 - Check [selection](scripts/runner/select.cjs) for --role and --branch on --flow or --suite. Filters apply to the starting user. Other actors stay available. Choose --engine webkit only for iOS checks when installed. Never substitute a different engine silently. Default ios and android are Chrome profiles. Legacy presets and suites without display settings use the browser profile (iPhone 17 Pro or Pixel 7).
 - Preserve saved display settings. For a requested device or size check [display options](scripts/runner/offline.cjs). For example, a suite project with `"iosDevice":"iPhone 16 Pro Max","viewportMode":"liff","liffInset":106` simulates a 440 × 850 web area. The inset is an estimate. Use `full` for the entire screen or `responsive` with `customViewport` for a supplied size. Report the profile and simulated dimensions separately from measurements on a real phone.
 - See [scenario actions](scripts/runner/scenario.cjs) when interpreting event counts. A checkpoint separates event windows. An attempt labels retries inside that window. Calls to the mock and messages inside them differ. The recipient filter matches a simulated account. No message reaches LINE.

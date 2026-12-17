@@ -1,6 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {APP,identity,installMock,fixtures}=require('./offline.cjs');
+const {dialogue}=require('./dialogue.cjs');
 const now=()=>new Date().toISOString();
 const stamp=({id,role,branch})=>({actor:id,role,branch,at:now()});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -38,6 +39,7 @@ function scenario(page,project,user,platform,result) {
       loginOutcome:person.loginOutcome??project.loginOutcome??'success'};
     return {person,config,lookup,expand};
   });
+  const handleDialogue=dialogue(page);
   let current=accounts[0], checkpoint='', doc=0;
   const checkpoints=new Set(), attempts=new Set();
   let attempt;
@@ -94,6 +96,7 @@ function scenario(page,project,user,platform,result) {
     const {action,selector,value}=step;
     const expand=current.expand;
     const element=selector ? page.locator(selector) : null;
+    if(await handleDialogue(step,record,current,doc)) return true;
     if(action==='switchUser') {
       const i=accounts.findIndex(x=>x.person.id===value);
       assert(i>=0,'ต้องเลือกบัญชีที่อยู่ในเคสนี้');

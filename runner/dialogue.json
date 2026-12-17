@@ -1,0 +1,132 @@
+{
+  "platforms":["ios"],
+  "projects":[
+    {
+      "id":"menu-after-pairing","dir":"dialogue","liffId":"0000000000-dialogue",
+      "menu":{"label":"ผูกบัญชีและเปลี่ยนเมนู","uri":"https://liff.line.me/0000000000-dialogue/access"},
+      "users":[{"id":"staff-a","displayName":"พนักงาน ก","role":"employee","branch":"A"}],
+      "actors":[
+        {"id":"lead-a","displayName":"ผู้จัดการ ก","role":"manager","branch":"A"},
+        {"id":"staff-b","displayName":"พนักงาน ข","role":"employee","branch":"B"}
+      ],
+      "fixtures":[
+        {"path":"/api/pair","method":"POST","when":{"role":"employee"},"json":{"role":"employee"}},
+        {"path":"/api/pair","method":"POST","when":{"role":"manager"},"json":{"role":"manager"}},
+        {"path":"/api/sales?branch=A","when":{"branch":"A"},"json":{"branch":"A","count":62}},
+        {"path":"/api/sales?branch=A","when":{"branch":"B"},"status":403,"json":{"error":"denied"}},
+        {"path":"/api/sales?branch=B","when":{"branch":"B"},"json":{"branch":"B","count":35}}
+      ],
+      "steps":[
+        {"action":"expectText","selector":"#status","value":"ยังไม่ผูกบัญชี"},
+        {"action":"expectHidden","selector":"#own"},
+        {"action":"expectNoRequest","value":"/api/sales","method":"GET"},
+        {"action":"checkpoint","value":"paired"},
+        {"action":"click","selector":"#link"},
+        {"action":"expectText","selector":"#status","value":"ผูกบัญชีแล้ว · พนักงาน"},
+        {"action":"expectHidden","selector":"#approve"},
+        {"action":"click","selector":"#own"},
+        {"action":"expectText","selector":"#result","value":"สาขา A · 62 รายการ"},
+        {"action":"switchUser","value":"lead-a"},
+        {"action":"expectText","selector":"#status","value":"ยังไม่ผูกบัญชี"},
+        {"action":"expectHidden","selector":"#own"},
+        {"action":"click","selector":"#link"},
+        {"action":"expectText","selector":"#status","value":"ผูกบัญชีแล้ว · ผู้จัดการ"},
+        {"action":"click","selector":"#approve"},
+        {"action":"expectText","selector":"#result","value":"รอตรวจอนุมัติ"},
+        {"action":"switchUser","value":"staff-b"},
+        {"action":"expectText","selector":"#status","value":"ยังไม่ผูกบัญชี"},
+        {"action":"expectAbsentText","value":"62 รายการ"},
+        {"action":"click","selector":"#link"},
+        {"action":"expectText","selector":"#own","value":"ยอดสาขา B"},
+        {"action":"expectHidden","selector":"#approve"},
+        {"action":"click","selector":"#other"},
+        {"action":"expectAPI","method":"GET","value":"/api/sales?branch=A","status":403},
+        {"action":"expectText","selector":"#result","value":"ไม่มีสิทธิ์เปิดสาขานี้"},
+        {"action":"expectAbsentText","value":"62 รายการ"},
+        {"action":"click","selector":"#own"},
+        {"action":"expectText","selector":"#result","value":"สาขา B · 35 รายการ"},
+        {"action":"switchUser","value":"staff-a"},
+        {"action":"expectText","selector":"#own","value":"ยอดสาขา A"},
+        {"action":"expectHidden","selector":"#approve"},
+        {"action":"expectAbsentText","value":"35 รายการ"}
+      ]
+    },
+    {
+      "id":"reply-to-older-card","dir":"dialogue","liffId":"0000000000-dialogue",
+      "menu":{"label":"ถามย้อนหลังสองการ์ด","uri":"https://liff.line.me/0000000000-dialogue/chat"},
+      "users":[{"id":"staff-a","displayName":"พนักงาน ก","role":"employee","branch":"A"}],
+      "fixtures":[
+        {"path":"/api/cards","when":{"branch":"A"},"json":[
+          {"id":"card-01","title":"กล่องเล็ก","total":24},
+          {"id":"card-02","title":"กล่องใหญ่","total":37}
+        ]}
+      ],
+      "steps":[
+        {"action":"expectVisible","selector":"#chat"},
+        {"action":"quoteMessage","quotedMessageId":"card-01","value":"เหลือกี่ชิ้น"},
+        {"action":"expectReply","selector":"#answer","quotedMessageId":"card-01","value":"กล่องเล็ก · 24 ชิ้น"},
+        {"action":"quoteMessage","quotedMessageId":"card-02","value":"เหลือกี่ชิ้น"},
+        {"action":"expectReply","selector":"#answer","quotedMessageId":"card-02","value":"กล่องใหญ่ · 37 ชิ้น"},
+        {"action":"quoteMessage","quotedMessageId":"card-01","value":"ขอยอดของรายการแรกอีกครั้ง"},
+        {"action":"expectReply","selector":"#answer","quotedMessageId":"card-01","value":"กล่องเล็ก · 24 ชิ้น"}
+      ]
+    },
+    {
+      "id":"reply-denied-after-switch","dir":"dialogue","liffId":"0000000000-dialogue",
+      "menu":{"label":"เปลี่ยนสาขาแล้วถามการ์ดเดิม","uri":"https://liff.line.me/0000000000-dialogue/chat"},
+      "users":[{"id":"staff-b","displayName":"พนักงาน ข","role":"employee","branch":"B"}],
+      "actors":[{"id":"staff-a","displayName":"พนักงาน ก","role":"employee","branch":"A"}],
+      "fixtures":[
+        {"path":"/api/cards","when":{"branch":"A"},"json":[{"id":"card-01","title":"กล่องเล็ก","total":24}]},
+        {"path":"/api/cards","when":{"branch":"B"},"json":[{"id":"card-03","title":"กล่องยาว","total":85}]}
+      ],
+      "steps":[
+        {"action":"expectVisible","selector":"#chat"},
+        {"action":"quoteMessage","quotedMessageId":"card-03","value":"เหลือกี่ชิ้น"},
+        {"action":"expectReply","selector":"#answer","quotedMessageId":"card-03","value":"กล่องยาว · 85 ชิ้น"},
+        {"action":"switchUser","value":"staff-a"},
+        {"action":"expectVisible","selector":"#chat"},
+        {"action":"expectAbsentText","value":"กล่องยาว"},
+        {"action":"quoteMessage","quotedMessageId":"card-03","value":"เหลือกี่ชิ้น"},
+        {"action":"expectReply","selector":"#answer","quotedMessageId":"card-03","value":"ไม่พบการ์ดในสาขาของคุณ"},
+        {"action":"expectAbsentText","value":"85 ชิ้น"},
+        {"action":"quoteMessage","quotedMessageId":"card-01","value":"เหลือกี่ชิ้น"},
+        {"action":"expectReply","selector":"#answer","quotedMessageId":"card-01","value":"กล่องเล็ก · 24 ชิ้น"}
+      ]
+    },
+    {
+      "id":"delivery-history-read","dir":"dialogue","liffId":"0000000000-dialogue",
+      "menu":{"label":"ตรวจส่งซ้ำและเปิดอ่าน","uri":"https://liff.line.me/0000000000-dialogue/delivery"},
+      "users":[{"id":"lead-a","displayName":"ผู้จัดการ ก","role":"manager","branch":"A"}],
+      "actors":[{"id":"staff-b","displayName":"พนักงาน ข","role":"employee","branch":"B"}],
+      "fixtures":[{"path":"/api/send","method":"POST","when":{"role":"manager","branch":"A"},"status":202,"json":{"queued":true}}],
+      "steps":[
+        {"action":"expectDelivery","selector":"#ledger","messageId":"notice-1","value":"none"},
+        {"action":"click","selector":"#send"},
+        {"action":"expectDelivery","selector":"#ledger","messageId":"notice-1","value":"pressed"},
+        {"action":"expectHidden","selector":"#history"},
+        {"action":"click","selector":"#accept"},
+        {"action":"expectAPI","method":"POST","value":"/api/send","status":202},
+        {"action":"expectDelivery","selector":"#ledger","messageId":"notice-1","value":"accepted"},
+        {"action":"expectHidden","selector":"#history"},
+        {"action":"click","selector":"#show"},
+        {"action":"expectText","selector":"#history","value":"นับสต็อกสาขา A"},
+        {"action":"expectDelivery","selector":"#ledger","messageId":"notice-1","value":"visible"},
+        {"action":"click","selector":"#read"},
+        {"action":"expectDelivery","selector":"#ledger","messageId":"notice-1","value":"read"},
+        {"action":"reload"},
+        {"action":"click","selector":"#send"},
+        {"action":"expectText","selector":"#note","value":"ข้ามรายการซ้ำ"},
+        {"action":"expectDelivery","selector":"#ledger","messageId":"notice-1","value":"read"},
+        {"action":"expectRequestCount","method":"POST","value":"/api/send","count":1},
+        {"action":"expectSentCount","count":1,"recipient":"lead-a"},
+        {"action":"switchUser","value":"staff-b"},
+        {"action":"expectDelivery","selector":"#ledger","messageId":"notice-1","value":"none"},
+        {"action":"expectAbsentText","value":"นับสต็อกสาขา A"},
+        {"action":"expectSentCount","count":0,"recipient":"staff-b"},
+        {"action":"switchUser","value":"lead-a"},
+        {"action":"expectDelivery","selector":"#ledger","messageId":"notice-1","value":"read"}
+      ]
+    }
+  ]
+}

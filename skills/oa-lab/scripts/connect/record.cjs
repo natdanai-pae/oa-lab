@@ -5,7 +5,7 @@ const {APP} = require('../runner/offline.cjs');
 
 // Serialized into the QA tab, also rechecked on replay in case the page changed.
 function allowedTarget(node, action) {
-  if (!(node instanceof HTMLElement) || node.closest('[data-oa-private],[hidden],[inert],:disabled,[aria-disabled=true],[contenteditable]')) return false;
+  if (!(node instanceof HTMLElement) || node.closest('[data-oa-lab-private],[data-oa-private],[hidden],[inert],:disabled,[aria-disabled=true],[contenteditable]')) return false;
   const attrs = ['id','name','data-testid','autocomplete','placeholder','aria-label'].map(a=>node.getAttribute(a));
   const labels = Array.from(node.labels || [], l=>l.textContent);
   if (/pass(word|code)?|pwd|secret|token|api[-_ ]?key|auth|otp|one.time|pin(?:code|number|\b)|credit|card|cc-|cvv|cvc|phone|email|รหัส|เลขบัตร|เบอร์โทร|โทเคน/i.test([...attrs,...labels].join(' '))) return false;
@@ -17,7 +17,7 @@ function allowedTarget(node, action) {
   if (node.matches('a[href]')) return !node.hasAttribute('download') && node.origin===location.origin && (!node.target || node.target==='_self');
   return node.matches('button,input[type=button],input[type=submit],[role=button]:not(input):not(a)');
 }
-function installCapture(allowed, app, nonce) {
+function installCapture(allowed, app, nonce, guard) {
   if (location.origin!==app || self!==top) return;
   const capture = window.oaCapture;
   const send = step => capture(nonce,step);
@@ -43,17 +43,17 @@ function installCapture(allowed, app, nonce) {
   function flush() {
     const node=pending;
     pending=null;
-    if (node?.isConnected && allowed(node,'fill')) return send({action:'fill',selector:selector(node),value:node.value});
+    if (node?.isConnected && !(guard && node.matches(guard.field)) && allowed(node,'fill')) return send({action:'fill',selector:selector(node),value:node.value});
   }
   addEventListener('input',e=>{
-    if (e.isTrusted && allowed(e.target,'fill')) pending=e.target;
+    if (e.isTrusted && !(guard && e.target.matches?.(guard.field)) && allowed(e.target,'fill')) pending=e.target;
   },opts);
   addEventListener('change',e=>{ if (e.isTrusted && pending===e.target) flush(); },opts);
   addEventListener('click',e=>{
     if (!e.isTrusted || e.button!==0 || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
     flush();
     const node=e.target.closest?.('button,a[href],[role=button],input');
-    if (node && allowed(node,'click')) send({action:'click',selector:selector(node)});
+    if (node && !(guard && node.matches(guard.choice)) && allowed(node,'click')) send({action:'click',selector:selector(node)});
   },opts);
   window.oaEndCapture=()=>{controller.abort();return flush();};
 }
@@ -70,7 +70,7 @@ function validateSteps(steps=[]) {
   }
   return steps;
 }
-async function record(page, active, publish) {
+async function record(page, active, publish, guard) {
   const steps=[], nonce=randomUUID();
   let enabled=true, skipped=0;
   await page.exposeBinding('oaCapture',({frame},key,step)=>{
@@ -83,7 +83,7 @@ async function record(page, active, publish) {
     } catch { skipped++; }
     return publish({steps,skipped});
   });
-  await page.addInitScript({content:'('+installCapture+')('+allowedTarget+','+JSON.stringify(APP)+','+JSON.stringify(nonce)+')'});
+  await page.addInitScript({content:'('+installCapture+')('+allowedTarget+','+JSON.stringify(APP)+','+JSON.stringify(nonce)+','+JSON.stringify(guard||null)+')'});
   return async ()=>{
     await page.evaluate(()=>window.oaEndCapture?.()).catch(()=>{});
     enabled=false;

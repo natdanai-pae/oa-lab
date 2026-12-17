@@ -1,0 +1,31 @@
+{
+  "platforms":["ios"],
+  "projects":[{
+    "id":"track-reports", "dir":"tracking", "liffId":"0000000000-track",
+    "menu":{"label":"รายงานของฉัน","uri":"https://liff.line.me/0000000000-track/reports"},
+    "users":[{"id":"reader","displayName":"ผู้รับตัวอย่าง","role":"recipient","branch":"A"}],
+    "actors":[{"id":"watcher","displayName":"เจ้าหน้าที่ตัวอย่าง","role":"staff","branch":"A"}],
+    "tracking":{
+      "observer":"watcher","path":"/tracking",
+      "reports":[
+        {"id":"alpha","visit":"current","item":"summary","channel":"line"},
+        {"id":"beta","visit":"current","item":"advice","channel":"line"},
+        {"id":"gamma","visit":"previous","item":"summary","channel":"line"},
+        {"id":"delta","visit":"current","item":"summary","channel":"email"}
+      ]
+    },
+    "steps":[
+      {"action":"observeReports"},
+      {"action":"click","selector":"#open-alpha"},
+      {"action":"expectReportChange","value":"alpha","operation":"open"},
+      {"action":"click","selector":"#open-delta"},
+      {"action":"expectReportChange","value":"delta","operation":"open"},
+      {"action":"click","selector":"#resend-alpha"},
+      {"action":"expectReportChange","value":"alpha","operation":"resend"},
+      {"action":"click","selector":"#open-alpha"},
+      {"action":"expectReportChange","value":"alpha","operation":"open"},
+      {"action":"expectText","selector":"#beta [data-oa-status]","value":"ยังไม่เปิด"},
+      {"action":"expectText","selector":"#gamma [data-oa-status]","value":"ยังไม่เปิด"}
+    ]
+  }]
+}

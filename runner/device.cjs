@@ -5,9 +5,11 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {createHash}=require('node:crypto');
 const {readBaseline}=require('./compare.cjs');
+const levels=require('./levels.cjs');
+const {validTime}=levels;
 const render=require('./report.cjs');
 const schema='oa-lab.device/1';
-const usage='node runner/device.cjs template RUN_FOLDER observations.json | record RUN_FOLDER observations.json NEW_FOLDER';
+const usage='node runner/device.cjs template|levels RUN_FOLDER observations.json | record RUN_FOLDER observations.json NEW_FOLDER';
 const png=Buffer.from('89504e470d0a1a0a','hex');
 const save=(file,data)=>fs.writeFileSync(file,data,{flag:'wx',mode:0o600});
 const encode=data=>JSON.stringify(data,null,2)+'\n';
@@ -78,32 +80,34 @@ function readRun(dir) {
       check(step.screenshot===normal || (!step.passed && step.screenshot===final),
         'ชื่อภาพไม่ตรงกับขั้นตอนทดสอบ');
       images.add(step.screenshot);
+      if(step.observerScreenshot!==undefined) {
+        check(step.observerScreenshot===prefix+'-observer-'+String(n+1).padStart(3,'0')+'.png','ชื่อภาพผู้สังเกตไม่ตรงกับขั้นตอน');
+        images.add(step.observerScreenshot);
+      }
     }
   }
   return {root,report,images,reportSha256:createHash('sha256').update(raw).digest('hex')};
 }
 
-function validTime(value) {
-  if(typeof value!=='string' ||
-    !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))$/.test(value)) return false;
-  const date=Date.parse(value);
-  const day=value.slice(0,10);
-  return Number.isFinite(date) && date<=Date.now() && new Date(day+'T00:00:00Z').toISOString().startsWith(day);
-}
-
 function apply(run,file) {
   const form=JSON.parse(readFile(file));
-  check(exact(form,['schema','reportSha256','cases']) && form.schema===schema &&
+  const extended=form?.schema===levels.schema;
+  check(exact(form,['schema','reportSha256','cases']) && (extended || form.schema===schema) &&
     form.reportSha256===run.reportSha256,'แบบบันทึกไม่ตรงกับ report.json ต้นฉบับ');
   check(Array.isArray(form.cases) && form.cases.length===run.report.total,'ต้องระบุทุกกรณีในรายงาน');
   const seen=new Set();
   const counts={pending:0,verified:0,failed:0};
   for (const row of form.cases) {
-    check(exact(row,['case','device','reference','checkedAt']) &&
+    check(exact(row,extended ? ['case',...levels.keys] : ['case','device','reference','checkedAt']) &&
       Number.isInteger(row.case) && row.case>=1 && row.case<=run.report.total && !seen.has(row.case),
       'ตรวจเลขกรณีซ้ำหรือข้อมูลเกินแบบบันทึก');
     seen.add(row.case);
-    const {device,reference,checkedAt}=row;
+    const result=run.report.results[row.case-1];
+    if(extended) {
+      check(levels.keys.every(k=>levels.valid(row[k])),'ตรวจสถานะ รหัสหลักฐาน และเวลาในแต่ละขั้น');
+      result.observations=Object.fromEntries(levels.keys.filter(k=>k!=='device').map(k=>[k,row[k]]));
+    }
+    const {device,reference,checkedAt}=extended ? {...row.device,device:row.device.status} : row;
     check(typeof device==='string' && Object.hasOwn(counts,device),'ใช้ pending, verified หรือ failed เท่านั้น');
     if(device==='pending') {
       check(reference==='' && checkedAt==='','กรณีที่รอตรวจให้เว้นรหัสและเวลาว่าง');
@@ -113,7 +117,6 @@ function apply(run,file) {
       check(validTime(checkedAt),'ระบุเวลาตรวจจริงแบบ ISO พร้อมเขตเวลา และต้องไม่อยู่ในอนาคต');
     }
     counts[device]++;
-    const result=run.report.results[row.case-1];
     result.verification=device==='pending' ? {device} : {device,reference,checkedAt};
     result.acceptance='pending';
   }
@@ -122,15 +125,20 @@ function apply(run,file) {
 
 async function main([command,dir,form,out,...extra]) {
   check(dir && form && !extra.length &&
-    ((command==='template' && out===undefined) || (command==='record' && out)),usage);
+    ((['template','levels'].includes(command) && out===undefined) || (command==='record' && out)),usage);
   const run=readRun(dir);
   const {report,reportSha256}=run;
+  if (command==='levels') {
+    save(form,encode(levels.template(report,reportSha256)));
+    return {status:'levels',total:report.total,reportSha256};
+  }
   if (command==='template') {
     const cases=report.results.map((_,i)=>({case:i+1,device:'pending',reference:'',checkedAt:''}));
     save(form,encode({schema,reportSha256,cases}));
     return {status:'template',total:cases.length,reportSha256};
   }
   const devices=apply(run,form);
+  report.levels=levels.summary(report);
   const loadImage=name=>{
     const bytes=readFile(path.join(run.root,name));
     check(bytes.subarray(0,png.length).equals(png),'ไฟล์ภาพไม่ใช่ PNG');
@@ -147,7 +155,9 @@ async function main([command,dir,form,out,...extra]) {
     save(path.join(out,'report.csv'),csv);
     save(path.join(out,'report.html'),html);
     await render.pdf(browser,report,path.join(out,'report.pdf'));
-    save(path.join(out,'report.json'),encode(report));
+    const json=encode(report);
+    save(path.join(out,'review.html'),require('./review.cjs')(report,json));
+    save(path.join(out,'report.json'),json);
   } finally {await browser.close();}
   return {status:'recorded',reportSha256,total:report.total,simulatedPassed:report.passed,devices,acceptance:'pending'};
 }

@@ -138,6 +138,7 @@ header .previewBar{margin-left:auto;width:460px;max-width:62%;gap:6px}
 #replay:enabled{background:var(--mint);color:var(--green);border-color:var(--green)}
 #presetStatus{white-space:pre-line}
 @media(max-width:800px){
+  header .previewBar{display:none}
   header,aside{position:static}header>div{justify-content:space-between}
   main{grid-template-columns:minmax(0,1fr);max-width:580px;gap:22px}main,header>div{padding-inline:17px}
   aside{height:auto;min-height:0;margin-top:0;gap:12px}
@@ -159,6 +160,17 @@ header .previewBar{margin-left:auto;width:460px;max-width:62%;gap:6px}
 #flowStatus[data-tone=ok]{color:var(--green)}
 #flowStatus[data-tone=error]{color:#9e321e}
 #flowReports{border-top:1px solid var(--line);margin-top:10px;padding-top:5px}
+#flowLevels{display:grid;grid-template-columns:repeat(auto-fit,minmax(97px,1fr));margin:10px 0;gap:8px}
+#flowLevels div{border-left:3px solid #cbd6de;padding-left:9px}
+#flowLevels dt{font-size:14px;font-weight:650}
+#flowLevels dd{font-size:13px;color:var(--muted);margin:0}
+#flowLevels div:first-child{border-color:var(--green)}
+#flowLevels[data-fail] div:first-child{border-color:#9e321e}
+#guardPanel{border-block:1px solid var(--line);padding:12px 0}
+#guardPanel summary{margin:0}
+#guardPanel .check{margin:10px 0}
+#guardFields:not([hidden]){display:grid;gap:10px;margin-top:8px}
+#guardFields input{font-size:14px}
 #flowFolder{user-select:all;font:13px/1.5 Menlo,monospace;color:var(--ink)}
 #flowReports button{flex:1}
 @media(max-width:435px){.flowFilters{grid-template-columns:1fr}#flowCount{width:100%}}
@@ -174,7 +186,7 @@ header .previewBar{margin-left:auto;width:460px;max-width:62%;gap:6px}
   <button type="button" id="liveMode" style="color:var(--green)">เปิดจากลิงก์จริง ↗</button>
   <p id="liveStatus" role="status" style="margin:6px 0 22px">มีแค่ @ID หรือลิงก์ LIFF ก็เปิดในเบราว์เซอร์ปกติได้ ไม่ต้องเลือกโฟลเดอร์</p>
   <details id="flows">
-    <summary>ลอง 3 ชุดทดสอบพร้อมรายงาน
+    <summary>ลอง 5 ชุดทดสอบพร้อมรายงาน
       <small>เลือกตัวอย่างและกดรันได้เลย ไม่ต้องเตรียมไฟล์เว็บ</small>
     </summary>
     <div id="flowBody">
@@ -185,6 +197,8 @@ header .previewBar{margin-left:auto;width:460px;max-width:62%;gap:6px}
             <option value="branches">สิทธิ์ข้ามสาขาและล็อกอิน</option>
             <option value="consent">ความยินยอมและผู้แทน</option>
             <option value="notifications">การแจ้งเตือนซ้ำ</option>
+            <option value="tracking">การเปิดรายงานข้ามบทบาท</option>
+            <option value="dialogue">ผูกบัญชี ตอบการ์ดและตรวจการส่ง</option>
           </select></label>
           <label>โปรไฟล์มือถือ<select id="flowPlatform">
             <option value="ios">iOS</option><option value="android">Android</option><option value="both">iOS และ Android</option>
@@ -199,6 +213,13 @@ header .previewBar{margin-left:auto;width:460px;max-width:62%;gap:6px}
       </fieldset>
       <p id="flowStatus" role="status"></p>
       <div id="flowReports" hidden>
+        <dl id="flowLevels" aria-label="ผลแยกตามแหล่งหลักฐาน">
+          <div><dt>จำลอง</dt><dd id="flowScore"></dd></div>
+          <div><dt>API QA</dt><dd>รอยืนยัน</dd></div>
+          <div><dt>LINE จริง</dt><dd>รอยืนยัน</dd></div>
+          <div><dt>มือถือ</dt><dd>รอยืนยัน</dd></div>
+        </dl>
+        <p>เปิดรายงาน HTML เพื่อดูหน้าสรุปและผลแต่ละขั้น</p>
         <p>ผลรอบนี้อยู่ในโฟลเดอร์ OA Lab</p>
         <p id="flowFolder"></p>
         <div class="row">
@@ -285,7 +306,26 @@ header .previewBar{margin-left:auto;width:460px;max-width:62%;gap:6px}
       <label class="check"><input id="loggedIn" type="checkbox" checked>เริ่มด้วยสถานะเข้าสู่ระบบแล้ว</label>
       <p>ใช้โปรไฟล์จำลอง ไม่ต้องกรอกโทเคนจริง เปลี่ยนบัญชีหรือสถานะแล้วกดเปิดอีกครั้ง</p>
       <label>ข้อความที่คาดว่าจะเห็น (ถ้ามี)<input id="expectedText" placeholder="เว้นว่างเพื่อดูหน้าเว็บอย่างเดียว"></label>
+      <p>เปิดเว็บจะตรวจข้อความเฉพาะหน้าเริ่มต้น เล่นซ้ำจะตรวจเมื่อจบขั้นตอน</p>
     </section>
+    <details id="guardPanel">
+      <summary>ตรวจฟอร์มหลังแตะ <small>· ทันทีและหลัง 1 วินาที</small></summary>
+      <fieldset id="guardSetup">
+        <label class="check"><input type="checkbox" id="guardEnabled">ตรวจว่าตัวเลือกและค่าเดิมยังอยู่</label>
+        <fieldset id="guardFields" hidden>
+          <p>ระบุ CSS ที่ชี้ได้จุดเดียวต่อช่อง ใช้ข้อมูลสมมติเท่านั้น</p>
+          <label>กรอบฟอร์ม<input id="guardForm" placeholder="#signer" maxlength="160"></label>
+          <div class="flowFilters">
+            <label>ตัวเลือกที่จะเปลี่ยนไปใช้<input id="guardChoice" placeholder='input[value="joint"]' maxlength="160"></label>
+            <label>ช่องที่ต้องคงค่าเดิม<input id="guardField" placeholder="#invitation" maxlength="160"></label>
+          </div>
+          <label>คำแนะนำที่ต้องพบในฟอร์ม (ถ้ามี)<input id="guardHint" placeholder="เช่น เตรียมคำสั่งศาล" maxlength="180"></label>
+          <label class="check"><input type="checkbox" id="guardMasked">ช่องปิดบังลิงก์ทดสอบ ใช้เฉพาะ OA-LAB-DEMO ห้ามกรอกรหัสผ่านจริงหรือ OTP</label>
+          <p>เปิดเว็บใหม่ กรอกค่าจำลองในแท็บมือถือ แล้วแตะตัวเลือก ระบบปิดบังช่องนี้ในภาพและข้ามค่านี้เมื่อบันทึกขั้นตอน</p>
+          <p>เล่นซ้ำจะกรอก OA-LAB-DEMO แล้วแตะและจำลองกลับสู่หน้าเว็บให้เอง บันทึกเฉพาะขั้นตอนที่พาไปถึงฟอร์ม</p>
+        </fieldset>
+      </fieldset>
+    </details>
     <section id="recorder">
       <h2>บันทึกและเล่นซ้ำ</h2>
       <p>เปิดรอบใหม่แล้วลองพิมพ์ข้อความหรือกดปุ่มในแท็บมือถือ ใช้ข้อมูลสมมติเท่านั้น ข้ามช่องรหัสผ่านและไฟล์ ข้อความที่บันทึกจะอยู่ใน JSON</p>
@@ -372,7 +412,7 @@ header .previewBar{margin-left:auto;width:460px;max-width:62%;gap:6px}
 'use strict'
 const el = id => document.getElementById(id)
 // Built-in examples run in their own offline browser. No web folder or customer input is used.
-const roleNames={employee:'พนักงาน',owner:'เจ้าของข้อมูล',guardian:'ผู้ปกครอง',custodian:'ผู้พิทักษ์',reviewer:'ผู้ตรวจ'}
+const roleNames={recipient:'ผู้รับรายงาน',manager:'ผู้จัดการ',employee:'พนักงาน',owner:'เจ้าของข้อมูล',guardian:'ผู้ปกครอง',custodian:'ผู้พิทักษ์',reviewer:'ผู้ตรวจ'}
 let flowCases = [], flowLoading = false
 function flowStatus(text,tone='') {
   el('flowStatus').textContent=text
@@ -426,6 +466,8 @@ el('flowRun').onclick=async event=>{
     const result=await window.oaRunFlow(input)
     if (result.error) {flowStatus(result.error,'error');return}
     flowStatus('จำลองครบ '+result.total+' กรณี · ผ่าน '+result.passed+' · ไม่ผ่าน '+result.failed,result.failed?'error':'ok')
+    el('flowLevels').toggleAttribute('data-fail',result.failed>0)
+    el('flowScore').textContent='ผ่าน '+result.passed+'/'+result.total
     el('flowFolder').textContent=result.folder
     el('flowReports').hidden=false
   } catch {
@@ -777,13 +819,23 @@ function setMissing(items) {
   }
   el('addMissing').hidden = !missing.length
 }
-let checking = false
+let checking = false, lastGuard
+function guardChanged() {
+  if(lastGuard===undefined || JSON.stringify(guardValues() || null)===lastGuard) return false
+  message('เปลี่ยนเกณฑ์ตรวจแล้ว','เปิดเว็บหรือเล่นซ้ำเพื่อใช้เกณฑ์ใหม่ ภาพที่เห็นเป็นของรอบก่อน')
+  return true
+}
+el('guardSetup').addEventListener('input',guardChanged)
 window.oaStatus = result => {
+  if(guardChanged()) return
   setMissing(result.missing)
   const ok = result.ok && !missing.length
   const title = missing.length ? 'ยังขาดคำตอบ API' : !ok ? 'ตรวจสอบผลการเปิดเว็บ' :
     checking ? 'พบข้อความที่คาดไว้' : 'เปิดเว็บแล้ว'
-  message(title, result.message || (checking ? '' : 'ยังไม่ได้ตรวจข้อความ'), ok ? 'ok' : 'error')
+  const stages={waiting:'รอแตะตัวเลือก',checking:'กำลังตรวจฟอร์ม',passed:'ตรวจฟอร์มผ่าน',failed:'ตรวจฟอร์มไม่ผ่าน'}
+  const pending=result.started && ['checking','waiting'].includes(result.guardState)
+  const stageTitle=(result.guardState==='failed'||result.started) ? stages[result.guardState] : ''
+  message(stageTitle || title, result.message || (checking ? '' : 'ยังไม่ได้ตรวจข้อความ'), ok ? 'ok' : pending ? '' : 'error')
   if (typeof result.screenshot === 'string' && result.screenshot.startsWith('data:image/png;base64,')) {
     shownModel=result.display
     el('screenshot').src = result.screenshot
@@ -794,13 +846,20 @@ window.oaStatus = result => {
   }
 }
 let steps = [], recording = false, skipped = 0
+const guardKeys=['form','choice','field','hint']
+const guardInput=key=>el('guard'+key[0].toUpperCase()+key.slice(1))
+const guardValues=()=>el('guardEnabled').checked ? {...Object.fromEntries(guardKeys.map(k=>[k,guardInput(k).value.trim()])),...(el('guardMasked').checked?{maskedDemo:true}:{})} : undefined
+el('guardEnabled').onchange=()=>renderSteps()
 function renderSteps() {
+  el('guardSetup').disabled=recording
+  el('guardFields').hidden=!el('guardEnabled').checked
   el('displayControls').disabled=recording
   el('record').hidden = recording
   el('stop').hidden = !recording
   el('record').disabled = steps.length > 0
   el('record').title = steps.length ? 'ล้างขั้นตอนก่อนเริ่มบันทึกรอบใหม่' : ''
-  el('replay').disabled = el('undo').disabled = el('clearSteps').disabled = recording || !steps.length
+  el('replay').disabled = recording || (!steps.length && !el('guardEnabled').checked)
+  el('undo').disabled = el('clearSteps').disabled = recording || !steps.length
   el('loadProject').disabled = el('export').disabled = el('import').disabled = recording
   el('recordStatus').textContent = (recording ? 'กำลังบันทึก · ' : '') + steps.length + ' / 100 ขั้นตอน' +
     (skipped ? ' · ข้าม ' + skipped + ' รายการที่ไม่รองรับ' : '')
@@ -834,13 +893,13 @@ function settings() {
   return {
     uri:el('uri').value.trim(), endpointPath:el('endpointPath').value.trim() || '/',
     displayName:el('displayName').value.trim(), loggedIn:el('loggedIn').checked,
-    ...displayValues(),
+    ...displayValues(), guard:guardValues(),
     fixtures:getFixtures(), expectedText:el('expectedText').value.trim(), steps
   }
 }
 el('export').onclick = async () => {
   try {
-    if (steps.length && !el('expectedText').value.trim()) throw Error('กรอกข้อความที่คาดไว้ก่อนบันทึกขั้นตอน')
+    if (steps.length && !guardValues() && !el('expectedText').value.trim()) throw Error('กรอกข้อความที่คาดไว้ก่อนบันทึกขั้นตอน')
     const file = await window.oaSave(settings())
     el('presetStatus').textContent = 'บันทึกในโฟลเดอร์ OA Lab แล้ว · ' + file + '\nnpm run replay -- ./web ' + file
   } catch (error) { message('บันทึกไม่ได้',error.message,'error') }
@@ -853,7 +912,12 @@ async function applySettings(s) {
     viewportMode:s.viewportMode,liffInset:s.liffInset,customViewport:s.customViewport})
   const chosen=devices.find(d=>d.name===display.name)
   if(!chosen) throw Error('รุ่นมือถือไม่รองรับ')
+  const guard=s.guard===undefined ? null : await window.oaCheckGuard(s.guard)
   steps = await window.oaCheckSteps(s.steps === undefined ? [] : s.steps)
+  el('guardEnabled').checked=el('guardPanel').open=Boolean(guard)
+  el('guardMasked').checked=guard?.maskedDemo===true
+  for(const key of guardKeys)guardInput(key).value=guard?.[key] || ''
+  guardChanged()
   skipped = 0
   renderSteps()
   fields.forEach(k => el(k).value = s[k])
@@ -936,7 +1000,8 @@ async function launch(mode) {
     if (!/^\/(?!\/)[^?#\\]*$/.test(values.endpointPath)) throw Error('กรอกเส้นทางเริ่มด้วย / และไม่ใส่ชื่อโดเมน')
     if (!values.displayName) throw Error('กรุณาระบุชื่อบัญชีจำลอง')
     if (recording) throw Error('หยุดบันทึกก่อนเปิดรอบใหม่')
-    if (mode === 'replay' && !values.expectedText) throw Error('กรอกข้อความที่คาดไว้ก่อนเล่นซ้ำ')
+    if (mode === 'replay' && !values.guard && !values.expectedText) throw Error('กรอกข้อความที่คาดไว้ก่อนเล่นซ้ำ')
+    lastGuard=JSON.stringify(values.guard || null)
     checking = mode !== 'record' && Boolean(values.expectedText)
     el('run').disabled = el('settings').disabled = el('addMissing').disabled = true
     clearPreview()

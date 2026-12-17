@@ -7,7 +7,8 @@ const {launchTarget, identity, profiles, displayFields, resolveDisplay, fixtures
 
 const {validateSteps} = require('./record.cjs');
 const {createHash} = require('node:crypto');
-const fields = ['steps', 'uri', 'endpointPath', 'displayName', 'loggedIn', 'platform', ...displayFields, 'fixtures', 'expectedText'];
+const {validateGuard}=require('./guard.cjs');
+const fields = ['guard','steps', 'uri', 'endpointPath', 'displayName', 'loggedIn', 'platform', ...displayFields, 'fixtures', 'expectedText'];
 
 function readPreset(file, number, dir) {
   const info = fs.statSync(file);
@@ -17,7 +18,8 @@ function readPreset(file, number, dir) {
   catch (e) { if (e instanceof SyntaxError) throw Error('รูปแบบ JSON ไม่ถูกต้อง'); throw e; }
   assert(saved && typeof saved === 'object' && !Array.isArray(saved) &&
     Object.keys(saved).every(k => fields.includes(k)), 'ใช้เฉพาะช่องตั้งค่าจากหน้า OA Lab');
-  assert(typeof saved.expectedText === 'string' && saved.expectedText.trim(),
+  const guard=saved.guard===undefined ? undefined : validateGuard(saved.guard);
+  assert(typeof saved.expectedText === 'string' && (saved.expectedText.trim() || guard),
     'กรอกข้อความที่คาดว่าจะเห็น (expectedText) ก่อนบันทึกการตั้งค่า');
   assert(typeof saved.displayName === 'string' && saved.displayName.trim(), 'ระบุชื่อบัญชีจำลอง');
   assert(typeof saved.uri === 'string' && typeof saved.endpointPath === 'string', 'ตรวจลิงก์ LIFF และเส้นทางเริ่มต้น');
@@ -48,7 +50,8 @@ function readPreset(file, number, dir) {
     id:'preset-' + createHash('sha256').update(key).digest('hex').slice(0,16), dir, liffId, identityId:liffId, endpointPath,
     menu:{type:'uri', label:path.basename(file), uri},
     users:[user], platforms:[platform], ...display, loggedIn, fixtures:saved.fixtures,
-    recorded:Boolean(recorded.length), steps:[...recorded,{action:'expectContainsText', value}]
+    recorded:Boolean(recorded.length), ...(guard ? {guard} : {}),
+    steps:[...recorded,...(guard?[{action:'expectRetained'}]:[]),...(value?[{action:'expectContainsText',value}]:[])]
   };
 }
 

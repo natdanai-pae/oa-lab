@@ -41,7 +41,8 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
   const saveImage = async (key, suffix, destination=result) => {
     const image = 'case-' + String(number).padStart(3,'0') + '-' + platform + suffix + '.png';
     const capture=()=>page.screenshot({path:path.join(output,image), fullPage:true, animations:'disabled', scale:'css',
-      mask:[page.locator('input[type="password"],[autocomplete="one-time-code"],[data-oa-private],[data-oa-lab-private]')]});
+      mask:[page.locator('input[type="password"],[autocomplete="one-time-code"],[data-oa-private],[data-oa-lab-private]'),
+        ...(project.guard ? [page.locator(require('../connect/guard.cjs').validateGuard(project.guard).field)] : [])]});
     // WebKit may commit a login redirect while taking a screenshot. Repeat the
     // observation once after navigation, never repeat the action or assertion.
     try { await capture(); }
@@ -52,7 +53,7 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
     }
     destination[key] = image;
   };
-  let flow;
+  let flow,tracking;
   const probe=sdkProbe();
   try {
     const root = fs.realpathSync(path.resolve(sourceDir, project.dir));
@@ -62,6 +63,10 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
     const {target} = launchTarget(menu.uri,project.endpointPath,liffId);
     flow=scenario(page,project,user,platform,result);
     const {lookup}=flow;
+    if(project.tracking) {
+      tracking=await require('./tracking.cjs').tracking({browser,page,project,flow,platform,options,failed,output,number,result,
+        file:name=>{const disk=localFile(root,name);return disk ? {path:disk} : null;}});
+    }
     await context.routeWebSocket('**/*', ws => {
       failed('ปิดกั้น WebSocket'); void ws.close().catch(()=>{});
     });
@@ -76,7 +81,7 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
           }
         }
         await intercept(route, {
-          lookup, blocked:failed,
+          lookup:(...args)=>tracking?.lookup(...args) ?? lookup(...args), blocked:failed,
           file:name=>{
             const disk=localFile(root,name);
             if(!disk) return null;
@@ -131,8 +136,10 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
       result.steps.push(activeStep);
       result.current = action + ' ' + (selector || '');
       const element = selector ? page.locator(selector) : null;
-      if (await flow.handle(step,activeStep)) {
+      if (await tracking?.handle(step,activeStep) || await flow.handle(step,activeStep)) {
         // Stateful operations record their evidence in the current step.
+      } else if(action==='expectRetained') {
+        await require('../connect/guard.cjs').checkRetention(page,project.guard);
       } else if (project.recorded && ['click','fill'].includes(action)) {
         await require('../connect/record.cjs').playStep(page,step,expand);
       } else if (action === 'click') await element.tap();
@@ -186,6 +193,7 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
   } catch (e) { failed(e.message); }
   finally {
     await saveImage('screenshot','').catch(e=>failed(e.message));
+    await tracking?.close();
     await context.close();
     // Include events produced while capturing the final screenshot.
     if (!result.errors.length) {
@@ -199,7 +207,8 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
   }
   result.liffStartup=probe.status(result.events.some(e=>e.type==='init' && e.value===liffId),
     result.events.some(e=>e.type==='wrongId'));
-  if (result.liffStartup.state!=='ready' && flow) {
+  if(result.failureKind==='configuration') result.liffStartup={state:'not-tested',hint:'ตรวจการตั้งค่าก่อนทดสอบ'};
+  if (result.liffStartup.state!=='ready' && flow && !result.failureKind) {
     result.failureKind='liff-startup';
     failed(result.liffStartup.hint);
   }
@@ -259,7 +268,10 @@ async function runSuite({projects,users,platforms=['ios']}, sourceDir, output, {
       console.log(item.passed?'PASS':'FAIL','case',report.results.length,platform,item.failedStep ? 'step '+item.failedStep : '');
     }
     report.comparison = compare(previous,report.results);
-    fs.writeFileSync(path.join(output,'report.json'),JSON.stringify(report,null,2));
+    report.levels=require('./levels.cjs').summary(report);
+    const json=JSON.stringify(report,null,2);
+    fs.writeFileSync(path.join(output,'report.json'),json);
+    fs.writeFileSync(path.join(output,'review.html'),require('./review.cjs')(report,json));
     fs.writeFileSync(path.join(output,'report.csv'),render.csv(report));
     fs.writeFileSync(path.join(output,'report.html'),render(report));
     const printer=web ? await chromium.launch({channel:'chrome',args}) : browser;

@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {parseArgs}=require('node:util');
 const workspace=fs.realpathSync(process.cwd());
-const usage='Use --demo | --flow branches|consent|notifications|duplicate | --suite FILE | --web DIR --preset FILE | --links FILE, plus --out NEW_DIR';
+const usage='Use --demo | --flow branches|consent|notifications|tracking|dialogue|duplicate | --suite FILE | --web DIR --preset FILE | --links FILE, plus --out NEW_DIR';
 function check(condition,message) {
   if (!condition) throw Object.assign(Error(message),{public:true});
 }
@@ -20,7 +20,7 @@ function local(name,dir=false) {
 }
 function plan(o) {
   if(o.web) return require('./connect/replay.cjs').readSuite(local(o.web,true),o.preset.map(p=>local(p)));
-  if(o.flow) check(['branches','consent','notifications','duplicate'].includes(o.flow),'Unknown offline flow');
+  if(o.flow) check(['branches','consent','notifications','tracking','dialogue','duplicate'].includes(o.flow),'Unknown offline flow');
   const file=o.demo||o.flow ? path.join(__dirname,'runner',(o.flow||'sample')+'.json') : local(o.suite);
   const sourceDir=path.dirname(file);
   const manifest=JSON.parse(fs.readFileSync(file,'utf8'));
@@ -61,7 +61,10 @@ function verifyFile(folder,name,magic) {
 function reason(item) {
   if(item.failureKind==='liff-startup') return 'เริ่ม LIFF ไม่สำเร็จ · '+item.liffStartup.hint;
   const action=item.steps[item.failedStep-1]?.action;
-  const messages={open:'ตรวจลิงก์ เมนู และ API จำลอง',fill:'ตรวจช่องกรอก',click:'ตรวจปุ่มที่เลือก',
+  const messages={expectRetained:'ฟอร์มหรือค่าหลังเปลี่ยนตัวเลือกไม่ตรง',
+    observeReports:'เปิดหน้าติดตามไม่สำเร็จ',expectReportChange:'สถานะรายงานหรือประวัติไม่ตรง',
+    quoteMessage:'อ้างข้อความไม่สำเร็จ',expectReply:'การ์ดหรือคำตอบไม่ตรง',expectDelivery:'ขั้นการส่งหรือจำนวนไม่ตรง',
+    open:'ตรวจลิงก์ เมนู และ API จำลอง',fill:'ตรวจช่องกรอก',click:'ตรวจปุ่มที่เลือก',
     expectURL:'เส้นทางไม่ตรง',expectText:'ข้อความไม่ตรงหรือไม่ปรากฏ',expectContainsText:'ไม่พบข้อความที่ระบุ',
     expectVisible:'ไม่พบองค์ประกอบ',expectClosed:'ไม่พบเหตุการณ์ปิดหน้า',expectSent:'ข้อความจำลองไม่ตรง',
     expectSentCount:'จำนวนส่งจำลองไม่ตรง',expectAPI:'ผล API ไม่ตรง',expectChecked:'ตัวเลือกไม่ตรง',expectNoRequest:'พบคำขอที่ห้ามเรียก',
@@ -105,7 +108,7 @@ async function main() {
     report=await require('./runner/run.cjs').runSuite(manifest,sourceDir,output,{baseline,engine:o.engine});
   }
   const {mode,total,passed,results,comparison}=report;
-  const files=o.links ? ['report.json'] : ['report.json','report.html','report.csv','report.pdf'];
+  const files=o.links ? ['report.json'] : ['report.json','report.html','report.csv','report.pdf','review.html'];
   for(const file of files) verifyFile(output,file,file==='report.pdf' ? Buffer.from('%PDF-') : null);
   const saved=JSON.parse(fs.readFileSync(path.join(output,'report.json'),'utf8'));
   check(total>0 && saved.total===total && saved.passed===passed && saved.results.length===total &&
@@ -121,7 +124,7 @@ async function main() {
   };
   for(const [i,row] of results.entries()) {
     if(!o.links) {
-      const names=new Set([row.screenshot,...row.steps.map(s=>s.screenshot)]);
+      const names=new Set([row.screenshot,...row.steps.map(s=>s.screenshot),...row.steps.map(s=>s.observerScreenshot).filter(Boolean)]);
       for(const name of names) verifyFile(output,name,Buffer.from('89504e470d0a1a0a','hex'));
       screenshots+=names.size;
       cases.push({case:i+1,platform:row.platform,passed:row.passed,role:code('role',row.role),
@@ -142,7 +145,7 @@ async function main() {
   const {changes,...summary}=comparison||{};
   const ok=!failed && !comparison?.missing;
   process.stdout.write(JSON.stringify({status:ok?'passed':'failed',mode,total,passed,failed,
-    comparison:comparison ? summary : null,failures,...(o.links?{}:{cases}),screenshots,folder:o.out,files})+'\n');
+    comparison:comparison ? summary : null,failures,...(o.links?{}:{cases,levels:report.levels}),screenshots,folder:o.out,files})+'\n');
   if(!ok) process.exitCode=1;
 }
 main().catch(e=>{

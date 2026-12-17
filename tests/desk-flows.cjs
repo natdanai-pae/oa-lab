@@ -57,6 +57,22 @@ async function test(){
     assert.deepEqual(launches,['html','pdf'].map(kind=>pathToFileURL(path.join(dir,folder,'report.'+kind)).href));
     await assert.rejects(desk.evaluate(()=>window.oaViewReport('../../private')));
     await assert.rejects(desk.evaluate(()=>window.oaFlowCases('../runner/sample')));
+    const runExample=async (count)=>{
+      await desk.click('#flowRun');
+      await desk.waitForSelector('#flowReports:visible',{timeout:60000});
+      assert.equal(await text('#flowScore'),'ผ่าน '+count+'/'+count);
+      const run=path.join(dir,await text('#flowFolder'));
+      assert(fs.existsSync(path.join(run,'review.html')));
+      assert(fs.existsSync(path.join(run,'report.pdf')));
+    };
+    await choose('tracking',1);
+    await runExample(1);
+    await desk.selectOption('#flowRole','recipient');
+    assert.equal(await text('#flowCount'),'1 กรณี');
+    await choose('dialogue',4);
+    await runExample(4);
+    await desk.selectOption('#flowBranch','B');
+    assert.equal(await text('#flowCount'),'1 กรณี');
     await choose('notifications',2);
     assert(!await desk.isVisible('#flowReports'));
     const valid={suite:'notifications',role:'employee',branch:'A',platform:'ios'};
@@ -64,7 +80,7 @@ async function test(){
       const result=await desk.evaluate(row=>window.oaRunFlow(row),{...valid,...blocked});
       assert(result.error && !result.folder);
     }
-    assert.equal(fs.readdirSync(dir).length,1);
+    assert.equal(fs.readdirSync(dir).length,3);
     assert.deepEqual(errors,[]);
     await app.browser.close();
 
@@ -90,7 +106,7 @@ async function test(){
     assert(aborted && !stopped.folder);
     assert.match(stopped.error,/หมดเวลา/);
     assert.match((await app.desk.evaluate(input=>window.oaRunFlow(input),valid)).error,/หมดเวลา/);
-    console.log('PASS · QA desk selection, role/branch filters, both devices, real Android report, explicit HTML/PDF only, denial, failure and timeout');
+    console.log('PASS · QA desk selection, role/branch filters, mobile profiles, offline Android consent, tracking and dialogue reports, explicit HTML/PDF only, denial, failure and timeout');
   } finally {
     await app?.browser.close();
     fs.rmSync(temp,{recursive:true,force:true});

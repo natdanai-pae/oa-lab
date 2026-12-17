@@ -1,6 +1,6 @@
 {
   "name": "oa-lab",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "Local mobile-browser testing for LINE Official Account menus and mock LIFF web apps",
   "engines": {
@@ -15,12 +15,13 @@
     "test:bot": "node tools/sync-skill.cjs --check && node tests/openbot.cjs && node tests/openbot-run.cjs",
     "device": "node runner/device.cjs",
     "test:display": "node tests/mobile.cjs && node tests/preview-modes.cjs && node tests/display-modes.cjs",
-    "test:flows": "node tests/session.cjs && node tests/consent.cjs && node tests/evidence.cjs && node tests/flows.cjs && node tests/desk-flows.cjs && npm run test:display && node tests/device.cjs && node tests/handoff.cjs",
+    "test:flows": "node tests/session.cjs && node tests/consent.cjs && node tests/evidence.cjs && node tests/flows.cjs && node tests/desk-flows.cjs && npm run test:display && node tests/device.cjs && node tests/handoff.cjs && npm run test:release",
     "test:links": "node tests/links.cjs",
     "test": "node runner/run.cjs runner/sample.json",
     "test:webkit": "node tests/engines.cjs && node tests/touch.cjs",
     "touch": "node runner/touch.cjs",
-    "handoff": "node runner/handoff.cjs"
+    "handoff": "node runner/handoff.cjs",
+    "test:release": "node tests/levels.cjs && node tests/dialogue.cjs && node tests/tracking.cjs && node tests/guard.cjs"
   },
   "dependencies": {
     "playwright": "1.66.0"

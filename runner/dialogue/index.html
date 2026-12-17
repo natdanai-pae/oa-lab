@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>กล่องข้อความสาขา • OA Lab</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f7f6;color:#142f37;font:16px/1.6 system-ui;margin:0}
+header{padding:20px;background:#103a41;color:white}h1{font-size:22px;margin:4px 0}small{color:#a1e5c9}
+main{max-width:560px;margin:0 auto;padding:18px}button{font:inherit;font-weight:600;min-height:46px;border:1px solid #076950;color:#075941;background:white;border-radius:10px;padding:8px 14px;margin:4px 0}
+button:disabled{opacity:.5}button.primary{background:#076950;color:white}
+#cards button{display:block;width:100%;text-align:left}nav{display:flex;gap:8px;flex-wrap:wrap}h2{font-size:18px;margin:0 0 12px}p{margin:12px 0}
+article,li{background:white;padding:12px 16px;margin:10px 0;border-left:4px solid #288f7a;border-radius:0 10px 10px 0}
+#question{margin-left:15%;background:#d3f6df;padding:12px 16px;border-radius:16px 16px 2px 16px}
+ol{list-style-position:inside;padding:0;min-height:1px}#answer,#history,#result{font-weight:600}
+[hidden],:is(#question,#answer,#history):empty{display:none}
+</style>
+<header><small>OA Lab · ห้องแชตจำลอง</small><h1>กล่องข้อความสาขา</h1><div id="viewer"></div></header>
+<main>
+<section id="access" hidden>
+<h2 id="status">ยังไม่ผูกบัญชี</h2>
+<button class="primary" id="link">ผูกบัญชีจำลอง</button>
+<nav id="menu" aria-label="Rich Menu จำลอง"></nav>
+<p id="result" role="status"></p>
+</section>
+<section id="chat" hidden>
+<h2>ตอบกลับการ์ดแจ้งเตือน</h2><p>เลือกการ์ดที่ต้องการถามยอด</p>
+<div id="cards"></div>
+<p id="question"></p>
+<article id="answer" role="status"></article>
+</section>
+<section id="delivery" hidden>
+<h2>ตรวจการส่งทีละขั้น</h2>
+<div id="controls">
+<button class="primary" id="send">ส่งข้อความ</button>
+<button id="accept">จำลองรับคำขอ</button>
+<button id="show">นำเข้าแชต</button>
+<button id="read">เปิดอ่าน</button>
+</div>
+<p id="note" role="status"></p>
+<ol id="ledger" aria-label="ลำดับเหตุการณ์"></ol>
+<article id="history"></article>
+</section>
+<p>ใช้ข้อมูลสมมติเท่านั้น ไม่มีการส่งผ่าน LINE จริง</p>
+</main>
+<script>
+'use strict';
+const get=id=>document.getElementById(id);
+const show=(id,text)=>get(id).textContent=text;
+async function access(profile){
+  const key='paired.'+profile.userId;
+  const render=()=>{
+    const scope=sessionStorage.getItem(key);
+    get('link').hidden=Boolean(scope);
+    if(!scope) return;
+    const role=scope==='manager'?'ผู้จัดการ':'พนักงาน';
+    show('status','ผูกบัญชีแล้ว · '+role);
+    const actions=[['own','ยอดสาขา '+profile.branch,profile.branch],['other','ลองเปิดต่างสาขา',profile.branch==='A'?'B':'A']];
+    if(scope==='manager') actions.push(['approve','ตรวจอนุมัติ']);
+    for(const [id,title,branch] of actions){
+      const b=document.createElement('button');
+      b.id=id;b.textContent=title;
+      b.onclick=async()=>{
+        if(!branch) return show('result','รอตรวจอนุมัติ');
+        show('result','กำลังตรวจสิทธิ์');
+        const response=await fetch('/api/sales?branch='+branch);
+        if(!response.ok) return show('result','ไม่มีสิทธิ์เปิดสาขานี้');
+        const data=await response.json();
+        show('result','สาขา '+data.branch+' · '+data.count+' รายการ');
+      };
+      get('menu').append(b);
+    }
+  };
+  get('link').onclick=async()=>{
+    const response=await fetch('/api/pair',{method:'POST'});
+    if(!response.ok) return show('status','ผูกบัญชีไม่สำเร็จ');
+    const {role}=await response.json();
+    sessionStorage.setItem(key,role);
+    render();
+  };
+  render();
+}
+async function chat(profile){
+  const cards=await (await fetch('/api/cards')).json();
+  for(const card of cards){
+    const item=document.createElement('button');
+    item.textContent=card.id+' · '+card.title;
+    item.onclick=()=>window.dispatchEvent(new CustomEvent('oa-lab:message',{cancelable:true,detail:{
+      source:{type:'user',userId:profile.userId},
+      message:{id:'manual',quotedMessageId:card.id,type:'text',text:'เหลือกี่ชิ้น'}
+    }}));
+    get('cards').append(item);
+  }
+  window.addEventListener('oa-lab:message',event=>{
+    const {message,source}=event.detail;
+    if(source.userId!==profile.userId) return;
+    event.preventDefault();
+    const card=cards.find(item=>item.id===message.quotedMessageId);
+    show('question','↩ '+message.quotedMessageId+' · '+message.text);
+    const answer=get('answer');
+    answer.dataset.replyTo=message.id;
+    answer.dataset.quotedMessageId=card?.id ?? message.quotedMessageId;
+    answer.textContent=card?card.title+' · '+card.total+' ชิ้น':'ไม่พบการ์ดในสาขาของคุณ';
+  });
+}
+function delivery(profile){
+  const key='ledger.'+profile.userId;
+  const messageId='notice-1';
+  const copy='นับสต็อกสาขา '+profile.branch;
+  const stages={pressed:'กดส่ง',accepted:'รับคำขอแล้ว',visible:'ปรากฏในประวัติแชต',read:'เปิดอ่านแล้ว'};
+  const history=JSON.parse(sessionStorage.getItem(key)||'[]');
+  const refresh=()=>{
+    const last=history.at(-1);
+    get('ledger').dataset.userId=profile.userId;
+    get('ledger').replaceChildren(...history.map(stage=>{
+      const entry=document.createElement('li');
+      entry.dataset.messageId=messageId;
+      entry.dataset.stage=stage;
+      entry.textContent=stages[stage];
+      return entry;
+    }));
+    get('controls').hidden=profile.role!=='manager';
+    get('accept').disabled=last!=='pressed';
+    get('show').disabled=last!=='accepted';
+    get('read').disabled=last!=='visible';
+    show('history',history.includes('visible')?copy:'');
+  };
+  const append=stage=>{
+    history.push(stage);
+    sessionStorage.setItem(key,JSON.stringify(history));
+    show('note',stages[stage]);
+    refresh();
+  };
+  get('send').onclick=()=>history.length?show('note','ข้ามรายการซ้ำ'):append('pressed');
+  get('accept').onclick=async()=>{
+    get('accept').disabled=true;
+    const response=await fetch('/api/send',{method:'POST',body:JSON.stringify({messageId})});
+    if(!response.ok) return show('note','คำขอถูกปฏิเสธ');
+    await liff.sendMessages([{type:'text',text:copy}]);
+    append('accepted');
+  };
+  get('show').onclick=()=>append('visible');
+  get('read').onclick=()=>append('read');
+  refresh();
+}
+async function startDemo(){
+  await liff.init({liffId:'0000000000-dialogue'});
+  const profile=await liff.getProfile();
+  show('viewer',profile.displayName+' · สาขา '+profile.branch);
+  const view=location.pathname.slice(1);
+  await ({access,chat,delivery})[view](profile);
+  get(view).hidden=false;
+}
+startDemo();
+</script>
+</html>

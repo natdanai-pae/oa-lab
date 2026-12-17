@@ -1,8 +1,8 @@
-# ทดสอบหลายบัญชีด้วย OA Lab 0.6.0
+# ทดสอบหลายบัญชีด้วย OA Lab 0.7.0
 
 ## เริ่มในเครื่อง
 
-ใช้ Node.js 22 ขึ้นไป Google Chrome และฟอนต์ไทยสำหรับรายงาน แตก ZIP โครงการแล้วรัน `npm ci` ครั้งแรก ตามด้วย `npm start` เปิด **ลอง 3 ชุดทดสอบพร้อมรายงาน** เลือกบทบาท สาขา และโปรไฟล์ กด **รันชุดทดสอบ** แล้วเปิด HTML ดูภาพและขั้นตอน หรือ PDF ดูผลย่อ
+ใช้ Node.js 22 ขึ้นไป Google Chrome และฟอนต์ไทยสำหรับรายงาน แตก ZIP โครงการแล้วรัน `npm ci` ครั้งแรก ตามด้วย `npm start` เปิด **ลอง 5 ชุดทดสอบพร้อมรายงาน** เลือกบทบาท สาขา และโปรไฟล์ กด **รันชุดทดสอบ** แล้วเปิด HTML ดูภาพและขั้นตอน หรือ PDF ดูผลย่อ
 
 ![เลือกผู้พิทักษ์สาขา A และสองโปรไฟล์](flows.png)
 
@@ -11,6 +11,8 @@
 ```sh
 npm run bot -- --flow branches --platform both --out oa-run-branches
 npm run bot -- --flow consent --role custodian --branch A --out oa-run-custodian
+npm run bot -- --flow tracking --out oa-run-tracking
+npm run bot -- --flow dialogue --out oa-run-dialogue
 npm run bot -- --flow notifications --out oa-run-notices
 npm run bot -- --flow duplicate --out oa-run-negative
 ```
@@ -20,6 +22,8 @@ npm run bot -- --flow duplicate --out oa-run-negative
 | [branches](../runner/branches.json) | 22/22 เมื่อเลือก both | พนักงาน A และ B กับลิงก์ A และ B ทั้งก่อนและหลังเข้าใช้ เพิ่มยกเลิก หมดอายุ และสลับบัญชีระหว่างดูรูป |
 | [consent](../runner/consent.json) | 1/1 ตามคำสั่ง หรือ 7/7 เมื่อเอาตัวกรองออก | ถอนหนึ่งในสี่กิจกรรมแล้วเปิดซ้ำ ตรวจผู้แทน ผู้ตรวจ เอกสารและการยืนยันตามลำดับ |
 | [notifications](../runner/notifications.json) | 2/2 | ส่งครั้งแรก ลองซ้ำ โหลดซ้ำ เริ่มรายการใหม่ และบัญชีที่ไม่ควรส่ง |
+| [tracking](tracking.md) | 1/1 | เทียบเวลาเปิดทีละฉบับระหว่างผู้รับกับเจ้าหน้าที่ |
+| [dialogue](dialogue.md) | 4/4 | ผูกบัญชี เปลี่ยนเมนูและสาขา ตอบการ์ดอ้างอิง และตรวจการส่งซ้ำ |
 | [duplicate](../runner/duplicate.json) | **0/1 และรหัสออก 1** | จงใจส่งซ้ำ ขั้น 4 ควรระบุว่าคาด 1 พบ 2 |
 
 ชุดหลักใช้โปรไฟล์ iOS ใน Chrome เมื่อไม่ได้เลือกโปรไฟล์อื่น เลือก `--platform both` เพื่อเพิ่ม Android หรือดู [การรันด้วย WebKit](diagnostics.md) ใช้ `--role` และ `--branch` กับ `--flow` หรือ `--suite` เพื่อเลือกผู้เริ่มงาน ผู้ร่วมทดสอบในรายการเดียวกันยังอยู่ครบ ตัวอย่างใช้ employee, owner, guardian, custodian และ reviewer
@@ -73,6 +77,8 @@ npm run bot -- --suite local/suite.json --baseline oa-run-before/report.json --o
 ตัวนับผูก eventId กับช่วง checkpoint และ recipient กับบัญชีจำลองที่เรียก sendMessages ในห้องทดสอบ ตรวจซ้ำก่อนจบเคส เหตุการณ์ที่ช้าข้ามช่วงจะตกในช่วงที่สังเกตเห็น ให้รอข้อความหรือสถานะจบงานของเว็บก่อนเปลี่ยนช่วง การนับนี้ไม่ยืนยันผู้รับหรือการนำส่งจากระบบ LINE
 
 ## บันทึกผลตรวจบนมือถือแยกจากผลจำลอง
+
+ใช้ [แบบฟอร์มในรายงาน](evidence.md) เพื่อบันทึกทั้ง API, LINE และมือถือได้ในรอบเดียว หากต้องการบันทึกเฉพาะมือถือผ่าน JSON แบบเดิม ใช้คำสั่งด้านล่าง
 
 ```sh
 npm run device -- template oa-run-before observations.json

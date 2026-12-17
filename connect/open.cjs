@@ -9,6 +9,7 @@ const {promisify} = require('node:util');
 const assert = require('node:assert/strict');
 const {chromium, devices} = require('playwright');
 const {iosModels,androidModels,displayFields,resolveDisplay,sdkProbe,APP,args,profiles,assets,identity,launchTarget,installMock,fixtures,intercept} = require('../runner/offline.cjs');
+const {validateGuard,watchGuard,checkRetention}=require('./guard.cjs');
 const {record,validateSteps,playStep}=require('./record.cjs');
 const DESK = 'https://desk.invalid/';
 const mime = {
@@ -50,7 +51,8 @@ function connectDisplay(values) {
 function presetJSON(values) {
   validateSteps(values.steps);
   connectDisplay(values);
-  const allowed=[...displayFields,'steps','uri','endpointPath','displayName','loggedIn','platform','fixtures','expectedText'];
+  if(values.guard!==undefined)validateGuard(values.guard);
+  const allowed=[...displayFields,'guard','steps','uri','endpointPath','displayName','loggedIn','platform','fixtures','expectedText'];
   const json=JSON.stringify(Object.fromEntries(allowed.map(k=>[k,values[k]])),null,2);
   assert(Buffer.byteLength(json)<=5*1024*1024,'การตั้งค่าต้องไม่เกิน 5 MB');
   return json;
@@ -129,7 +131,7 @@ function projectStore(dir) {
   return {list,load,save};
 }
 // The browser can select a suite and filters, never a manifest or output path.
-const builtins=['branches','consent','notifications'];
+const builtins=['branches','consent','notifications','tracking','dialogue'];
 function builtInSuite(name) {
   assert(builtins.includes(name),'เลือกชุดทดสอบที่รองรับ');
   const dir=path.dirname(require.resolve('../runner/run.cjs'));
@@ -181,10 +183,11 @@ async function openDesk({headless=false, openLinkPage=openInBrowser,savePreset,p
       return asset;
     };
     const lookup=fixtures(input.fixtures,expand);
+    const guard=input.guard===undefined ? null : validateGuard(input.guard);
     const recording=input.mode==='record', replay=input.mode==='replay';
     const steps=replay ? validateSteps(input.steps) : [];
     const expected=recording ? '' : expand(expectedText.trim());
-    if (replay) assert(steps.length && expected,'ต้องมีขั้นตอนและข้อความที่คาดไว้ก่อนเล่นซ้ำ');
+    if (replay) assert(guard || (steps.length && expected),'ต้องมีขั้นตอนและข้อความที่คาดไว้ก่อนเล่นซ้ำ');
     stopRecording=undefined;
     if (active) await active.close().catch(()=>{});
     const ctx=await browser.newContext({...device,...offline,reducedMotion:'reduce'});
@@ -193,31 +196,40 @@ async function openDesk({headless=false, openLinkPage=openInBrowser,savePreset,p
     page.setDefaultTimeout(5500);
     const gaps=new Map(), errors=new Set();
     let wrongId=false, ready=false, matched=false, complete=false, screenshot, timer;
+    const mask=[page.locator('input[type="password"],[autocomplete="one-time-code"],[data-oa-private],[data-oa-lab-private]')];
+    if(guard)mask.push(page.locator(guard.field));
+    const watch=guard ? await watchGuard(page,guard,update) : null;
     const summary=()=>{
       const missing=[...gaps.values()];
-      const ok=ready && !missing.length && !errors.size && (!expected || matched);
+      const stage=watch?.();
+      const started=ready && !missing.length && !errors.size && (!expected || matched);
+      const ok=started && (!stage || stage.code==='passed');
       const lines=[];
       if (missing.length) lines.push('ยังขาดคำตอบ API '+missing.length+' รายการ เติมข้อมูลจำลองแล้วลองใหม่');
       if (!ready && !wrongId) lines.push(probe.status(false).hint);
       if (expected && !matched) lines.push('ยังไม่พบข้อความที่คาดบนหน้าเว็บ');
       if (errors.size) lines.push(...[...errors].slice(0,3));
-      if (ok) lines.push(expected?'พบข้อความที่คาดและเริ่ม LIFF จำลองสำเร็จ':'เปิด LIFF จำลองแล้ว ยังไม่ได้กำหนดข้อความเพื่อตรวจผล');
-      return {ok,missing,model,display,message:lines.join('\n'),screenshot,recording:Boolean(stopRecording && active===ctx)};
+      if (started)lines.push(expected?(replay?'พบข้อความท้ายรอบ':'พบข้อความเฉพาะหน้าเริ่มต้น'):'เริ่ม LIFF จำลองแล้ว');
+      if(stage)lines.push(stage.message);
+      else if(started&&!replay)lines[0]+=' · ยังไม่ได้ตรวจหลังแตะ';
+      return {ok,started,guardState:stage?.code,missing,model,display,message:lines.join('\n'),screenshot,recording:Boolean(stopRecording && active===ctx)};
     };
     // Continue reporting unknown requests after the operator interacts with the mobile tab.
     function update() {
-      if (!complete || active!==ctx || page.isClosed()) return;
+      if (!complete || active!==ctx) return;
+      if(guard && desk.url()===DESK)void desk.evaluate(result=>window.oaStatus?.(result),summary()).catch(()=>{});
+      if(page.isClosed())return;
       clearTimeout(timer);
       timer=setTimeout(async()=>{
         if (active!==ctx || page.isClosed()) return;
         try {
-          screenshot='data:image/png;base64,'+(await page.screenshot({scale:'device',mask:[page.locator('input[type="password"],[autocomplete="one-time-code"],[data-oa-private],[data-oa-lab-private]')],timeout:1800})).toString('base64');
+          screenshot='data:image/png;base64,'+(await page.screenshot({scale:'device',mask,timeout:1800})).toString('base64');
           if (active===ctx && desk.url()===DESK) await desk.evaluate(result=>window.oaStatus?.(result),summary());
         } catch { /* the operator may have closed a tab */ }
       },240);
     }
     const blocked=reason=>{errors.add(String(reason).slice(0,260));update();};
-    page.on('pageerror',e=>blocked(e.message));
+    page.on('pageerror',e=>blocked(guard?'เว็บเกิดข้อผิดพลาดระหว่างตรวจฟอร์ม':e.message));
     page.on('close',()=>clearTimeout(timer));
     ctx.on('page',p=>{blocked('ปิดกั้นหน้าต่างใหม่');void p.close().catch(()=>{});});
     await ctx.routeWebSocket('**/*',ws=>{blocked('ปิดกั้น WebSocket');void ws.close().catch(()=>{});});
@@ -235,7 +247,7 @@ async function openDesk({headless=false, openLinkPage=openInBrowser,savePreset,p
     await page.addInitScript(installMock,{app:APP,liffId,profile,platform,loggedIn});
     if (recording) stopRecording=await record(page,()=>active===ctx,async snapshot=>{
       if (desk.url()===DESK) await desk.evaluate(data=>window.oaRecorded(data),snapshot).catch(()=>{});
-    });
+    },guard);
     try {
       await page.goto(target,{waitUntil:'domcontentloaded',timeout:12000});
       if (replay) {
@@ -247,6 +259,7 @@ async function openDesk({headless=false, openLinkPage=openInBrowser,savePreset,p
             try { await playStep(page,step,expand); }
             catch { throw Error('เล่นซ้ำไม่ได้ในขั้นตอนที่ '+(i+1)+' · ตรวจปุ่มหรือช่องกรอกข้อมูล'); }
           }
+          if(guard)await checkRetention(page,guard,watch);
         } else throw Error('ยังเล่นซ้ำไม่ได้ กรุณาตรวจการเริ่ม LIFF และ API');
       }
       const until=Date.now()+5000;
@@ -257,9 +270,9 @@ async function openDesk({headless=false, openLinkPage=openInBrowser,savePreset,p
       } while (Date.now()<until && !page.isClosed());
       await page.waitForLoadState('networkidle',{timeout:1300}).catch(()=>{});
       if (expected) matched=await page.getByText(expected,{exact:false}).first().isVisible();
-      screenshot='data:image/png;base64,'+(await page.screenshot({scale:'device',mask:[page.locator('input[type="password"],[autocomplete="one-time-code"],[data-oa-private],[data-oa-lab-private]')]})).toString('base64');
+      screenshot='data:image/png;base64,'+(await page.screenshot({scale:'device',mask})).toString('base64');
     } catch(e) { blocked(e.message); }
-    if (replay || !summary().ok) await desk.bringToFront().catch(()=>{});
+    if (replay || !summary().started) await desk.bringToFront().catch(()=>{});
     complete=true;
     return summary();
   }
@@ -337,6 +350,10 @@ async function openDesk({headless=false, openLinkPage=openInBrowser,savePreset,p
     fromDesk(frame);
     const {device,...display}=connectDisplay(values);
     return display;
+  });
+  await desk.exposeBinding('oaCheckGuard',({frame},guard)=>{
+    fromDesk(frame);
+    return validateGuard(guard);
   });
   await desk.exposeBinding('oaCheckSteps',({frame},steps)=>{
     assert(frame===desk.mainFrame() && frame.url()===DESK,'เปิดจากหน้าตั้งค่าเท่านั้น');

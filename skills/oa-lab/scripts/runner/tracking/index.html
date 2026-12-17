@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ติดตามรายงาน · OA Lab</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 system-ui,sans-serif;color:#183845;background:#f7fafb}
+header{background:#0d4044;color:white;padding:18px 20px}
+h1{font-size:24px;line-height:1.35;margin:4px 0 0}
+main{padding:0 18px 22px;max-width:680px;margin:auto}
+article{border-bottom:1px solid #b9d0d5;padding:15px 0}
+strong{font-size:17px}
+small,time{display:block;font-size:14px;color:#385d6d}
+header small{color:#c6eddf}
+[data-oa-status]{display:block;color:#146f62;font-size:15px;font-variant-numeric:tabular-nums}
+button{padding:9px 16px;min-height:44px;margin:8px 8px 0 0;font:inherit;font-weight:600;background:#0c705e;color:white;border:1px solid #0c705e;border-radius:8px}
+button+button{background:white;color:#0c705e}
+button:disabled{color:#577478;background:#e3eded;border-color:#d2e1e1}
+h2{font-size:18px;margin-bottom:4px}
+ol{padding-left:24px;margin:0}
+li{padding:6px 0}
+li::marker{color:#0c705e}
+</style>
+<header><small>OA Lab · ข้อมูลจำลอง</small><h1>รายงานของฉัน</h1></header>
+<main><div id="rows"></div><section hidden><h2>ประวัติรายงาน</h2><ol></ol></section><p role="alert"></p></main>
+<script>
+const api='/__oa/reports';
+const title=r=>r.id.toUpperCase()+' · '+(r.item==='summary'?'สรุปผล':'คำแนะนำ');
+function clock(iso){
+  const bkk=new Date(Date.parse(iso)+7*3600000).toISOString();
+  return bkk.slice(0,10)+' '+bkk.slice(11,23)+' +07';
+}
+const detail=r=>[r.visit==='current'?'ครั้งล่าสุด':'ครั้งก่อน',r.channel==='line'?'LINE':'อีเมล','รอบ '+r.attempt].join(' · ');
+function node(tag,text){
+  const el=document.createElement(tag);
+  el.textContent=text;
+  return el;
+}
+let observing=false;
+async function update(suffix=''){
+  const response=await fetch(api+suffix,{method:suffix?'POST':'GET',cache:'no-store'});
+  if(!response.ok) throw Error('เรียกข้อมูลจำลองไม่สำเร็จ');
+  const {reports,timeline}=await response.json();
+  const rows=reports.map(r=>{
+    const row=document.createElement('article');
+    row.id=r.id;
+    row.dataset.oaReport=r.id;
+    row.dataset.attempt=r.attempt;
+    row.dataset.visit=r.visit;
+    row.dataset.item=r.item;
+    row.dataset.channel=r.channel;
+    const status=node('span',r.openedAt?clock(r.openedAt):'ยังไม่เปิด');
+    status.dataset.oaStatus='';
+    row.append(node('strong',title(r)),node('small',detail(r)),status);
+    if(!observing){
+      for(const operation of ['open','resend']){
+        const opening=operation==='open';
+        const button=node('button',opening?'เปิดรายงาน':'ขอส่งซ้ำ');
+        button.id=operation+'-'+r.id;
+        button.disabled=opening?Boolean(r.openedAt):!r.openedAt;
+        button.onclick=()=>update('/'+r.id+'/'+operation).catch(showError);
+        row.append(button);
+      }
+    }
+    return row;
+  });
+  document.querySelector('#rows').replaceChildren(...rows);
+  if(observing){
+    document.querySelector('ol').replaceChildren(...timeline.map(ev=>{
+      const r=reports.find(x=>x.id===ev.id);
+      const li=node('li',(ev.action==='open'?'เปิด':'ส่งซ้ำ')+' · '+title(r));
+      li.dataset.oaEvent=ev.id;
+      li.dataset.action=ev.action;
+      li.dataset.attempt=ev.attempt;
+      li.append(node('small',detail({...r,attempt:ev.attempt})),node('time',clock(ev.at)));
+      return li;
+    }));
+  }
+}
+function showError(error){
+  document.querySelector('[role=alert]').textContent=error.message;
+  throw error;
+}
+async function start(){
+  await liff.init({liffId:'0000000000-track'});
+  const {role}=await liff.getProfile();
+  observing=role==='staff';
+  if(observing!==(location.pathname==='/tracking') || (!observing && role!=='recipient'))
+    throw Error('บัญชีไม่ตรงกับหน้าที่เปิด');
+  if(observing){
+    document.querySelector('h1').textContent='ติดตามการเปิดรายงาน';
+    document.querySelector('section').hidden=false;
+  }
+  async function watch(){
+    await update();
+    if(observing) setTimeout(()=>watch().catch(showError),180);
+  }
+  await watch();
+}
+start().catch(showError);
+</script>
+</html>
