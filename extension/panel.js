@@ -26,7 +26,9 @@ function status(msg,state='ready'){
   pending=null;$('pending').hidden=true;
 }
 function logEvent(i,kind,state){
-  log.unshift({at:new Date().toISOString(),zone:i+1,kind,state});
+  const override=kind==='LIFF ทดสอบ';
+  const source=i<0?'profile':override?'test-binding':'menu';
+  log.unshift({at:new Date().toISOString(),zone:i+1,kind,state,source,override});
   log.length=Math.min(log.length,50);
   $('entries').replaceChildren(...log.map(x=>el('li',(x.zone?'ปุ่ม '+x.zone:'โปรไฟล์')+' · '+x.kind+' · '+
     ({open:'เปิดแท็บแล้ว',blocked:'ระงับ',simulated:'จำลอง',error:'เปิดไม่ได้'}[x.state]||x.state))));

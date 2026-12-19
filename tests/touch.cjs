@@ -24,6 +24,8 @@ async function test(){
   const html=fs.readFileSync(path.join(valid,'report.html'),'utf8');
   assert(html.includes('WebKit กดค้างด้วยเหตุการณ์ DOM จำลอง'));
   for(const r of good.results){
+    if(r.engine==='chrome')assert.deepEqual(r.connection,{urlMatched:true,contentReady:true,topLevel:true,
+      noOpener:true,offline:true,afterTouch:true,afterResume:true});
     assert.equal(r.synthetic,r.mode==='hold'&&r.engine==='webkit');
     if(r.mode==='hold') assert(r.durationMs>=650);
     assert.equal(r.clickObserved,!r.synthetic);

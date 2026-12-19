@@ -5,6 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {chromium,webkit,devices}=require('playwright');
 const {profiles}=require('./offline.cjs');
+const {readyOffline,assertOffline,chromeSession}=require('./chrome-offline.cjs');
 const URL_LOCAL='https://touch.invalid/';
 const actions=['radio','label','hold'];
 const engines={chrome:chromium,webkit};
@@ -88,12 +89,10 @@ async function gesture(engine,mode,page,target){
   const {x,y}=point;
   if(mode!=='hold') return page.touchscreen.tap(x,y);
   if(engine==='chrome'){
-    const session=await page.context().newCDPSession(page);
-    try{
-      await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
-      await page.waitForTimeout(720);
-      await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-    }finally{await session.detach();}
+    const session=await chromeSession(page);
+    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+    await page.waitForTimeout(720);
+    await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   }else{
     // WebKit has no Playwright touch-duration API. A DOM simulation tests the page handler only.
     const points=[{identifier:1,clientX:x,clientY:y,pageX:x,pageY:y}];
@@ -144,6 +143,7 @@ async function runCase(browser,engine,mode,folder,html,simulateLostForm){
       return page.evaluate(k=>window.oaTouch.snapshots.filter(s=>s.event==='read-complete')[k-1],n);
     };
     await page.goto(URL_LOCAL);
+    if(engine==='chrome') result.connection=await readyOffline(page,{url:URL_LOCAL,ready:['เปิดการลงทะเบียน']});
     stage='registration';
     await page.tap('#menu');
     check(await page.isVisible('#rights') && (await snapshot('registration')).consent);
@@ -160,6 +160,7 @@ async function runCase(browser,engine,mode,folder,html,simulateLostForm){
     const index=await page.evaluate(()=>window.oaTouch.timeline.length);
     stage='input';
     await gesture(engine,mode,page,target);
+    if(engine==='chrome')result.connection.afterTouch=await assertOffline(page);
     stage='immediate';
     // A DOM touchend has no native default activation. Never manufacture a click.
     if(synthetic) await page.evaluate(()=>window.oaTouch.capture('hold-ended'));
@@ -189,6 +190,7 @@ async function runCase(browser,engine,mode,folder,html,simulateLostForm){
     stage='resume';
     await page.evaluate(()=>document.dispatchEvent(new Event('resume')));
     check(matches(await waitForRead(2),expected));
+    if(engine==='chrome')result.connection.afterResume=await assertOffline(page);
     await shot('resume');
     stage='back';
     if(!synthetic) {

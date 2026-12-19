@@ -1,18 +1,18 @@
-# OA Lab 0.8.0
+# OA Lab 0.9.1
 
 เครื่องมือโอเพนซอร์สสำหรับลองเปิด LINE OA และ LIFF จากลิงก์จริง หรือจำลองการกด Rich Menu และตรวจเว็บ QA หลายบัญชีในเครื่อง
 
-**[กด Rich Menu แล้วใช้เว็บ LIFF จริงในกรอบ iPhone](docs/phone.md)** · ส่วนเสริม Live iPhone สำหรับซอร์สรุ่นพัฒนา จัดหน้าเว็บปลายทางด้วย CSS เลื่อนและกดปุ่มในเว็บได้โดยใช้โปรไฟล์ Chrome เดิม
+**[กด Rich Menu แล้วใช้เว็บ LIFF จริงในกรอบ iPhone](docs/phone.md)** · ส่วนเสริม Live iPhone บน Chrome จัดหน้าเว็บปลายทางด้วย CSS เลื่อนและกดปุ่มในเว็บได้โดยใช้โปรไฟล์ Chrome เดิม
 
-**[เปิด Rich Menu จาก Chrome](docs/chrome.md)** · ในซอร์สชุดนี้เปิดโฟลเดอร์ [extension](extension/) ด้วย Load unpacked หรือสร้าง HTML ไฟล์เดียว วาง LIFF ได้เลยโดยไม่ต้องมีซอร์สเว็บ [ทดสอบหลายเมนูออฟไลน์](docs/chrome-cli.md) · [นำเข้าจาก Messaging API](docs/read-oa-menus.md) ส่วนขยายเป็นงานพัฒนาถัดจาก ZIP รุ่น 0.8.0
+**[เปิด Rich Menu จาก Chrome](docs/chrome.md)** · ในซอร์สชุดนี้เปิดโฟลเดอร์ [extension](extension/) ด้วย Load unpacked หรือสร้าง HTML ไฟล์เดียว วาง LIFF ได้เลยโดยไม่ต้องมีซอร์สเว็บ [ทดสอบหลายเมนูออฟไลน์](docs/chrome-cli.md) · [นำเข้าจาก Messaging API](docs/read-oa-menus.md)
 
-**[ดาวน์โหลด ZIP](https://github.com/natdanai-pae/oa-lab/releases/download/v0.8.0/oa-lab-0.8.0.zip) · [วิธีใช้เว็บของคุณ](connect/README.md) · [ชุดต้นแบบ](starter/) · [MIT License](LICENSE)**
+**[ดาวน์โหลดชุด Chrome](https://github.com/natdanai-pae/oa-lab/releases/download/v0.9.1/OA-Lab-Chrome-0.9.1-starter.zip) · [ดาวน์โหลด ZIP ทั้งโครงการ](https://github.com/natdanai-pae/oa-lab/releases/download/v0.9.1/oa-lab-0.9.1.zip) · [วิธีใช้เว็บของคุณ](connect/README.md) · [ชุดต้นแบบ](starter/) · [MIT License](LICENSE)**
 
-**[ใช้กับ OpenBot](docs/openbot.md)** · [Skill บน GitHub](skills/oa-lab/) ให้ Agent กดตรวจลิงก์ เล่นซ้ำกับเว็บ QA เทียบผล และรายงานขั้นตอนที่ไม่ผ่าน · [ดู PDF ตัวอย่าง](https://github.com/natdanai-pae/oa-lab/releases/download/v0.8.0/OA-Lab-sample-report.pdf)
+**[ใช้กับ OpenBot](docs/openbot.md)** · [Skill บน GitHub](skills/oa-lab/) ให้ Agent กดตรวจลิงก์ เล่นซ้ำกับเว็บ QA เทียบผล และรายงานขั้นตอนที่ไม่ผ่าน · [ดู PDF ตัวอย่าง](https://github.com/natdanai-pae/oa-lab/releases/download/v0.9.1/OA-Lab-sample-report.pdf)
 
 [เริ่มต้น](#เริ่มจากงานที่ต้องการ) · [คู่มือ](GUIDE.md) · [ชุดทดสอบ](runner/README.md) · [OpenBot](docs/openbot.md)
 
-## ลองสี่จุดที่ปรับใน 0.8.0
+## ตัวอย่างสำหรับทดสอบการทำงานหลายขั้นตอน
 
 ใช้ Node.js 22 ขึ้นไปและ Chrome จากโฟลเดอร์ที่แตกไฟล์รัน `npm ci` ครั้งแรก แล้ว `npm start`
 

@@ -121,12 +121,14 @@ test('Offline CLI clicks extension buttons, checks the full URL and keeps report
   try{
     const pack=path.join(dir,'pack.json'),out=path.join(dir,'report');
     const row=make();
-    row.menu.size={width:1200,height:120};
+    row.menu.size={width:1500,height:150};
     for(const [i,action] of [
       {type:'postback',data:'do-not-export'},
       {type:'uri',uri:'https://example.org/erp'},
-      {type:'uri',uri:'javascript:doNotOpen()'}
+      {type:'uri',uri:'javascript:doNotOpen()'},
+      {type:'message',text:'not-a-live-LIFF'}
     ].entries())row.menu.areas.push({bounds:{x:(i+1)*300,y:0,width:300,height:90},action});
+    row.overrides={4:demo};
     fs.writeFileSync(pack,JSON.stringify({format:'oa-lab-menus/1',menus:[row]}));
     const result=require('node:child_process').spawnSync(process.execPath,[
       path.resolve(__dirname,'../tools/test-chrome.cjs'),'--pack',pack,'--out',out
@@ -135,8 +137,14 @@ test('Offline CLI clicks extension buttons, checks the full URL and keeps report
     const bytes=fs.readFileSync(path.join(out,'report.json'),'utf8');
     assert.doesNotMatch(bytes+result.stdout,/Example|Guest|do-not-export|register|https:|@demo/);
     const report=JSON.parse(bytes);
-    assert.equal(report.passed,4);
-    assert.deepEqual(report.counts,{liff:1,web:1,simulated:1,blocked:1});
+    assert.equal(report.passed,5);
+    assert.deepEqual(report.counts,{liff:2,web:1,simulated:1,blocked:1});
+    assert.deepEqual(report.liffSources,{menu:1,testBinding:1});
+    const cases=report.menus[0].cases;
+    assert.equal(cases[0].source,'menu');
+    assert.equal(cases[4].source,'test-binding');
+    for(const i of [0,2,4])assert.deepEqual(cases[i].checks,{urlMatched:true,contentReady:true,
+      topLevel:true,noOpener:true,offline:true,stillOffline:true});
     assert.equal(report.liveLiffTested,false);
   }finally{fs.rmSync(dir,{recursive:true,force:true})}
 });

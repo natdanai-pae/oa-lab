@@ -1,6 +1,6 @@
 {
   "name": "oa-lab",
-  "version": "0.8.0",
+  "version": "0.9.1",
   "private": true,
   "description": "Local mobile-browser testing for LINE Official Account menus and mock LIFF web apps",
   "engines": {

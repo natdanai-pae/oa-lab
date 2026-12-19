@@ -1,0 +1,17 @@
+/* Documents without an app wrapper use the document element as the shell.
+   Set overflow explicitly on html so the body scrolls independently. */
+@media screen {
+  html:root {
+    position:absolute !important;
+    top:50% !important;
+    left:50% !important;
+    margin:-437px 0 0 -201px !important;
+    overflow:hidden !important;
+    background:#e7edf0 !important;
+  }
+  html:root::before, html:root::after {
+    background-color:white !important;
+  }
+  html:root::before {border-radius:54px 54px 0 0 !important}
+  html:root::after {border-radius:0 0 54px 54px !important}
+}

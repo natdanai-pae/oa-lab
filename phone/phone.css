@@ -1,8 +1,14 @@
 /* OA Lab. Applied to a top-level application after normal LIFF navigation.
    This file has no scripts, external resources or event handlers. */
 @media screen {
+  html:has(>body):not(:has(>body>#root))::before {
+    content:"OA Lab · ไม่พบ #root ใต้ body ลองใช้ --root body หรือระบุ ID ของเว็บ";
+    position:fixed; z-index:2147483647; right:12px; bottom:12px;
+    max-width:calc(100vw - 48px); padding:8px 12px; border-radius:8px;
+    color:white; background:#182b38; font:14px/1.5 system-ui;
+    pointer-events:none;
+  }
   html:has(>body>#root) {
-    --oa-fit: min(1, tan(atan2(100dvh - 32px, 902px)), tan(atan2(100vw - 28px, 430px)));
     display:grid !important;
     place-items:center !important;
     grid-template: minmax(0,1fr) / minmax(0,1fr) !important;
@@ -13,7 +19,9 @@
     overflow:clip !important;
     background:radial-gradient(ellipse at 40% 14%, #fafcfb 0%, #e7edf0 70%, #e0e6ea) !important;
   }
+  /* Frame shell */
   html>body:has(>#root) {
+    --oa-fit: min(1, tan(atan2(100dvh - 32px, 902px)), tan(atan2(100vw - 28px, 430px)));
     box-sizing:border-box !important;
     display:block !important;
     position:relative !important;

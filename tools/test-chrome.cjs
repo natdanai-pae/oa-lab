@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {parseArgs} = require('node:util');
 const {bundle} = require('../extension/menus.js');
+const {readyOffline, assertOffline} = require('../runner/chrome-offline.cjs');
 const extension = path.resolve(__dirname, '../extension');
 
 function input() {
@@ -73,7 +74,7 @@ async function intercept(context, session, report) {
       // The network request omits #fragments. Check the entire tab URL after commit.
       if (shot?.armed && shot.requests === 1 && resourceType === 'Document' &&
           request.method === 'GET' && request.url === shot.expected.url.href.split('#')[0]) {
-        const html = '<!doctype html><link rel="icon" href="data:,"><body data-check="' + shot.id + '"></body>';
+        const html = '<!doctype html><link rel="icon" href="data:,"><body data-check="' + shot.id + '">offline-check-' + shot.id + '</body>';
         await session.send('Fetch.fulfillRequest', {requestId, responseCode:200,
           responseHeaders:[{name:'Content-Type', value:'text/html'}, {name:'Cache-Control', value:'no-store'}],
           body:Buffer.from(html).toString('base64')});
@@ -117,6 +118,7 @@ async function click(button) {
 async function testButton(panel, item, index, expected, audit, id) {
   const row = {area:index+1, expected:expected.kind, override:Object.hasOwn(item.overrides, index),
     state:'missing', confirmed:false, matched:expected.url ? false : null, passed:false};
+  row.source = row.override ? 'test-binding' : 'menu';
   const shot = {id, expected, pages:[], requests:0, armed:false, fulfilled:false};
   audit.active = shot;
   let error = 'menu_selection';
@@ -146,7 +148,14 @@ async function testButton(panel, item, index, expected, audit, id) {
     if (expected.url) {
       error = 'wrong_destination';
       const tab = shot.pages[0] || await panel.context().waitForEvent('page', {timeout:4000});
-      await tab.waitForURL(value => value.href === expected.url.href, {waitUntil:'domcontentloaded', timeout:4000});
+      error = 'offline_readiness';
+      try {
+        row.checks = await readyOffline(tab, {url:expected.url.href, ready:['offline-check-' + id], timeout:4000});
+      } catch (failure) {
+        row.checks = failure.checks;
+        throw failure;
+      }
+      error = 'destination_mismatch';
       row.matched = await tab.locator('body[data-check="' + id + '"]').count() === 1 &&
         shot.fulfilled && tab.url() === expected.url.href;
       if (!row.matched) throw Error();
@@ -159,6 +168,10 @@ async function testButton(panel, item, index, expected, audit, id) {
     const openTabs = await panel.evaluate(async () => (await chrome.tabs.query({})).length);
     if (openTabs !== audit.baseline + Number(!!expected.url) ||
         shot.pages.length !== Number(!!expected.url) || shot.requests !== shot.pages.length) throw Error();
+    if (expected.url) {
+      error = 'online_after_check';
+      row.checks.stillOffline = await assertOffline(shot.pages[0]);
+    }
     row.passed = true;
   } catch {
     row.reason = error;
@@ -172,7 +185,8 @@ async function testButton(panel, item, index, expected, audit, id) {
 }
 
 function totals() {
-  return {total:0, passed:0, failed:0, counts:{liff:0, web:0, simulated:0, blocked:0}};
+  return {total:0, passed:0, failed:0, counts:{liff:0, web:0, simulated:0, blocked:0},
+    liffSources:{menu:0, testBinding:0}};
 }
 
 async function run() {
@@ -217,6 +231,7 @@ async function run() {
         for (const group of [report, menu]) {
           group.total++;
           group.counts[row.expected]++;
+          if (row.expected === 'liff') group.liffSources[row.override ? 'testBinding' : 'menu']++;
           group[row.passed ? 'passed' : 'failed']++;
         }
       }

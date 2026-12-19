@@ -3,7 +3,7 @@ name: oa-lab
 description: Runs offline LINE OA and LIFF tests for login, consent, form retention, report tracking, role menus, quoted replies and duplicate delivery. Compares reports and prepares launchers and QR codes from public links. ใช้เมื่อขอทดสอบ OA Lab หลายบัญชีหรือสาขา ตรวจฟอร์มหลังแตะ อ้างการ์ด ติดตามรายงาน เล่นซ้ำ หรือสรุปผลแยกตามหลักฐาน
 ---
 
-# OA Lab 0.8.0
+# OA Lab 0.9.1
 
 Use the directory containing this file as SKILL_ROOT. Run from the user's trusted QA workspace with permission to run local tools and create new output files. No LINE account, channel secret, MCP server or access token is required.
 
