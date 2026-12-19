@@ -11,6 +11,10 @@ function verify(condition,code,message){
 }
 
 function validate(config,project,recipient) {
+  const {observerTimeoutMs=3500,repeatOpenStatus=409}=config;
+  verify(Number.isSafeInteger(observerTimeoutMs) && observerTimeoutMs>=1 && observerTimeoutMs<=60000,
+    'config_observer_timeout','กำหนด tracking.observerTimeoutMs เป็นจำนวนเต็ม 1–60000 มิลลิวินาที');
+  verify([200,409].includes(repeatOpenStatus),'config_repeat_open','กำหนด tracking.repeatOpenStatus เป็น 200 หรือ 409');
   const staff=project.actors?.find(a=>a.id===config.observer);
   assert(staff && staff.id!==recipient.id && staff.role && recipient.role && staff.role!==recipient.role &&
     staff.branch && recipient.branch && staff.loggedIn!==false,'เลือกผู้สังเกตต่างบทบาทในสาขาเดียวกัน');
@@ -30,11 +34,11 @@ function validate(config,project,recipient) {
     groups.add(group);
     return {id,visit,item,channel,attempt:1,openedAt:null};
   });
-  return {staff,reports};
+  return {staff,reports,observerTimeoutMs,repeatOpenStatus};
 }
 
 // Compare the visible status and timeline against the ledger. Never copy arbitrary DOM text into results.
-async function checkScreen(observer,reports,timeline) {
+async function checkScreen(observer,reports,timeline,timing,receivedAt) {
   const compare=({reports,timeline,diagnose})=>{
     let wrongStatus=false;
     const visible=node=>node?.getClientRects().length && getComputedStyle(node).visibility==='visible';
@@ -63,26 +67,43 @@ async function checkScreen(observer,reports,timeline) {
     });
     return diagnose ? wrongStatus : matches;
   };
+  const message='สถานะรายฉบับหรือเวลาในประวัติบนหน้าที่เปิดค้างไม่ตรงกับเหตุการณ์';
+  const start=performance.now();
+  timing.observedAfterMs=null;
   try {
-    await observer.waitForFunction(compare,{reports,timeline},{timeout:3500,polling:80});
+    await observer.waitForFunction(compare,{reports,timeline},{timeout:timing.observerTimeoutMs,polling:80});
   } catch(error) {
     if(error.name!=='TimeoutError') throw error;
-    const message='สถานะรายฉบับหรือเวลาในประวัติบนหน้าที่เปิดค้างไม่ตรงกับเหตุการณ์';
+    timing.observerWaitMs=Math.round(performance.now()-start);
     const wrongStatus=await observer.evaluate(compare,{reports,timeline,diagnose:true});
     verify(!wrongStatus,'wrong_report_status',message);
-    throw Error(message);
+    throw Error(message+' ภายใน '+timing.observerTimeoutMs+' มิลลิวินาที');
+  }
+  const firstMatch=performance.now();
+  timing.observerWaitMs=Math.round(firstMatch-start);
+  timing.observedAfterMs=Math.round(firstMatch-(receivedAt??start));
+  if(receivedAt===undefined) return;
+  // A later poll must not be allowed to mask a regression at the one-second check.
+  await new Promise(resolve=>setTimeout(resolve,1000));
+  timing.checkedAfterMs=1000;
+  timing.recheckedAfterMs=Math.round(performance.now()-firstMatch);
+  if(!await observer.evaluate(compare,{reports,timeline})){
+    const wrongStatus=await observer.evaluate(compare,{reports,timeline,diagnose:true});
+    verify(!wrongStatus,'wrong_report_status',message);
+    throw Error(message+' เมื่อตรวจซ้ำ');
   }
 }
 
 async function tracking({browser,page,project,flow,platform,options,failed,file,output,number,result}) {
   const config=project.tracking;
   const recipient=flow.current.person;
-  let staff,reports;
-  try { ({staff,reports}=validate(config,project,recipient)); }
+  let staff,reports,observerTimeoutMs,repeatOpenStatus;
+  try { ({staff,reports,observerTimeoutMs,repeatOpenStatus}=validate(config,project,recipient)); }
   catch(e) { result.failureKind='configuration'; throw e; }
   const {profile,expand}=identity(project.identityId??project.id,staff,platform);
   const lookupStaff=fixtures(project.fixtures,expand,staff);
-  const timeline=[];
+  // Successful requests include reopens. Only changes appear in the public timeline.
+  const timeline=[],requests=[];
   let context,observer,observed=0,started=false,initiated=false;
   const reply=(status,data)=>({status,body:JSON.stringify(data)});
   function lookup(method,url,watcher=false) {
@@ -96,17 +117,26 @@ async function tracking({browser,page,project,flow,platform,options,failed,file,
     const row=reports.find(r=>r.id===match?.[1]);
     if(!row) return reply(404,{error:'unknown report'});
     const action=match[2];
-    if(action==='open' && row.openedAt) return reply(409,{error:'already open'});
+    const receivedAt=performance.now();
+    const success=(operation,at)=>{
+      const response=reply(200,{reports,timeline});
+      requests.push({id:row.id,action:operation,at,receivedAt,httpStatus:response.status});
+      return response;
+    };
+    if(action==='open' && row.openedAt){
+      if(repeatOpenStatus===409) return reply(409,{error:'already open'});
+      return success('reopen',row.openedAt);
+    }
     const at=new Date().toISOString();
     if(action==='resend'){
       row.attempt++;
       row.openedAt=null;
     } else row.openedAt=at;
     timeline.push({id:row.id,action,attempt:row.attempt,at});
-    return reply(200,{reports,timeline});
+    return success(action,at);
   }
 
-  async function start() {
+  async function start(record) {
     assert(!context,'เปิดหน้าติดตามได้ครั้งเดียวต่อกรณี');
     context=await browser.newContext({...options,locale:'th-TH',timezoneId:'Asia/Bangkok',
       serviceWorkers:'block',offline:true,acceptDownloads:false,reducedMotion:'reduce'});
@@ -140,7 +170,8 @@ async function tracking({browser,page,project,flow,platform,options,failed,file,
       if(frame===observer.mainFrame()) failed('หน้าติดตามต้องเปิดค้างโดยไม่โหลดใหม่');
     });
     await observer.waitForFunction(id=>window.liff?.id===id,project.liffId);
-    await checkScreen(observer,reports,timeline);
+    record.observerTiming={observerTimeoutMs};
+    await checkScreen(observer,reports,timeline,record.observerTiming);
     assert(initiated,'หน้าติดตามไม่ได้เริ่ม LIFF จำลอง');
     started=true;
   }
@@ -153,36 +184,40 @@ async function tracking({browser,page,project,flow,platform,options,failed,file,
     verify(started,'missing_observer','ต้องเปิดหน้าติดตามด้วย observeReports ก่อนเปลี่ยนสถานะ');
     const {value,operation}=step;
     const row=reports.find(r=>r.id===value);
-    assert(row && ['open','resend'].includes(operation),'ระบุชื่อรายงานและ open หรือ resend');
+    assert(row && ['open','resend','reopen'].includes(operation),'ระบุชื่อรายงานและ open, reopen หรือ resend');
     record.expected=value+' · '+operation;
     const verifyChange=()=>{
-      const event=timeline[observed];
-      const one=timeline.length===observed+1 && event?.id===value && event.action===operation;
-      record.actual=one?record.expected:'เปลี่ยน '+(timeline.length-observed)+' รายการหรือผิดฉบับ';
+      const event=requests[observed];
+      const one=requests.length===observed+1 && event?.id===value && event.action===operation;
+      record.actual=one?record.expected:'เปลี่ยน '+(requests.length-observed)+' รายการหรือผิดฉบับ';
       const message='ต้องเปลี่ยนเฉพาะรายงานที่กำหนดเพียงฉบับเดียว';
       assert(event,message);
-      verify(timeline.length===observed+1,'extra_report',message);
+      verify(requests.length===observed+1,'extra_report',message);
       verify(event.id===value,'wrong_report',message);
       assert(event.action===operation,message);
     };
     const deadline=Date.now()+3000;
-    while(timeline.length===observed && Date.now()<deadline) await new Promise(resolve=>setTimeout(resolve,40));
-    verifyChange();
-    await checkScreen(observer,reports,timeline);
-    await new Promise(resolve=>setTimeout(resolve,1000));
-    verifyChange();
-    await checkScreen(observer,reports,timeline);
+    while(requests.length===observed && Date.now()<deadline) await new Promise(resolve=>setTimeout(resolve,40));
     verifyChange();
     const {visit,item,channel,attempt}=row;
-    record.tracking={visit,item,channel,attempt,operation,at:timeline[observed].at,
-      unaffected:reports.length-1,checkedAfterMs:1000};
+    const {at,receivedAt,httpStatus}=requests[observed];
+    record.tracking={visit,item,channel,attempt,operation,at,observerTimeoutMs,
+      openedAt:row.openedAt,timelineCount:timeline.length,httpStatus};
+    try {
+      await checkScreen(observer,reports,timeline,record.tracking,receivedAt);
+    } catch(error) {
+      record.actual='หน้าติดตามไม่ตรงกับประวัติ';
+      throw error;
+    }
+    verifyChange();
+    record.tracking.unaffected=operation==='reopen'?reports.length:reports.length-1;
     observed++;
   }
   async function handle(step,record) {
     if(!['observeReports','expectReportChange'].includes(step.action)) return false;
     record.observer=staff.id;
     try {
-      if(step.action==='observeReports') await start();
+      if(step.action==='observeReports') await start(record);
       else await check(step,record);
       await verifyRoles();
       return true;
@@ -198,9 +233,9 @@ async function tracking({browser,page,project,flow,platform,options,failed,file,
   }
   async function close() {
     await context?.close().catch(()=>failed('ปิดหน้าติดตามไม่สำเร็จ'));
-    if(!result.errors.length && (!observed || observed!==timeline.length)){
+    if(!result.errors.length && (!observed || observed!==requests.length)){
       failed('ยังตรวจการเปลี่ยนรายงานไม่ครบหรือมีเหตุการณ์เกิน',
-        observed && timeline.length>observed ? 'tracking_extra' : undefined);
+        observed && requests.length>observed ? 'tracking_extra' : undefined);
     }
   }
   return {lookup,handle,close};

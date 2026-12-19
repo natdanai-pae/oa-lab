@@ -63,10 +63,19 @@ function isDenial(step) {
 function summaryStep(step,i,matched=false) {
   const actor=who(step.actor,step.role,step.branch);
   const info=step.richMenu;
+  const timing=step.tracking??step.observerTiming;
+  const observation=Number.isSafeInteger(timing?.observerWaitMs) ? [
+    step.tracking && step.value,
+    step.tracking?.operation==='reopen' && 'เปิดซ้ำ · คงเวลาเดิม',
+    timing.observedAfterMs===null ? 'ไม่พบสถานะที่คาด' :
+      'พบสถานะหลัง '+timing.observedAfterMs+' ms',
+    'รอตรวจ '+timing.observerWaitMs+' ms จาก '+timing.observerTimeoutMs+' ms',
+    timing.recheckedAfterMs!==undefined && 'ตรวจซ้ำหลัง '+timing.recheckedAfterMs+' ms'
+  ].filter(Boolean).join(' · ') : '';
   const detail=info?.selected?info.id+' → '+info.selected:
     info?.areas?info.id+' · '+info.areas.length+' ปุ่ม':info?.area?info.id+' · '+info.area:
     isDenial(step)?'ปฏิเสธตามคาด · HTTP '+step.expected:'';
-  return [i+1,stepTitle(step),detail,step.at && time(step.at)+' น.',actor,matched?'ตรวจพบตามคาด':step.passed?'ผ่าน':'ไม่ผ่าน'].filter(Boolean).join(' · ');
+  return [i+1,stepTitle(step),detail,observation,step.at && time(step.at)+' น.',actor,matched?'ตรวจพบตามคาด':step.passed?'ผ่าน':'ไม่ผ่าน'].filter(Boolean).join(' · ');
 }
 function failure(item) {
   const step=item.steps[item.failedStep-1];
