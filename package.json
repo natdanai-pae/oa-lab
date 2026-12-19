@@ -8,8 +8,9 @@
   },
   "scripts": {
     "chrome:build": "node tools/build-chrome.cjs",
+    "chrome:phone": "node tools/build-phone.cjs",
     "chrome:check": "node tools/test-chrome.cjs",
-    "test:chrome": "node --test tests/chrome.cjs tests/read-oa-menus.cjs",
+    "test:chrome": "node --test tests/chrome.cjs tests/read-oa-menus.cjs tests/phone.cjs",
     "start": "node connect/open.cjs",
     "connect": "node connect/open.cjs",
     "build:qa": "node connect/build-vite.cjs",

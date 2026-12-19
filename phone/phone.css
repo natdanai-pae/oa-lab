@@ -1,0 +1,106 @@
+/* OA Lab. Applied to a top-level application after normal LIFF navigation.
+   This file has no scripts, external resources or event handlers. */
+@media screen {
+  html:has(>body>#root) {
+    --oa-fit: min(1, tan(atan2(100dvh - 32px, 902px)), tan(atan2(100vw - 28px, 430px)));
+    display:grid !important;
+    place-items:center !important;
+    grid-template: minmax(0,1fr) / minmax(0,1fr) !important;
+    margin:0 !important;
+    padding:0 !important;
+    width:100% !important;
+    height:100dvh !important;
+    overflow:clip !important;
+    background:radial-gradient(ellipse at 40% 14%, #fafcfb 0%, #e7edf0 70%, #e0e6ea) !important;
+  }
+  html>body:has(>#root) {
+    box-sizing:border-box !important;
+    display:block !important;
+    position:relative !important;
+    margin:0 !important;
+    border:0 !important;
+    padding:106px 0 87px !important;
+    width:402px !important;
+    min-width:402px !important;
+    max-width:none !important;
+    height:874px !important;
+    min-height:0 !important;
+    max-height:none !important;
+    background:#fff !important;
+    border-radius:54px !important;
+    box-shadow:
+      0 0 0 1px #191b1e,0 0 0 9px #08090b,0 0 0 10px #202124,
+      0 0 0 11px #737577,0 0 0 12px #d2d0ce,0 0 0 13px #a9a9ab,0 0 0 14px #49494a,
+      0 22px 36px 8px #20323e28,0 12px 16px 6px #17253015 !important;
+    transform-origin:center center !important;
+    transform:scale(var(--oa-fit)) !important;
+    overflow:visible !important;
+    isolation:isolate !important;
+  }
+  html>body:has(>#root)::before,
+  html>body:has(>#root)::after {
+    position:absolute !important;
+    display:flex !important;
+    pointer-events:none !important;
+    user-select:none !important;
+    box-sizing:border-box !important;
+    text-align:center !important;
+    align-items:center !important;
+    justify-content:center !important;
+    margin:0 !important;
+    color:#16282c !important;
+    font:600 15px/20px -apple-system,BlinkMacSystemFont,Thonburi,sans-serif !important;
+    letter-spacing:0 !important;
+    left:0 !important;
+    width:402px !important;
+    speak:never;
+  }
+  html>body:has(>#root)::before {
+    content:"OA Lab  ·  LIFF";
+    top:0 !important;
+    height:106px !important;
+    padding:54px 0 0 !important;
+    border-bottom:1px solid #e5e7e9 !important;
+    background:
+      radial-gradient(circle at 242px 27px,#49516a 1px,transparent 2px),
+      radial-gradient(circle at 244px 29px,#202c47,#0b0e17 7px,transparent 8px),
+      radial-gradient(circle at 157px 29px,#050608 18px,transparent 19px),
+      radial-gradient(circle at 245px 29px,#050608 18px,transparent 19px),
+      linear-gradient(#050608 0 0) 157px 10.5px / 88px 37px no-repeat,
+      linear-gradient(#15161a 0 0) 152px -8px / 98px 3px no-repeat !important;
+  }
+  html>body:has(>#root)::after {
+    content:"iPhone  ·  402 × 681 CSS px";
+    bottom:0 !important;
+    height:87px !important;
+    padding:0 0 23px !important;
+    border-top:1px solid #e5e7e9 !important;
+    font-size:13px !important;
+    font-weight:500 !important;
+    color:#495962 !important;
+    background:
+      radial-gradient(circle at 134px 74px,#07080a 2px,transparent 3px),
+      radial-gradient(circle at 268px 74px,#07080a 2px,transparent 3px),
+      linear-gradient(#07080a 0 0) 134px 71.5px / 134px 5px no-repeat !important;
+  }
+  html>body>#root {
+    position:relative !important;
+    display:block !important;
+    box-sizing:border-box !important;
+    width:402px !important;
+    height:681px !important;
+    min-width:0 !important;
+    min-height:0 !important;
+    max-width:none !important;
+    max-height:none !important;
+    margin:0 !important;
+    border:0 !important;
+    padding:0 !important;
+    overflow:auto !important;
+    overscroll-behavior:contain;
+    scrollbar-width:none;
+    background:white;
+    transform:translateZ(0);
+  }
+  html>body>#root>.min-h-screen { min-height:100% !important }
+}

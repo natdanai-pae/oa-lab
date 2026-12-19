@@ -2,6 +2,8 @@
 
 เครื่องมือโอเพนซอร์สสำหรับลองเปิด LINE OA และ LIFF จากลิงก์จริง หรือจำลองการกด Rich Menu และตรวจเว็บ QA หลายบัญชีในเครื่อง
 
+**[กด Rich Menu แล้วใช้เว็บ LIFF จริงในกรอบ iPhone](docs/phone.md)** · ส่วนเสริม Live iPhone สำหรับซอร์สรุ่นพัฒนา จัดหน้าเว็บปลายทางด้วย CSS เลื่อนและกดปุ่มในเว็บได้โดยใช้โปรไฟล์ Chrome เดิม
+
 **[เปิด Rich Menu จาก Chrome](docs/chrome.md)** · ในซอร์สชุดนี้เปิดโฟลเดอร์ [extension](extension/) ด้วย Load unpacked หรือสร้าง HTML ไฟล์เดียว วาง LIFF ได้เลยโดยไม่ต้องมีซอร์สเว็บ [ทดสอบหลายเมนูออฟไลน์](docs/chrome-cli.md) · [นำเข้าจาก Messaging API](docs/read-oa-menus.md) ส่วนขยายเป็นงานพัฒนาถัดจาก ZIP รุ่น 0.8.0
 
 **[ดาวน์โหลด ZIP](https://github.com/natdanai-pae/oa-lab/releases/download/v0.8.0/oa-lab-0.8.0.zip) · [วิธีใช้เว็บของคุณ](connect/README.md) · [ชุดต้นแบบ](starter/) · [MIT License](LICENSE)**
