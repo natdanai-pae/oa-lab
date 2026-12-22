@@ -55,10 +55,15 @@ test('Portable page, shortcuts, image editor, menu pack, persistence, reset and 
   const c=await browser.newContext({offline:true,serviceWorkers:'block',viewport:{width:360,height:760}});
   const errors=[],requests=[];
   c.on('weberror',()=>errors.push('error'));
-  await c.route(/^https?:/,route=>{
-    requests.push(route.request().url());
-    return route.fulfill({contentType:'text/html',body:'<link rel="icon" href="data:,"><h1>Offline OK</h1>'});
+  // A native modified click may issue the first GET before the page route attaches.
+  const session=await browser.newBrowserCDPSession();
+  session.on('Fetch.requestPaused',async ({requestId,request})=>{
+    requests.push(request.url);
+    await session.send('Fetch.fulfillRequest',{requestId,responseCode:200,
+      responseHeaders:[{name:'Content-Type',value:'text/html'},{name:'Cache-Control',value:'no-store'}],
+      body:Buffer.from('<link rel="icon" href="data:,"><h1>Offline OK</h1>').toString('base64')});
   });
+  await session.send('Fetch.enable',{patterns:[{urlPattern:'http*',requestStage:'Request'}]});
   const page=await c.newPage();
   page.setDefaultTimeout(3500);
   const go=folder=>page.goto(pathToFileURL(path.join(folder,'OA-Lab-Chrome.html')).href);
@@ -73,10 +78,25 @@ test('Portable page, shortcuts, image editor, menu pack, persistence, reset and 
   }
   await go(seeded);await rendered();assert.equal(await $('#project').inputValue(),row.project);
   assert.equal(await page.evaluate(()=>globalThis.tampered),undefined);
+  assert(await $('#backgroundMode').isHidden());
+  assert(await $('#shortcutHint').isVisible());
+  for(const s of ['#map a.zone','#actions a']){
+    const anchor=$(s);
+    assert.equal(await anchor.getAttribute('href'),demo);
+    assert.equal(await anchor.getAttribute('rel'),'noopener noreferrer');
+    assert.equal(await anchor.getAttribute('target'),'_blank');
+  }
+  const [secondary]=await Promise.all([c.waitForEvent('page',{timeout:4000}),
+    $('#map a.zone').click({modifiers:['ControlOrMeta']})]);
+  await secondary.getByText('Offline OK').waitFor({timeout:4000});
+  assert.equal(secondary.url(),demo);
+  assert(await secondary.evaluate(()=>opener===null));
+  assert.equal(await $('#status').getAttribute('data-state'),'requested');
+  await secondary.close();
   await go(out);await rendered();
   await $('#start').click();await $('#title').fill('Shortcuts');await $('#oa').fill('@demo');
   await $('#uri').fill('https://example.org');await $('#save').click();
-  await $('#error').waitFor();assert.equal(requests.length,0);
+  await $('#error').waitFor();assert.equal(requests.length,1);
   await $('#uri').fill(demo);await $('#save').click();
   await launch();
   const image=await page.evaluate(()=>{
@@ -114,9 +134,9 @@ test('Portable page, shortcuts, image editor, menu pack, persistence, reset and 
     assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth),'horizontal overflow at '+width);
   }
   assert.deepEqual(errors,[]);
-  assert.deepEqual(requests,Array(4).fill(demo.split('#')[0]));
+  assert.deepEqual(requests,Array(5).fill(demo.split('#')[0]));
 });
-test('Offline CLI clicks extension buttons, checks the full URL and keeps reports anonymous',()=>{
+for(const background of [false,true])test('Offline extension checks tab focus and URL with background='+background,()=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'oa-lab-clicks-'));
   try{
     const pack=path.join(dir,'pack.json'),out=path.join(dir,'report');
@@ -131,7 +151,7 @@ test('Offline CLI clicks extension buttons, checks the full URL and keeps report
     row.overrides={4:demo};
     fs.writeFileSync(pack,JSON.stringify({format:'oa-lab-menus/1',menus:[row]}));
     const result=require('node:child_process').spawnSync(process.execPath,[
-      path.resolve(__dirname,'../tools/test-chrome.cjs'),'--pack',pack,'--out',out
+      path.resolve(__dirname,'../tools/test-chrome.cjs'),'--pack',pack,'--out',out,...(background?['--background']:[])
     ],{encoding:'utf8',timeout:60000});
     assert.equal(result.status,0,result.stdout);
     const bytes=fs.readFileSync(path.join(out,'report.json'),'utf8');
@@ -143,6 +163,12 @@ test('Offline CLI clicks extension buttons, checks the full URL and keeps report
     const cases=report.menus[0].cases;
     assert.equal(cases[0].source,'menu');
     assert.equal(cases[4].source,'test-binding');
+    assert.equal(report.background,background);
+    assert.equal(cases[2].confirmed,true);
+    for(const i of [0,2,4]){
+      assert.equal(cases[i].priorTabActive,background && i!==2);
+      assert.equal(cases[i].newTabActive,!background || i===2);
+    }
     for(const i of [0,2,4])assert.deepEqual(cases[i].checks,{urlMatched:true,contentReady:true,
       topLevel:true,noOpener:true,offline:true,stillOffline:true});
     assert.equal(report.liveLiffTested,false);

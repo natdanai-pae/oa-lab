@@ -63,7 +63,7 @@ function prepare(input,folder) {
   requireValue(input && typeof input==='object' && !Array.isArray(input) && Object.keys(input).length>0 &&
     Object.keys(input).every(key=>key==='oa'||key==='liff'),'Provide oa or liff only');
   let html=fs.readFileSync(path.join(__dirname,'../assets/OA-Links.html'),'utf8');
-  requireValue(createHash('sha256').update(html).digest('hex')==='44ec6e19e6b2d966772045d067bf3626ba066fae6600bceb06209b4a3d7ed50f','Launcher mismatch. Restore the OA Lab 0.5.0 bundle');
+  requireValue(createHash('sha256').update(html).digest('hex')==='92cfa3d63d9f3c42d31585fa1c4a6e5767a20f294187b42bdc9362d49e918430','Launcher mismatch. Restore the OA Lab 0.5.0 bundle');
   const files=new Map(), skippedQr=[];
   for (const [key,id] of [['oa','liveOa'],['liff','liveLiff']]) {
     if (!Object.hasOwn(input,key)) continue;

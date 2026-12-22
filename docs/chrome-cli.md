@@ -1,5 +1,7 @@
 # ให้ OpenBot กด Rich Menu หลายชุดใน Google Chrome แบบออฟไลน์
 
+[รุ่น 0.10.0 · ตรวจแท็บเบื้องหลังด้วย --background](background.md)
+
 คำสั่งนี้ใช้ได้จากโฟลเดอร์หลักของ OA Lab ที่มี `tools/test-chrome.cjs` และ `extension/` ครบ ให้ Agent ใช้ Node.js 20 ขึ้นไปและ Google Chrome ที่รองรับ `Extensions.loadUnpacked` ผ่าน DevTools ทดสอบแล้วกับ Node.js 22 และ Chrome 159 เตรียม Playwright ของโครงการด้วย `npm ci` ครั้งเดียวก่อนทำงานออฟไลน์
 
 ## เริ่มทดสอบ

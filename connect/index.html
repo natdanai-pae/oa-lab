@@ -15,7 +15,7 @@ html{scroll-padding-top:72px}
 header>div,main{max-width:1176px;margin:auto;padding:0 28px}
 header>div,.row,.brand,.picker,button{display:flex;align-items:center;gap:10px}
 header>div{min-height:62px;gap:18px}
-.brand{font-size:21px;font-weight:750;letter-spacing:-.6px}
+.brand{font-size:21px;font-weight:750;letter-spacing:-.6px;white-space:nowrap}
 .icon{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 main{display:grid;grid-template-columns:minmax(0,1fr) minmax(338px,min(45%,460px));gap:clamp(28px,4vw,58px);align-items:start;padding-block:28px}
 h1,h2,p{margin:0}
@@ -139,6 +139,7 @@ header .previewBar{margin-left:auto;width:460px;max-width:62%;gap:6px}
 #presetStatus{white-space:pre-line}
 @media(max-width:800px){
   header .previewBar{display:none}
+  header>div>small{text-align:right}
   header,aside{position:static}header>div{justify-content:space-between}
   main{grid-template-columns:minmax(0,1fr);max-width:580px;gap:22px}main,header>div{padding-inline:17px}
   aside{height:auto;min-height:0;margin-top:0;gap:12px}
@@ -154,6 +155,23 @@ header .previewBar{margin-left:auto;width:460px;max-width:62%;gap:6px}
 .flowFilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 #flowRun{background:var(--green);color:white;border:none;padding:11px;flex:1}
 #flowRun:enabled:hover{background:#065a41}
+#flowBackground{flex:1;color:var(--green);border-color:#a5cebf;padding:10px}
+#flowRun,#flowBackground{min-width:128px;min-height:44px}
+#backgroundSummary{font-weight:550;color:#116350}
+#backgroundJobs{margin-top:12px;border-top:1px solid #dce7e5;padding-top:14px;min-width:0}
+#backgroundJobs .row{justify-content:space-between;gap:8px}
+#jobPicker{font-size:14px;margin:6px 0 10px;text-overflow:ellipsis}
+#jobStatus{font-size:14px;font-weight:600;margin:0;color:var(--green)}
+#jobStatus[data-tone=error]{color:#9e321e}
+#jobCounts{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+#jobProgress{display:block;width:100%;height:7px;margin:8px 0 0;accent-color:var(--green);appearance:none}
+#jobProgress::-webkit-progress-bar{background:#e4edea;border-radius:8px;overflow:hidden}
+#jobProgress::-webkit-progress-value{background:var(--green);border-radius:8px}
+#jobCounts:not(:empty){display:block;margin-top:6px}
+#jobCancel{color:#992821}
+#jobReports{margin-top:12px}
+#jobReports button{flex:1}
+#jobError:empty{display:none}
 #flowCount{font-size:14px;color:var(--green);font-weight:650}
 #flowStatus{font-size:14px;margin:0}
 #flowStatus:not(:empty){margin-top:12px}
@@ -179,7 +197,7 @@ header .previewBar{margin-left:auto;width:460px;max-width:62%;gap:6px}
 <body>
 <header><div>
   <span class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="#087454" d="M2 12Q2 3 12 3H21Q30 3 30 13V16Q30 25 21 25H14L6 30V23Q2 21 2 16Z"/><path stroke="#fff" stroke-width="2.5" d="M9 11H23M9 17H18"/></svg>OA Lab</span>
-  <small>จำลองบนเครื่องนี้ · v0.9.1</small>
+  <small>จำลองบนเครื่องนี้ · v0.10.0 ทดลอง</small>
 </div></header>
 <main>
 <form id="desk" autocomplete="off" novalidate>
@@ -187,7 +205,8 @@ header .previewBar{margin-left:auto;width:460px;max-width:62%;gap:6px}
   <p id="liveStatus" role="status" style="margin:6px 0 22px">มีแค่ @ID หรือลิงก์ LIFF ก็เปิดในเบราว์เซอร์ปกติได้ ไม่ต้องเลือกโฟลเดอร์</p>
   <details id="flows">
     <summary>ลอง 5 ชุดทดสอบพร้อมรายงาน
-      <small>มีกรณีจงใจส่งซ้ำให้ลองตรวจด้วย ใช้ข้อมูลตัวอย่างได้ทันที</small>
+      <small>มีกรณีจงใจส่งซ้ำให้ลองตรวจด้วย รันเบื้องหลังได้</small>
+      <small id="backgroundSummary" hidden></small>
     </summary>
     <div id="flowBody">
       <p>ใช้ข้อมูลสมมติบน Chrome ในเครื่อง ไม่มีการเข้าบัญชีหรือส่งข้อความ LINE จริง</p>
@@ -210,8 +229,26 @@ header .previewBar{margin-left:auto;width:460px;max-width:62%;gap:6px}
         <div class="row">
           <span id="flowCount" aria-live="polite"></span>
           <button type="button" id="flowRun" disabled>รันชุดทดสอบ</button>
+          <button type="button" id="flowBackground" disabled>
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="14" height="14" rx="3"/><path d="M21 8v10a3 3 0 0 1-3 3H8M8 7l5 3-5 3z"/></svg>รันเบื้องหลัง
+          </button>
         </div>
       </fieldset>
+      <p>รันเบื้องหลังแล้วปิดหน้าต่างได้ เปิด OA Lab อีกครั้งเพื่อดูผลที่นี่</p>
+      <p id="jobError" role="alert" class="error"></p>
+      <div id="backgroundJobs" hidden>
+        <label for="jobPicker">งานเบื้องหลังล่าสุด</label>
+        <select id="jobPicker"></select>
+        <div class="row">
+          <div role="status"><p id="jobStatus"></p><span id="jobCounts"></span></div>
+          <button type="button" id="jobCancel" hidden>ยกเลิกงาน</button>
+        </div>
+        <progress id="jobProgress" aria-label="ความคืบหน้าของงานที่เลือก"></progress>
+        <div class="row" id="jobReports" hidden>
+          <button type="button" id="jobHtml">เปิดรายงาน HTML ↗</button>
+          <button type="button" id="jobPdf">เปิด PDF ↗</button>
+        </div>
+      </div>
       <p id="flowStatus" role="status"></p>
       <div id="flowReports" hidden>
         <dl id="flowLevels" aria-label="ผลแยกตามแหล่งหลักฐาน">
@@ -426,7 +463,7 @@ function flowCount() {
   const {role,branch,platform}=flowRequest()
   const count=flowCases.filter(c=>(!role || c.role===role) && (!branch || c.branch===branch)).length * (platform==='both'?2:1)
   el('flowCount').textContent=count ? count+' กรณี' : 'ไม่พบกรณีที่ตรงกัน'
-  el('flowRun').disabled=!count
+  el('flowBackground').disabled=el('flowRun').disabled=!count
   flowStatus('')
   el('flowReports').hidden=true
 }
@@ -446,14 +483,18 @@ async function loadFlows() {
   } catch {
     flowCases=[]
     el('flowCount').textContent=''
-    el('flowRun').disabled=true
+    el('flowBackground').disabled=el('flowRun').disabled=true
     flowStatus('ไม่พบชุดตัวอย่าง ตรวจไฟล์โครงการ OA Lab แล้วลองอีกครั้ง','error')
   } finally {
     el('flowOptions').disabled=false
     flowLoading=false
   }
 }
-el('flows').ontoggle=()=>{if (el('flows').open && !flowCases.length) loadFlows()}
+el('flows').ontoggle=()=>{
+  if (!el('flows').open) return
+  if (!flowCases.length) loadFlows()
+  refreshJobs()
+}
 el('flowSuite').onchange=loadFlows
 for (const field of ['flowRole','flowBranch','flowPlatform']) el(field).onchange=flowCount
 el('flowRun').onclick=async event=>{
@@ -489,6 +530,105 @@ for (const [button,kind] of [['flowHtml','html'],['flowPdf','pdf']]) {
     finally { el(button).disabled=false }
   }
 }
+// Keep the selected job stable as the worker writes progress or a newer job arrives.
+const jobStates={queued:'รอเริ่ม',running:'กำลังทดสอบ',reporting:'กำลังจัดทำรายงาน',
+  passed:'เสร็จแล้ว',failed:'มีกรณีที่ต้องตรวจแก้',error:'รันไม่สำเร็จ ลองตรวจ Chrome และพื้นที่บันทึก',
+  cancelled:'ยกเลิกแล้ว',timeout:'หมดเวลา',interrupted:'งานหยุดก่อนเสร็จ',cancelling:'กำลังยกเลิก'}
+const jobActive=job=>['queued','running','reporting','cancelling'].includes(job.state)
+const jobPicker=el('jobPicker')
+let jobs=[], refreshTimer, jobRevision=0
+function showJob() {
+  const job=jobs.find(job=>job.id===jobPicker.value)
+  el('backgroundJobs').hidden=!job
+  if(!job) return
+  const {state,total,completed,passed,detected,failed}=job
+  const finished=state==='passed' || state==='failed'
+  const tone=['failed','timeout','error','interrupted'].includes(state)?'error':'ok'
+  const progress=el('jobProgress')
+  progress.hidden=!jobActive(job)
+  progress.max=total||1
+  if(total) progress.value=completed
+  else progress.removeAttribute('value')
+  el('jobStatus').dataset.tone=tone
+  el('jobStatus').dataset.state=state
+  el('jobStatus').textContent=jobStates[state]+(total?' · '+completed+'/'+total+' กรณี':'')
+  el('jobCounts').textContent=[passed && 'ผ่าน '+passed,detected && 'ตรวจพบตามคาด '+detected,
+    failed && 'ไม่ผ่าน '+failed].filter(Boolean).join(' · ')
+  el('jobCancel').hidden=!jobActive(job) || state==='cancelling'
+  el('jobReports').hidden=!finished
+}
+function jobLabel(job) {
+  const suite=[...el('flowSuite').options].find(opt=>opt.value===job.suite)?.textContent ||
+    (job.suite==='sample'?'ชุดตัวอย่าง':'ชุดที่กำหนดเอง')
+  const platform={ios:'iOS',android:'Android',both:'iOS + Android'}[job.platform]
+  const date=new Date(job.createdAt).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'})
+  return [date,suite,platform,job.engine==='webkit'?'WebKit':'Chrome',job.id.slice(-6)].filter(Boolean).join(' · ')
+}
+async function refreshJobs(preferredId) {
+  if(!window.oaBackgroundJobs)return
+  clearTimeout(refreshTimer)
+  const revision=++jobRevision
+  try {
+    const latest=await window.oaBackgroundJobs()
+    if (revision!==jobRevision) return
+    if(el('jobError').dataset.readFailed){
+      el('jobError').textContent=''
+      delete el('jobError').dataset.readFailed
+    }
+    if (JSON.stringify(jobs)===JSON.stringify(latest) && !preferredId) return
+    if(jobs.map(j=>j.id).join()!==latest.map(j=>j.id).join()) {
+      const selected=jobPicker.value
+      jobPicker.replaceChildren(...latest.map(job=>new Option(jobLabel(job),job.id)))
+      if(latest.some(j=>j.id===selected)) jobPicker.value=selected
+    }
+    jobs=latest
+    if(preferredId && jobs.some(j=>j.id===preferredId)) jobPicker.value=preferredId
+    const active=jobs.filter(jobActive).length
+    el('backgroundSummary').hidden=!jobs.length
+    el('backgroundSummary').textContent=active?'งานเบื้องหลังที่กำลังรัน '+active+' งาน':'ดูงานเบื้องหลังล่าสุด '+jobs.length+' งาน'
+    showJob()
+  } catch {
+    el('jobError').dataset.readFailed='true'
+    el('jobError').textContent='อ่านสถานะไม่ได้ ปิดแล้วเปิดส่วนชุดทดสอบเพื่อลองใหม่'
+  } finally {
+    if (revision===jobRevision && (jobs.some(jobActive)||el('flows').open))
+      refreshTimer=setTimeout(refreshJobs,jobs.some(jobActive)?1000:5000)
+  }
+}
+jobPicker.onchange=()=>{el('jobError').textContent='';showJob()}
+el('flowBackground').onclick=async event=>{
+  if (!event.isTrusted || flowLoading || el('flowOptions').disabled) return
+  el('jobError').textContent=''
+  el('flowOptions').disabled=true
+  try {
+    const result=await window.oaStartBackground(flowRequest())
+    if(result.error) el('jobError').textContent=result.error
+    else {
+      el('flowReports').hidden=true
+      flowStatus('')
+      await refreshJobs(result.id)
+    }
+  } catch {
+    el('jobError').textContent='เริ่มงานเบื้องหลังไม่ได้ กรุณาลองอีกครั้ง'
+  } finally {el('flowOptions').disabled=false}
+}
+for(const [button,kind] of [['jobCancel','cancel'],['jobHtml','html'],['jobPdf','pdf']]){
+  el(button).onclick=async event=>{
+    if(!event.isTrusted || !jobPicker.value)return
+    const id=jobPicker.value
+    el(button).disabled=true
+    el('jobError').textContent=''
+    try {
+      if(kind==='cancel') {
+        await window.oaCancelBackground(id)
+        await refreshJobs()
+      } else await window.oaViewBackgroundReport(id,kind)
+    } catch {
+      el('jobError').textContent=kind==='cancel'?'ยกเลิกไม่ได้ ตรวจสถานะงานอีกครั้ง':'เปิดรายงานไม่ได้ กรุณาตรวจไฟล์ผลทดสอบ'
+    } finally {el(button).disabled=false}
+  }
+}
+refreshJobs()
 el('liveMode').onclick = async event => {
   if (!event.isTrusted) return
   el('liveMode').disabled = true

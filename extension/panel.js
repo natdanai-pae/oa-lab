@@ -31,13 +31,21 @@ function logEvent(i,kind,state){
   log.unshift({at:new Date().toISOString(),zone:i+1,kind,state,source,override});
   log.length=Math.min(log.length,50);
   $('entries').replaceChildren(...log.map(x=>el('li',(x.zone?'ปุ่ม '+x.zone:'โปรไฟล์')+' · '+x.kind+' · '+
-    ({open:'เปิดแท็บแล้ว',blocked:'ระงับ',simulated:'จำลอง',error:'เปิดไม่ได้'}[x.state]||x.state))));
+    ({open:'เปิดแท็บแล้ว',background:'เปิดแท็บเบื้องหลังแล้ว',requested:'ขอเปิดแท็บแล้ว',blocked:'ระงับ',simulated:'จำลอง',error:'เปิดไม่ได้'}[x.state]||x.state))));
 }
 function saveAs(filename,obj){
   const a=el('a',''); a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));
   a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
 }
 const preference=key+'.selection';
+const backgroundKey=key+'.background';
+if(ext)$('background').onchange=run(async()=>{
+  const toggle=$('background');
+  toggle.disabled=true;
+  try{await chrome.storage.local.set({[backgroundKey]:toggle.checked})}
+  catch{toggle.checked=!toggle.checked;throw Error('บันทึกวิธีเปิด LIFF ไม่ได้ โปรดลองอีกครั้ง')}
+  finally{toggle.disabled=false}
+});
 function choose(item){
   if(!item)return;
   render(item);
@@ -89,6 +97,8 @@ function render(item){
   const mapped=Object.keys(overrides).length;
   const links=menu.areas.filter(({action:a},i)=>overrides[i]||M.kind(a)==='LIFF').length;
   $('counts').textContent=menu.areas.length+' ปุ่ม · LIFF '+links;
+  $('backgroundMode').hidden=!ext||!links;
+  $('shortcutHint').hidden=ext||!links;
   $('legend').textContent=mapped?'↗ ลิงก์ทดสอบ '+mapped+' ปุ่ม':links?'กด LIFF เพื่อเปิดแท็บใหม่':'ข้อความและ postback จำลองเท่านั้น';
   status(links?'เลือกปุ่มบนเมนูเพื่อเปิด LIFF ใน Chrome\nถ้าถูกขอให้เข้าสู่ระบบ ให้ทำในหน้า LINE':'เมนูนี้ไม่มีปุ่ม LIFF โดยตรง เลือกปุ่มเพื่อดูชนิดคำสั่ง หรือผูกลิงก์ทดสอบด้านล่าง');
   const map=$('map');map.replaceChildren();$('actions').replaceChildren();
@@ -100,13 +110,28 @@ function render(item){
   menu.areas.forEach(({bounds,action:a},i)=>{
     const label=a.label,kind=overrides[i]?'LIFF ทดสอบ':M.kind(a);
     labels.push((i+1)+' · '+label);
-    const zone=el('button',image?'':label),row=el('button','');
+    // A portable file has no tabs API. Only validated LIFF targets get native
+    // links so the browser can honour Cmd/Ctrl-click and middle-click.
+    const href=!ext && kind.startsWith('LIFF') ? M.target(overrides[i]||a.uri,true).href : '';
+    const tag=href?'a':'button';
+    const zone=el(tag,image?'':label),row=el(tag,'');
     zone.className='zone'+(!image?' plain':'')+(overrides[i]?' marked':'');
     if(!image)zone.append(el('span',kind+(kind.startsWith('LIFF')?' ↗':'')));
     zone.title=labels[i]+' · '+kind;zone.setAttribute('aria-label',zone.title);
     row.append(el('span',labels[i]),el('small',kind));
     for(const b of [zone,row]){
-      b.dataset.index=i;b.onclick=()=>press(i);
+      b.dataset.index=i;
+      if(href){
+        b.href=href;b.target='_blank';b.rel='noopener noreferrer';
+        b.onclick=b.onauxclick=e=>{
+          if(e.button===1 || (e.button===0 && (e.metaKey || e.ctrlKey))){
+            status('ขอให้ Chrome เปิด '+kind+' แล้ว\nตรวจแท็บใหม่เพื่อยืนยันผล','requested');
+            logEvent(i,kind,'requested');
+          }else if(e.button===0){
+            e.preventDefault();press(i);
+          }
+        };
+      }else b.onclick=()=>press(i);
     }
     position(zone,bounds,menu.size);map.append(zone);$('actions').append(row);
   });
@@ -119,9 +144,17 @@ async function openTab(target,i,kind){
   const item=active;
   try{
     const v=M.target(target);
+    const background=ext && v.liff && $('background').checked;
     if(ext){
-      const tab=await chrome.tabs.create({active:true,url:v.href});
+      const tab=await chrome.tabs.create({active:!background,url:v.href});
       requireValue(Number.isInteger(tab.id),'Chrome ไม่ได้สร้างแท็บ');
+      if(background && tab.active!==false){
+        if(active===item){
+          status('Chrome เปิดแท็บใหม่แล้ว แต่ไม่สามารถคงแท็บเดิมไว้ด้านหน้าได้','error');
+          logEvent(i,kind,'open');
+        }
+        return;
+      }
     }else{
       // Open synchronously in the initiating click, with no access back to this document.
       const win=window.open('about:blank','_blank');
@@ -129,11 +162,14 @@ async function openTab(target,i,kind){
       win.opener=null;win.location.replace(v.href);
     }
     if(active===item){
-      status('เปิดแท็บ '+kind+' แล้ว ↗\n'+v.host+' · ยังไม่ยืนยันผลในหน้าเว็บ','open');
-      logEvent(i,kind,'open');
+      status((background?'เปิด '+kind+' ในแท็บเบื้องหลังแล้ว':'เปิดแท็บ '+kind+' แล้ว ↗')+'\n'+v.host+' · ยังไม่ยืนยันผลในหน้าเว็บ','open');
+      logEvent(i,kind,background?'background':'open');
     }
   }catch{
-    if(active===item){status('เปิดแท็บไม่ได้ ตรวจการอนุญาตป๊อปอัปและลองอีกครั้ง','error');logEvent(i,kind,'error')}
+    if(active===item){
+      status(ext?'Chrome เปิดแท็บไม่ได้ กรุณาลองอีกครั้ง':'เปิดแท็บไม่ได้ ตรวจการอนุญาตป๊อปอัปและลองอีกครั้ง','error');
+      logEvent(i,kind,'error');
+    }
   }finally{opening=false}
 }
 function press(i){
@@ -338,6 +374,7 @@ async function init(){
   let data;
   try{
     data=ext?(await chrome.storage.local.get(key))[key]:JSON.parse(localStorage.getItem(key)||'null');
+    if(ext)$('background').checked=(await chrome.storage.local.get(backgroundKey))[backgroundKey]===true;
     if(data)list=data.menus?.length?await loadSet(data):[];
     else if(initial)list=await loadSet(initial);
     const last=ext?(await chrome.storage.local.get(preference))[preference]:localStorage.getItem(preference);

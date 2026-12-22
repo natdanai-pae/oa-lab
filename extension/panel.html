@@ -31,6 +31,11 @@
    <div id="pending" hidden><button id="confirmOpen" class="primary">เปิดเว็บ ↗</button><button id="cancelOpen">ยกเลิก</button></div>
   </div>
   <div class="bar"><b>Rich Menu</b><span id="counts"></span></div>
+  <label id="backgroundMode" hidden>
+   <input type="checkbox" id="background">
+   เปิด LIFF ในแท็บเบื้องหลัง
+  </label>
+  <div id="shortcutHint" hidden>เปิด LIFF เบื้องหลังด้วย <kbd>⌘</kbd> + คลิก บน Mac หรือ <kbd>Ctrl</kbd> + คลิก บน Windows</div>
   <div id="map" aria-label="พื้นที่กด Rich Menu"></div>
   <div class="brief legend"><span id="legend"></span><button id="edit" class="text">แก้ไข</button></div>
  </section>
@@ -52,7 +57,7 @@
  <button id="restore" hidden>คืนชุดตั้งต้น</button>
  <p class="small">ไฟล์ชุดเมนูมีภาพและลิงก์ ตรวจข้อมูลก่อนแชร์</p>
 </details>
-<footer><span id="edition">เปิดในเครื่อง</span><span>v0.9.1</span></footer>
+<footer><span id="edition">เปิดในเครื่อง</span><span>v0.10.0</span></footer>
 </main>
 <dialog id="setup">
  <div class="dlghead"><h2 id="editTitle">เพิ่มเมนู</h2><button id="close" aria-label="ปิด">×</button></div>

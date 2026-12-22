@@ -9,9 +9,10 @@ const {readyOffline, assertOffline} = require('../runner/chrome-offline.cjs');
 const extension = path.resolve(__dirname, '../extension');
 
 function input() {
-  const {values: {pack, out}} = parseArgs({options: {pack: {type:'string', multiple:true}, out: {type:'string', multiple:true}}});
+  const {values: {pack, out, background}} = parseArgs({options: {pack: {type:'string', multiple:true},
+    out: {type:'string', multiple:true}, background:{type:'boolean',default:false}}});
   if (pack?.length !== 1 || out?.length !== 1) throw Error();
-  return readPack(pack[0], out[0]);
+  return {...readPack(pack[0], out[0]),background};
 }
 
 function readPack(pack, out) {
@@ -115,7 +116,12 @@ async function click(button) {
   await button.click();
 }
 
-async function testButton(panel, item, index, expected, audit, id) {
+function tabState(panel) {
+  return panel.evaluate(async () =>
+    (await chrome.tabs.query({currentWindow:true})).map(({id,active}) => ({id,active})));
+}
+
+async function testButton(panel, item, index, expected, audit, id, background) {
   const row = {area:index+1, expected:expected.kind, override:Object.hasOwn(item.overrides, index),
     state:'missing', confirmed:false, matched:expected.url ? false : null, passed:false};
   row.source = row.override ? 'test-binding' : 'menu';
@@ -126,6 +132,7 @@ async function testButton(panel, item, index, expected, audit, id) {
     await selectMenu(panel, item);
     const confirm = panel.locator('#confirmOpen');
     if (await confirm.isVisible() || shot.requests || shot.pages.length) throw Error();
+    const before = expected.url && await tabState(panel);
     error = 'button_click';
     shot.armed = expected.kind === 'liff';
     await click(panel.locator('#map button[data-index="' + index + '"]'));
@@ -159,6 +166,15 @@ async function testButton(panel, item, index, expected, audit, id) {
       row.matched = await tab.locator('body[data-check="' + id + '"]').count() === 1 &&
         shot.fulfilled && tab.url() === expected.url.href;
       if (!row.matched) throw Error();
+      error = 'tab_activation';
+      const after = await tabState(panel);
+      const [opened] = after.filter(t => !before.some(previous => previous.id === t.id));
+      const prior = before.find(t => t.active);
+      if (!opened || !prior || after.length !== before.length+1) throw Error();
+      row.priorTabActive = after.some(t => t.id === prior.id && t.active);
+      row.newTabActive = opened.active;
+      const keep = background && expected.kind === 'liff';
+      if (row.priorTabActive !== keep || row.newTabActive !== !keep) throw Error();
     }
     error = 'wrong_menu';
     if (await panel.locator('#project').inputValue() !== item.project ||
@@ -219,6 +235,19 @@ async function run() {
     await panel.locator('#acceptBundle').click();
     await panel.locator('#acceptBundle').waitFor({state:'hidden'});
     await panel.locator('#workspace').waitFor({state:'visible'});
+    stage = 'background_preference';
+    report.background = job.background;
+    const toggle = panel.locator('#background');
+    if (await toggle.isChecked()) throw Error();
+    const first = job.menus.find(item => item.menu.areas.some((_,i) => expectation(job.menus,item,i).kind === 'liff'));
+    if (job.background && first) {
+      await selectMenu(panel,first);
+      await toggle.check();
+      await panel.locator('#background:enabled:checked').waitFor();
+      await panel.reload();
+      await panel.locator('body[data-ready=true]').waitFor();
+      if (!await toggle.isChecked()) throw Error();
+    }
     stage = 'click_checks';
     const projects = [...new Set(job.menus.map(item => item.project))];
     for (const [i, item] of job.menus.entries()) {
@@ -226,7 +255,7 @@ async function run() {
       report.menus.push(menu);
       for (const index of item.menu.areas.keys()) {
         const target = expectation(job.menus, item, index);
-        const row = await testButton(panel, item, index, target, audit, report.total+1);
+        const row = await testButton(panel, item, index, target, audit, report.total+1, job.background);
         menu.cases.push(row);
         for (const group of [report, menu]) {
           group.total++;

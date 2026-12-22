@@ -142,6 +142,15 @@ function builtInSuite(name) {
     ({role:u.role || '',branch:u.branch || ''})));
   return {manifest,dir,cases};
 }
+function flowSelection(request) {
+  assert(request && Object.keys(request).sort().join(',')==='branch,platform,role,suite');
+  const {suite,platform,role,branch}=request;
+  const {manifest,dir,cases}=builtInSuite(suite);
+  assert(['ios','android','both'].includes(platform) && ['','A','B'].includes(branch) &&
+    typeof role==='string' && cases.some(c=>(!branch || c.branch===branch) && (!role || c.role===role)));
+  const {filterSuite}=require('../runner/select.cjs');
+  return {suite,dir,filtered:filterSuite(manifest,{role,branch,platform})};
+}
 function reportPath(output,kind) {
   assert(['html','pdf','json','csv'].includes(kind),'ประเภทรายงานไม่ถูกต้อง');
   const file=path.join(output,'report.'+kind);
@@ -294,6 +303,46 @@ async function openDesk({headless=false, openLinkPage=openInBrowser,savePreset,p
     assert(latestOutput && ['html','pdf'].includes(kind),'เลือกรายงานล่าสุด');
     await openLinkPage(pathToFileURL(reportPath(latestOutput,kind)).href);
   });
+  // Background workers own their lifetime. Only the local desk may submit a
+  // built-in suite. It never chooses a filesystem location or process ID.
+  const background=require('../runner/background.cjs');
+  const jobRoot=()=>fs.realpathSync(flowOutputDir);
+  const checkId=id=>assert(typeof id==='string' && /^oa-run-bg-[0-9a-f]{24}$/.test(id));
+  await desk.exposeBinding('oaStartBackground',({frame},request)=>{
+    fromDesk(frame);
+    if (busy || stopRecording) return {error:'รอรอบเดิมหรือหยุดบันทึกก่อนเริ่มชุดทดสอบ'};
+    try {
+      flowSelection(request);
+      const {suite,platform,role,branch}=request;
+      return {id:background.start(jobRoot(),{suite,platform,role,branch}).id};
+    } catch {return {error:'เริ่มงานไม่ได้ ตรวจชุดทดสอบและพื้นที่บันทึกแล้วลองอีกครั้ง'};}
+  });
+  await desk.exposeBinding('oaBackgroundJobs',({frame})=>{
+    fromDesk(frame);
+    try {
+      // Older runs must still be cancellable while more recent ones finish.
+      const visible=background.list(jobRoot()).filter((job,index)=>index<5 ||
+        ['queued','running','reporting','cancelling'].includes(job.state));
+      return visible.map(job=>{
+        const {id,suite,engine,platform,createdAt,state,total,completed,passed,failed,detected}=job;
+        checkId(id);
+        return {id,suite,engine,platform,createdAt,state,total,completed,passed,failed,detected};
+      });
+    } catch {throw Error('อ่านรายการงานเบื้องหลังไม่ได้');}
+  });
+  await desk.exposeBinding('oaCancelBackground',({frame},id)=>{
+    fromDesk(frame);
+    try {checkId(id);background.cancel(jobRoot(),id);}
+    catch {throw Error('ยกเลิกงานนี้ไม่ได้ ตรวจสถานะล่าสุดอีกครั้ง');}
+  });
+  await desk.exposeBinding('oaViewBackgroundReport',async ({frame},id,kind)=>{
+    fromDesk(frame);
+    try {
+      checkId(id);
+      assert(['html','pdf'].includes(kind));
+      await openLinkPage(pathToFileURL(background.reportPath(jobRoot(),id,kind)).href);
+    } catch {throw Error('เปิดรายงานไม่ได้ ตรวจสถานะและไฟล์ของงานนี้');}
+  });
   await desk.exposeBinding('oaRunFlow',async ({frame},request)=>{
     fromDesk(frame);
     if (busy || stopRecording) return {error:'รอรอบเดิมหรือหยุดบันทึกก่อนเริ่มชุดทดสอบ'};
@@ -304,13 +353,7 @@ async function openDesk({headless=false, openLinkPage=openInBrowser,savePreset,p
     const timer=setTimeout(()=>controller.abort(),flowTimeoutMs);
     let error='ตรวจชื่อชุด สาขา บทบาท และอุปกรณ์อีกครั้ง';
     try {
-      const {suite,platform,role,branch}=request;
-      assert(Object.keys(request).length===4 && ['ios','android','both'].includes(platform));
-      const {manifest,dir,cases}=builtInSuite(suite);
-      assert(['','A','B'].includes(branch) && typeof role==='string' &&
-             cases.some(c=>(!branch || c.branch===branch) && (!role || c.role===role)));
-      const {filterSuite}=require('../runner/select.cjs');
-      const filtered=filterSuite(manifest,{role,branch,platform});
+      const {suite,dir,filtered}=flowSelection(request);
       const folder='oa-run-'+suite+'-'+Date.now()+'-'+randomUUID().slice(0,8);
       const output=path.join(fs.realpathSync(flowOutputDir),folder);
       error='รันไม่สำเร็จ ตรวจ Chrome และพื้นที่บันทึก แล้วลองใหม่';

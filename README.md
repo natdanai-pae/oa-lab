@@ -1,4 +1,6 @@
-# OA Lab 0.9.1
+# OA Lab 0.10.0 · รุ่นทดลอง
+
+**[ทดสอบเบื้องหลัง](docs/background.md)** ปิดหน้าตั้งค่าแล้วกลับมาดูผลได้ หรือกด Rich Menu เพื่อเปิด LIFF ในแท็บเบื้องหลังบน Chrome
 
 เครื่องมือโอเพนซอร์สสำหรับลองเปิด LINE OA และ LIFF จากลิงก์จริง หรือจำลองการกด Rich Menu และตรวจเว็บ QA หลายบัญชีในเครื่อง
 
@@ -6,7 +8,7 @@
 
 **[เปิด Rich Menu จาก Chrome](docs/chrome.md)** · ในซอร์สชุดนี้เปิดโฟลเดอร์ [extension](extension/) ด้วย Load unpacked หรือสร้าง HTML ไฟล์เดียว วาง LIFF ได้เลยโดยไม่ต้องมีซอร์สเว็บ [ทดสอบหลายเมนูออฟไลน์](docs/chrome-cli.md) · [นำเข้าจาก Messaging API](docs/read-oa-menus.md)
 
-**[ดาวน์โหลดชุด Chrome](https://github.com/natdanai-pae/oa-lab/releases/download/v0.9.1/OA-Lab-Chrome-0.9.1-starter.zip) · [ดาวน์โหลด ZIP ทั้งโครงการ](https://github.com/natdanai-pae/oa-lab/releases/download/v0.9.1/oa-lab-0.9.1.zip) · [วิธีใช้เว็บของคุณ](connect/README.md) · [ชุดต้นแบบ](starter/) · [MIT License](LICENSE)**
+**[ดาวน์โหลดชุด Chrome รุ่นก่อน 0.9.1](https://github.com/natdanai-pae/oa-lab/releases/download/v0.9.1/OA-Lab-Chrome-0.9.1-starter.zip) · [ดาวน์โหลด ZIP รุ่นก่อน 0.9.1](https://github.com/natdanai-pae/oa-lab/releases/download/v0.9.1/oa-lab-0.9.1.zip) · [วิธีใช้เว็บของคุณ](connect/README.md) · [ชุดต้นแบบ](starter/) · [MIT License](LICENSE)**
 
 **[ใช้กับ OpenBot](docs/openbot.md)** · [Skill บน GitHub](skills/oa-lab/) ให้ Agent กดตรวจลิงก์ เล่นซ้ำกับเว็บ QA เทียบผล และรายงานขั้นตอนที่ไม่ผ่าน · [ดู PDF ตัวอย่าง](https://github.com/natdanai-pae/oa-lab/releases/download/v0.9.1/OA-Lab-sample-report.pdf)
 

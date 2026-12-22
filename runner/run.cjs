@@ -227,7 +227,7 @@ async function runCase(browser, project, user, platform, number, sourceDir, outp
   return result;
 }
 
-async function runSuite({projects,users,platforms=['ios']}, sourceDir, output, {baseline=process.env.OA_LAB_BASELINE,signal,engine='chrome'}={}) {
+async function runSuite({projects,users,platforms=['ios']}, sourceDir, output, {baseline=process.env.OA_LAB_BASELINE,signal,engine='chrome',onProgress}={}) {
   signal?.throwIfAborted();
   assert(Array.isArray(projects) && projects.length, 'ระบุ projects');
   assert(new Set(projects.map(p=>p.id)).size===projects.length, 'id โครงการซ้ำ');
@@ -259,7 +259,7 @@ async function runSuite({projects,users,platforms=['ios']}, sourceDir, output, {
   const previous = baseline ? readBaseline(baseline) : null;
   assert(!previous || previous.mode===mode,'ใช้ baseline จากเบราว์เซอร์เดียวกัน');
   fs.mkdirSync(output,{mode:0o700});
-  const browser = web ? await webkit.launch() : await chromium.launch({channel:'chrome',args});
+  const browser = web ? await webkit.launch({headless:true}) : await chromium.launch({channel:'chrome',args,headless:true});
   const cancel=()=>{ void browser.close().catch(()=>{}); };
   signal?.addEventListener("abort",cancel,{once:true});
   const report = {mode,engine,[engine]:browser.version(),
@@ -271,6 +271,7 @@ async function runSuite({projects,users,platforms=['ios']}, sourceDir, output, {
       signal?.throwIfAborted();
       report.results.push(item);
       if (item.passed) report.passed++;
+      onProgress?.({completed:report.results.length,total,passed:report.passed,detected:control.detected(item)});
       console.log(control.detected(item)?'DETECTED':item.passed?'PASS':'FAIL','case',report.results.length,platform,item.failedStep ? 'step '+item.failedStep : '');
     }
     report.controls=control.summary(report);
@@ -282,9 +283,12 @@ async function runSuite({projects,users,platforms=['ios']}, sourceDir, output, {
     fs.writeFileSync(path.join(output,'review.html'),require('./review.cjs')(report,json));
     fs.writeFileSync(path.join(output,'report.csv'),render.csv(report));
     fs.writeFileSync(path.join(output,'report.html'),render(report));
-    const printer=web ? await chromium.launch({channel:'chrome',args}) : browser;
-    try { await render.pdf(printer,report,path.join(output,'report.pdf')); }
-    finally { if(web) await printer.close(); }
+    signal?.throwIfAborted();
+    const printer=web ? await chromium.launch({channel:'chrome',args,headless:true}) : browser;
+    const stopPrint=()=>{ void printer.close().catch(()=>{}); };
+    if(web) signal?.addEventListener('abort',stopPrint,{once:true});
+    try { signal?.throwIfAborted(); await render.pdf(printer,report,path.join(output,'report.pdf')); }
+    finally { if(web) { signal?.removeEventListener('abort',stopPrint); await printer.close(); } }
     signal?.throwIfAborted();
   } finally { signal?.removeEventListener('abort',cancel); await browser.close(); }
   console.log('LIFF mock',report.controls.total

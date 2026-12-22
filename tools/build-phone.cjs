@@ -24,7 +24,7 @@ function stylesheet(root) {
 }
 function build({scope,out,root='#root'}){
   if(!out || (root!=='body' && !/^#[A-Za-z][A-Za-z0-9_-]{0,62}$/.test(root)))throw Error('Expected body or a single ID and a new directory');
-  const manifest={manifest_version:3,name:'OA Lab · Live iPhone',version:'0.9.1',
+  const manifest={manifest_version:3,name:'OA Lab · Live iPhone',version:'0.10.0',
     description:'แสดงเว็บ LIFF ของโครงการในกรอบ iPhone บน Chrome ใช้เฉพาะ CSS ในแท็บของเว็บจริง',
     minimum_chrome_version:'120',
     content_scripts:[{matches:[scopeOf(scope)],css:['phone.css'],run_at:'document_start',all_frames:false}]};
