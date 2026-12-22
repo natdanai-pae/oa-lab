@@ -9,6 +9,8 @@
   "scripts": {
     "chrome:build": "node tools/build-chrome.cjs",
     "chrome:phone": "node tools/build-phone.cjs",
+    "chrome:quiet": "node tools/quiet-liff.cjs",
+    "test:quiet": "node --test tests/quiet-liff.cjs",
     "chrome:check": "node tools/test-chrome.cjs",
     "background": "node runner/background.cjs",
     "test:background": "node --test tests/background.cjs tests/desk-background.cjs",
